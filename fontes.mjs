@@ -154,7 +154,7 @@ const curto = (p) => (p || '').replace(PROJETOS + '/', '').replace(casa, '~');
 function cartao({ id, tipo, nome, titulo, texto, sessao, extra }) {
   const r = sessao?.retrato;
   return {
-    id, tipo,
+    id, tipo, sid: sessao?.sessionId ?? null,
     nome: sessao?.name || nome || limparTitulo(titulo) || 'Terminal',
     estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao }),
     projeto: curto(sessao?.cwd || extra?.pasta), ativo: sessao?.trabalhaEm ?? (SAIDAS.includes(r?.ativo) ? null : r?.ativo) ?? null,

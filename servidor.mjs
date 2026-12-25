@@ -9,6 +9,7 @@ import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
 import { criarPreferencias } from './preferencias.mjs';
+import { criarNumeros } from './numeros.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, trazer } from './fontes.mjs';
 
@@ -24,8 +25,11 @@ const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileS
 const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
 anotar(); setInterval(anotar, 20_000).unref();
 
+const numerar = criarNumeros(ESTADO), chaveDe = (c) => c.sid ?? c.id;
 async function retrato() {
   const { vivas, ...m } = await mosaico();
+  numerar(m.cartoes, new Set(caiu.ver().map((c) => c.id)));
+  for (const c of m.cartoes) { const nome = prefs.nomeDe(chaveDe(c)); c.corrigido = nome !== null; c.ativo = nome ?? c.ativo; }
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   return { ...m, caidas, prefs: prefs.ver() };
@@ -76,6 +80,13 @@ const ACOES = {
   // quem veio do RDP continua no mesmo lugar da grade
   '/api/trazer': async (b) => { const r = await trazer(b.id); prefs.trocarId(b.id, r.id); return r; },
   '/api/preferencias': (b) => prefs.mudar(b),
+  '/api/projeto': async (b) => {
+    const acha = async () => (await retrato()).cartoes.find((c) => (b.numero !== undefined ? c.numero === b.numero : c.id === b.id));
+    const c = await acha();
+    if (!c) throw new Aviso(b.numero !== undefined ? 'Não há terminal aberto com esse número.' : 'Este terminal não está mais aberto.');
+    prefs.corrigir(chaveDe(c), b.nome ?? null);
+    return { numero: c.numero, titulo: c.nome, projeto: (await acha())?.ativo ?? null };
+  },
   '/api/encerrar': (b) => encerrar(b.id),
   // uma por pedido: a página chama em sequência, e cada erro fica na sua linha
   '/api/recuperar': async (b) => {

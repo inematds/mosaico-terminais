@@ -1,3 +1,6 @@
+## 1.7.1 (25/12/2026)
+Cada terminal tem um número fixo, no cartão, na lista e na tela cheia. Dá para buscar e ordenar por ele. O nome do projeto pode ser corrigido no botão Projeto ou por `./mosaico.sh projeto [número] <nome>`. Botão Ajuda, na grade e na tela cheia.
+
 ## 1.6.1 (25/12/2026)
 Lista: uma linha por terminal, no computador e no celular; `Enter` na busca abre o primeiro achado. O cartão mostra o projeto em que a conversa mais mexe, acima da pasta onde ela abriu.
 

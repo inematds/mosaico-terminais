@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mosaico.sh — instalar | codigo | endereco | rede <ip|nao> | abrir | estado | parar | lista | entrar <nome>
+# mosaico.sh — instalar | codigo | endereco | rede <ip|nao> | projeto [número] <nome|auto> | abrir | estado | parar | lista | entrar <nome>
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PORTA="${MOSAICO_PORTA:-8796}"; S=mosaico-terminais
@@ -24,6 +24,7 @@ case "${1:-}" in
       mkdir -p "$d"; printf '[Service]\nEnvironment=MOSAICO_ENDERECOS=%s\n' "$ip" > "$d/rede.conf"
     fi
     systemctl --user daemon-reload; systemctl --user restart $S; sleep 1; "$0" endereco ;;
+  projeto) shift; exec node comando.mjs "$@" ;;
   abrir) xdg-open "http://127.0.0.1:$PORTA" ;;
   estado) systemctl --user --no-pager -n 15 status $S ;;
   parar) systemctl --user disable --now $S ;;

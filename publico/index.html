@@ -34,12 +34,13 @@
   <header id="topo">
     <h1><img src="/icone.svg" width="26" height="26" alt="">Mosaico</h1>
     <nav id="filtros" aria-label="Filtrar por estado"></nav>
-    <input id="busca" type="search" placeholder="Buscar terminal ou projeto" aria-label="Buscar terminal ou projeto">
-    <label class="ordenar">Ordenar <select id="ordenar"><option value="estado">por estado</option><option value="minha">minha ordem</option><option value="recente">mexido por último</option><option value="nome">por nome</option><option value="projeto">por projeto</option><option value="ctx">mais contexto usado</option></select></label>
+    <input id="busca" type="search" placeholder="Buscar número, terminal ou projeto" aria-label="Buscar por número, terminal ou projeto">
+    <label class="ordenar">Ordenar <select id="ordenar"><option value="estado">por estado</option><option value="minha">minha ordem</option><option value="numero">por número</option><option value="recente">mexido por último</option><option value="nome">por nome</option><option value="projeto">por projeto</option><option value="ctx">mais contexto usado</option></select></label>
     <div class="tamanho" role="group" aria-label="Lista ou tamanho dos cartões">
       <button data-tam="l" title="Uma linha por terminal">Lista</button><button data-tam="p" aria-label="Cartões pequenos">P</button><button data-tam="m" aria-label="Cartões médios">M</button><button data-tam="g" aria-label="Cartões grandes">G</button>
     </div>
     <button id="abrir-caidas" hidden></button>
+    <button data-ajuda>Ajuda</button>
     <button id="abrir-ajustes">Personalizar</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
@@ -57,6 +58,7 @@
       <div class="foco-nome"><h2 id="foco-nome"></h2><p id="foco-sub"></p></div>
       <div id="foco-info"></div>
       <div id="foco-acoes"></div>
+      <button data-ajuda>Ajuda</button>
     </header>
     <p id="foco-pergunta" hidden></p>
     <div id="palco"></div>
@@ -99,6 +101,63 @@
   <div id="lista-caidas"></div>
   <p id="caidas-estado" role="status"></p>
   <div class="linha-botoes"><button type="button" id="esquecer">Esquecer a lista</button><button type="button" data-fechar>Fechar</button><button type="button" class="acao" id="recuperar"></button></div>
+</dialog>
+
+<dialog id="nomear">
+  <form id="form-nomear">
+    <h2>Nome do projeto</h2>
+    <label for="nome-projeto">Projeto desta conversa</label>
+    <input id="nome-projeto" list="nomes-projetos" maxlength="60" autocomplete="off" required>
+    <datalist id="nomes-projetos"></datalist>
+    <p class="dica">Fica com este nome, mesmo se a conversa mudar de terminal.</p>
+    <p class="erro" id="nomear-erro" role="alert"></p>
+    <div class="linha-botoes"><button type="button" id="nome-auto">Voltar ao automático</button><button type="button" data-fechar>Cancelar</button><button class="acao">Salvar</button></div>
+  </form>
+</dialog>
+
+<dialog id="ajuda">
+  <h2>Como usar o Mosaico</h2>
+  <div class="ajuda-texto" tabindex="0">
+    <h3>Achar um terminal</h3>
+    <dl>
+      <dt>Número</dt><dd>Cada terminal tem o seu, e ele não muda. Digite na busca e dê <kbd>Enter</kbd> para abrir.</dd>
+      <dt>Busca</dt><dd>Também acha por nome, projeto ou pasta.</dd>
+      <dt>Lista</dt><dd>Uma linha por terminal. P, M e G mudam o tamanho dos cartões.</dd>
+      <dt>Ordenar</dt><dd>Por estado, número, nome, projeto ou na sua ordem: arraste o cartão pela alça ⠿.</dd>
+    </dl>
+    <h3>O que cada estado quer dizer</h3>
+    <dl>
+      <dt class="est e-esperando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-esperando"/></svg>Esperando você</dt><dd>Fez uma pergunta e só segue com a sua resposta.</dd>
+      <dt class="est e-trabalhando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trabalhando"/></svg>Trabalhando</dt><dd>O Claude está agindo agora.</dd>
+      <dt class="est e-fundo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fundo"/></svg>Rodando no fundo</dt><dd>O Claude parou, mas um comando dele continua.</dd>
+      <dt class="est e-parado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-parado"/></svg>Parado</dt><dd>Terminou e não perguntou nada.</dd>
+      <dt class="est e-livre"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-livre"/></svg>Sem Claude</dt><dd>Terminal comum, Codex ou Claude já fechado.</dd>
+    </dl>
+    <h3>Dentro do terminal</h3>
+    <dl>
+      <dt>Abrir e voltar</dt><dd>Clique no cartão. <b>Todos</b> volta para a grade.</dd>
+      <dt>Trocar</dt><dd><kbd>Alt</kbd>+<kbd>PageDown</kbd> vai para o próximo e <kbd>Alt</kbd>+<kbd>PageUp</kbd> para o anterior.</dd>
+      <dt>Marcar</dt><dd>Segure <kbd>Shift</kbd> e arraste o mouse.</dd>
+      <dt>Copiar e colar</dt><dd><kbd>Ctrl</kbd>+<kbd>C</kbd> copia o que está marcado; <kbd>Ctrl</kbd>+<kbd>V</kbd> cola. Sem nada marcado, <kbd>Ctrl</kbd>+<kbd>C</kbd> interrompe o que está rodando.</dd>
+      <dt>Ver mais acima</dt><dd>Role com a roda do mouse ou com o dedo.</dd>
+      <dt>No celular</dt><dd>Os botões de baixo fazem Esc, Enter, setas e <kbd>Ctrl</kbd>+<kbd>C</kbd>.</dd>
+      <dt>Só leitura?</dt><dd>É uma aba do computador. <b>Trazer para cá</b> passa a conversa para o Mosaico, com teclado.</dd>
+    </dl>
+    <h3>Projeto e pasta</h3>
+    <dl>
+      <dt>Projeto</dt><dd>O nome em amarelo é onde a conversa mais mexe. Se estiver errado, abra o terminal e clique em <b>Projeto</b>.</dd>
+      <dt>Pasta</dt><dd>A etiqueta colorida é a pasta onde a conversa abriu.</dd>
+      <dt>Pelo terminal</dt><dd><code>./mosaico.sh projeto 12 nome-certo</code>, na pasta do Mosaico. O 12 é o número do terminal.</dd>
+    </dl>
+    <h3>Abrir, fechar e recuperar</h3>
+    <dl>
+      <dt>Novo terminal</dt><dd>Abre Claude, Codex ou Bash na pasta que você escolher.</dd>
+      <dt>Fechar o navegador</dt><dd>Não para nada: os terminais do Mosaico continuam rodando.</dd>
+      <dt>Encerrar</dt><dd>Para o terminal de verdade. A conversa do Claude fica salva.</dd>
+      <dt>A máquina reiniciou</dt><dd>Aparece o botão <b>Recuperar o que caiu</b>. As conversas do Claude voltam paradas; escreva “continua” nas que pararam no meio.</dd>
+    </dl>
+  </div>
+  <div class="linha-botoes"><button type="button" class="acao" data-fechar>Entendi</button></div>
 </dialog>
 
 <dialog id="cor">

@@ -10,14 +10,14 @@ const texto = (v) => typeof v === 'string' && v.length > 0 && v.length <= 200;
 
 export function criarPreferencias(pasta, recusar) {
   const arq = path.join(pasta, 'preferencias.json');
-  const p = { ordem: [], campos: Object.fromEntries(CAMPOS.map((c) => [c, !DESLIGADOS.includes(c)])), usarCores: true, projetos: new Map(), terminais: new Map() };
+  const p = { ordem: [], campos: Object.fromEntries(CAMPOS.map((c) => [c, !DESLIGADOS.includes(c)])), usarCores: true, projetos: new Map(), terminais: new Map(), nomes: new Map() };
   try {
     const g = JSON.parse(fs.readFileSync(arq, 'utf8'));
     Object.assign(p.campos, g.campos); p.ordem = g.ordem ?? []; p.usarCores = g.usarCores !== false;
-    p.projetos = new Map(g.projetos); p.terminais = new Map(g.terminais);
+    p.projetos = new Map(g.projetos); p.terminais = new Map(g.terminais); p.nomes = new Map(g.nomes ?? []);
   } catch { /* primeiro uso */ }
   const ver = () => ({ ordem: p.ordem, campos: p.campos, usarCores: p.usarCores, projetos: [...p.projetos], terminais: [...p.terminais] });
-  const salvar = () => { fs.writeFileSync(arq + '.tmp', JSON.stringify(ver()), { mode: 0o600 }); fs.renameSync(arq + '.tmp', arq); };
+  const salvar = () => { fs.writeFileSync(arq + '.tmp', JSON.stringify({ ...ver(), nomes: [...p.nomes] }), { mode: 0o600 }); fs.renameSync(arq + '.tmp', arq); };
   return {
     ver,
     /** Projeto novo ganha a cor menos usada, e fica com ela. */
@@ -48,6 +48,15 @@ export function criarPreferencias(pasta, recusar) {
       salvar();
       return {};
     },
+    /** Nome do projeto corrigido pelo dono: vale para a conversa, em qualquer terminal. */
+    corrigir(chave, nome) {
+      if (nome !== null && !(typeof nome === 'string' && nome.trim() && nome.trim().length <= 60 && !/[\x00-\x1f\x7f]/.test(nome))) recusar('O nome precisa ter de 1 a 60 letras.');
+      p.nomes.delete(chave);
+      if (nome !== null) p.nomes.set(chave, nome.trim());
+      while (p.nomes.size > 500) p.nomes.delete(p.nomes.keys().next().value);
+      salvar();
+    },
+    nomeDe: (chave) => p.nomes.get(chave) ?? null,
     /** A conversa trazida do RDP continua no mesmo lugar e com a mesma cor. */
     trocarId(de, para) {
       if (!p.ordem.includes(de) && !p.terminais.has(de)) return;

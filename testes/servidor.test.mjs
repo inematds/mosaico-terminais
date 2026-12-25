@@ -61,6 +61,19 @@ test('cor: projeto novo ganha a menos usada e a conversa trazida leva lugar e co
   const p = criarPreferencias(d, (m) => { throw new Error(m); }); p.colorir(['x', 'y', 'x', null]); p.mudar({ ordem: ['s:1', 'k'], terminal: { id: 's:1', cor: 'rosa' } }); p.trocarId('s:1', 't:1');
   const v = criarPreferencias(d).ver(); assert.deepEqual(v.projetos, [['x', 'azul'], ['y', 'verde']]); assert.deepEqual(v.ordem, ['t:1', 'k']); assert.deepEqual(v.terminais, [['t:1', 'rosa']]);
 });
+test('nome do projeto: corrige pela página e pelo comando, e volta ao automático', async () => {
+  const { j } = await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'bash' } }), acha = async () => (await pede('/api/estado')).j.cartoes.find((c) => c.id === j.id);
+  const c = await acha(); assert.ok(Number.isInteger(c.numero)); assert.equal(c.ativo, null);
+  assert.equal((await pede('/api/projeto', { corpo: { id: j.id, nome: ' Loja nova ' } })).j.projeto, 'Loja nova'); assert.equal((await acha()).corrigido, true);
+  for (const nome of ['', ' ', 'x'.repeat(61), 7, 'a\nb', {}]) assert.equal((await pede('/api/projeto', { corpo: { id: j.id, nome } })).status, 409);
+  assert.equal((await pede('/api/projeto', { corpo: { numero: 999, nome: 'x' } })).status, 409); assert.equal((await acha()).ativo, 'Loja nova');
+  const env = { ...process.env, MOSAICO_PORTA: PORTA, MOSAICO_ESTADO: path.join(tmp, 'e') }; delete env.TMUX;
+  const roda = (a, mais = {}) => new Promise((ok) => { let t = ''; const p = spawn('bash', [path.join(raiz, 'mosaico.sh'), 'projeto', ...a], { env: { ...env, ...mais } }); p.stdout.on('data', (d) => { t += d; }); p.stderr.on('data', (d) => { t += d; }); p.on('close', (cod) => ok([cod, t])); });
+  const certo = await roda([String(c.numero), 'outro-nome']); assert.equal(certo[0], 0, certo[1]); assert.match(certo[1], /projeto outro-nome/); assert.equal((await acha()).ativo, 'outro-nome');
+  const dentro = { TMUX: tmux('display', '-p', '-t', `=${j.id.slice(2)}:`, '#{socket_path},#{pid},0').trim(), TMUX_PANE: tmux('display', '-p', '-t', `=${j.id.slice(2)}:`, '#{pane_id}').trim() };
+  assert.equal((await roda(['auto'], dentro))[0], 0); assert.equal((await acha()).ativo, null); assert.equal((await acha()).corrigido, false);
+  assert.equal((await roda(['nome'])).at(0), 1); await pede('/api/encerrar', { corpo: { id: j.id } });
+});
 test('abre, digita, sobrevive ao servidor e encerra', async () => {
   assert.equal((await pede('/api/novo', { corpo: { projeto: '../..', tipo: 'bash' } })).status, 409);
   assert.equal((await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'constructor' } })).status, 409);
