@@ -248,7 +248,7 @@ function desenhar() {
     }));
   }
   const cota = (q) => el('span', { title: q.em ? `Lido ${ha(q.em * 1000)}` : null }, el('b', {}, [q.servico, q.conta].filter(Boolean).join(' ')), ' ',
-    q.semCredito ? 'sem créditos' : q.semUso ? 'sem uso nos últimos 7 dias' : [q.h5 != null && `5 h: ${q.h5}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${q.semana}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota');
+    q.semCredito ? 'sem créditos' : q.semUso ? 'sem uso nos últimos 7 dias' : [q.h5 != null && `5 h: ${Math.round(q.h5)}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${Math.round(q.semana)}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota');
   $('lista-cotas').replaceChildren(...['Claude', 'Codex'].map((s) => dados.cotas.filter((q) => q.servico === s)).filter((l) => l.length).map((l) => el('div', {}, ...l.map(cota))));   // uma linha para cada serviço
   $('abrir-fundo').textContent = ['Robôs e vigias', dados.semTela && `${dados.semTela} ${dados.semTela > 1 ? 'robôs' : 'robô'}`, dados.vigias && `${dados.vigias.rodando + dados.vigias.esperando} vigias`].filter(Boolean).join(' · ');
   const q = $('busca').value.trim().toLocaleLowerCase();

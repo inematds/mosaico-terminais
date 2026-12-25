@@ -78,7 +78,7 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 
 ## O processo, do início ao fim
 
-1. ⚙️ **Instalar** (uma vez): `./mosaico.sh instalar`. Sobe o serviço `mosaico-terminais`, que volta sozinho depois de reiniciar a máquina.
+1. ⚙️ **Instalar** (uma vez): `./mosaico.sh instalar`. Sobe o serviço `mosaico-terminais`, que volta sozinho depois de reiniciar a máquina; se faltar um comando para isso, o instalador mostra.
 2. 🧠 **Pegar o código de acesso**: `./mosaico.sh codigo`. Cada navegador pede uma vez e lembra por 30 dias.
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` no RDP. De fora, com o Tailscale ligado no aparelho, o endereço que `./mosaico.sh endereco` mostra.
 4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Ver depois, Parado, Pode fechar e Sem Claude.
@@ -88,7 +88,7 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 8. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
 9. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
 10. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
-11. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, apague a pasta do kit.
+11. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, tire do Claude Code a linha `statusLine`, se ligou, e apague a pasta do kit.
 12. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
 
 ## Dois tipos de terminal

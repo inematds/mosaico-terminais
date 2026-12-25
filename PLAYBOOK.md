@@ -22,7 +22,7 @@ A ideia central: **ler tudo, digitar só no tmux**. O tmux é o programa que man
 
 ## 2. Antes de começar
 
-- Linux com systemd, Node 20 ou mais novo, `tmux`, `git` e compilador (no Ubuntu, o pacote `build-essential`).
+- Linux com systemd, Node 20 ou mais novo, `tmux`, `git`, `jq` e compilador (no Ubuntu, o pacote `build-essential`).
 - Para ler as abas do GNOME Terminal: `python3-gi`, `gir1.2-atspi-2.0` e `wmctrl`.
 - Claude Code ou Codex aberto na pasta nova. Os pedidos abaixo são para ele.
 - Custo: o Mosaico não chama IA nem API. Construir com a IA usa o limite da sua assinatura.
@@ -113,7 +113,7 @@ Conferência: `node --test testes/fundo.test.mjs` → `fail 0`
 🤖 Quem faz: Claude Code ou Codex. É o passo que pede mais cuidado: quem entra nesta página digita nos seus terminais. A tela fica em `publico/`; comece pela do gabarito e mude depois:
 
 ```bash
-cp ../gabarito/publico/* publico/ && cp ../gabarito/comando.mjs ../gabarito/mosaico.sh . && cp ../gabarito/testes/*.mjs testes/
+cp ../gabarito/publico/* publico/ && cp ../gabarito/comando.mjs ../gabarito/mosaico.sh . && cp ../gabarito/extras/* extras/ && cp ../gabarito/testes/*.mjs testes/
 ```
 
 ```
@@ -137,7 +137,7 @@ Conferência: aparece `Mosaico em http://127.0.0.1:8899`. Abra a página, entre 
 
 ## 5. Deixar ligado e acompanhar
 
-Copie do gabarito o arquivo de `deploy/` e os de `extras/`. Depois:
+Copie do gabarito o arquivo de serviço de `deploy/`. Depois:
 
 - Instalar o serviço: `./mosaico.sh instalar`. Não faça isso por cima de um Mosaico já em uso, porque o nome do serviço é o mesmo.
 - Ver se está no ar: `./mosaico.sh estado`. Registros: `journalctl --user -u mosaico-terminais`.
