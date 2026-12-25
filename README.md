@@ -1,8 +1,28 @@
 # Mosaico: todos os seus terminais numa tela só
 
+[![Mosaico: todos os seus terminais numa tela, veja qual espera a sua resposta](guia/assets/banner.jpg)](https://inematds.github.io/mosaico-terminais/guia/)
+
+**🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
+
 ## O que é
 
 O Mosaico é uma página que mostra, ao mesmo tempo, todos os terminais abertos no seu computador Linux. Cada um vira um cartão ao vivo: dá para ver quem está trabalhando, quem terminou e quem parou para fazer uma pergunta. Um clique abre o terminal em tela cheia, no computador ou no celular. Serve para quem deixa vários agentes de IA (Claude Code ou Codex) trabalhando juntos e perde tempo procurando a aba certa. Precisa de um computador com Linux.
+
+## 📖 Guia de uso
+
+Guia completo: **https://inematds.github.io/mosaico-terminais/guia/** · Construir do zero: **[PLAYBOOK.md](PLAYBOOK.md)**
+
+## Peça para a sua IA instalar com você
+
+Cole no Claude Code ou no Codex que roda no seu computador:
+
+```
+Leia o repositório https://github.com/inematds/mosaico-terminais (o README inteiro). Me explique em linguagem simples o que o Mosaico faz, o que ele não faz e quem consegue mexer no meu computador se tiver o código de acesso. Não instale nem mude nada antes do meu sim.
+
+Com o meu sim: confira se este computador é Linux e o que falta da lista de requisitos; se precisar da minha senha para instalar algum programa, me mostre o comando e espere eu rodar. Baixe o kit numa pasta minha, rode os testes e me mostre o resultado. Depois instale e me diga o endereço para abrir e como ver o código de acesso. Não publique essa página na internet e não ligue o acesso pela rede local sem eu pedir.
+
+No fim, pergunte se pode acrescentar ao meu arquivo de instruções (CLAUDE.md ou AGENTS.md) esta regra: "quando precisar de mim, termine com: Sua resposta: (a pergunta). Quando acabar tudo, termine com: Pode fechar o terminal". Mantenha as expressões "Sua resposta:" e "Pode fechar o terminal" em português, porque é assim que o Mosaico reconhece.
+```
 
 ## Quanto custa
 

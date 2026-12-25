@@ -1,0 +1,135 @@
+# Mosaico: all your terminals on one screen
+
+[![Mosaico: all your terminals on one screen, see which one is waiting for your answer](guia/assets/banner-en.jpg)](https://inematds.github.io/mosaico-terminais/guia/en/)
+
+**🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
+
+## What it is
+
+Mosaico is a page that shows, all at once, every terminal open on your Linux computer. Each one becomes a live card: you can see which is working, which has finished and which has stopped to ask a question. One click opens the terminal full screen, on your computer or on your phone. It's for anyone who leaves several AI agents (Claude Code or Codex) working side by side and wastes time hunting for the right tab. It needs a computer running Linux.
+
+## 📖 User guide
+
+Full guide: **https://inematds.github.io/mosaico-terminais/guia/en/** · Build it from scratch: **[PLAYBOOK.en.md](PLAYBOOK.en.md)**
+
+## Ask your AI to install it with you
+
+Paste this into the Claude Code or Codex running on your computer:
+
+```
+Read the repository https://github.com/inematds/mosaico-terminais (the whole README). Explain to me in plain language what Mosaico does, what it doesn't do and who can control my computer if they have the access code. Don't install or change anything before I say yes.
+
+Once I say yes: check whether this computer runs Linux and what is missing from the requirements list; if you need my password to install a program, show me the command and wait for me to run it. Download the kit into a folder of mine, run the tests and show me the result. Then install it and tell me the address to open and how to see the access code. Don't publish this page on the internet and don't turn on local network access unless I ask.
+
+At the end, ask whether you may add this rule to my instructions file (CLAUDE.md or AGENTS.md): "when you need me, end with: Sua resposta: (the question). When everything is done, end with: Pode fechar o terminal". Keep the expressions "Sua resposta:" ("Your answer:") and "Pode fechar o terminal" ("You can close the terminal") in Portuguese, because that is how Mosaico recognizes them.
+```
+
+## How much it costs
+
+Mosaico is free and doesn't call any AI or API. If you use Claude Code or Codex inside the terminals, you keep spending your own subscription, just as you already did.
+
+## What's in the kit
+
+This kit lets you follow and control several terminals without hunting for tabs. For that, you get:
+
+- **Live grid:** state, open question, context, model and account of each terminal.
+- **Quota for each account:** at the top, how much of Claude and Codex has been used, in the 5-hour window and in the week, and when it resets.
+- **Robôs e vigias (Robots and watchers):** what runs without a screen. Each Claude or Codex called by a program, with the request it received, the last thing it did and who triggered it; plus the machine's schedules and services.
+- **Ver depois (See later):** a button sets aside the question you don't want to answer now. If the conversation moves on and asks again, it goes back to Esperando você (Waiting for you) on its own.
+- **A number for each terminal:** fixed, the same on every device. Type the number in the search box and press `Enter` to open it.
+- **List for finding things fast:** one line per terminal, searchable by number, name, project or folder.
+- **The real project:** each card shows which project the conversation touches most, above the folder where it was opened.
+- **Your way:** drag the cards, sort them, choose what appears on them and give each project or terminal a color.
+- **Full terminal in the browser:** with keyboard, colors, touch and buttons for mobile.
+- **Trazer para cá (Bring here):** moves a Claude conversation from an ordinary tab into Mosaico, without losing the history.
+- **Recuperar o que caiu (Recover what went down):** did the machine restart? A button shows the Claude conversations that were open and reopens the ones you select.
+- **Access from outside:** through Tailscale, with a code.
+- `mosaico.sh`: installs, shows the code and the address.
+- `extras/statusline.sh`: makes Claude Code report context and model to Mosaico.
+- `extras/no-tmux.sh`: makes your own command for opening Claude or Codex show up in the tab and in Mosaico at the same time.
+- `testes/`: `npm test`, with its own terminals, without touching yours.
+
+---
+
+## Technical installation
+
+You need Linux with systemd, Node 20 or newer, `tmux`, a compiler (for `node-pty`) and, to read GNOME Terminal tabs, `python3-gi`, `gir1.2-atspi-2.0` and `wmctrl`. On Ubuntu:
+
+```bash
+sudo apt install tmux build-essential python3-gi gir1.2-atspi-2.0 wmctrl jq
+gsettings set org.gnome.desktop.interface toolkit-accessibility true
+git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
+./mosaico.sh instalar
+```
+
+Tested on Ubuntu with GNOME Terminal, on X11 and over RDP. In another graphical terminal, the terminals opened by Mosaico itself work the same; outside tabs don't show up.
+
+To see context and model on the cards, turn on `extras/statusline.sh`. The "Esperando você" state appears when there is a choice menu on screen or a line with `Sua resposta:`. "Pode fechar" (Can close) appears when there is no question and the reply says `Pode fechar o terminal`. Ask for this in your `CLAUDE.md`: "when you need me, end with `Sua resposta: <pergunta>`".
+
+To make your launcher open in both places, put this at the top of it:
+
+```bash
+. /caminho/mosaico-terminais/extras/no-tmux.sh && no_tmux cc "$0" "$@"
+```
+
+Only conversations go to tmux; `-p`, subcommands, robots and sessions with an API key go straight through. Closing the tab doesn't end the terminal: use `/exit` or **Encerrar** (End). To skip it once, `NO_TMUX=1`.
+
+## The process, from start to finish
+
+1. ⚙️ **Install** (once): `./mosaico.sh instalar`. It starts the `mosaico-terminais` service, which comes back on its own after the machine restarts.
+2. 🧠 **Get the access code**: `./mosaico.sh codigo`. Each browser asks once and remembers for 30 days.
+3. 🧠 **Open**: `http://127.0.0.1:8796` in RDP. From outside, with Tailscale on in the device, the address that `./mosaico.sh endereco` shows.
+4. 🧠 **Look at the grid** (the **Ajuda** (Help) button explains everything right on the screen): the cards are grouped into Esperando você, Trabalhando (Working), Rodando no fundo (Running in the background), Ver depois, Parado (Idle), Pode fechar and Sem Claude (No Claude).
+5. 🧠 **Set aside** what can wait until later: **Ver depois**, on the card or in full screen. **Voltar à fila** (Back to the queue) undoes it.
+6. 🧠 **See what runs without a screen**: the **Robôs e vigias** button, in the quota row. Click a line for the details.
+7. 🧠 **Tidy up** the grid: drag the cards (on mobile, by the ⠿ handle; on the keyboard, `Alt`+arrows), choose under **Ordenar** (Sort) and use **Personalizar** (Customize) for information and colors. **Lista** (List) swaps the cards for one line each; in the search box, `Enter` opens the first match.
+8. 🧠 **Click** a card to open it full screen. `Alt+PageDown` and `Alt+PageUp` move to the next and the previous one.
+9. 🧠 **Work**: open the next ones with **Novo terminal** (New terminal). The old ones move over with **Trazer para cá**.
+10. 🧠 **After a crash**: open Mosaico and click **Recuperar o que caiu**. It only appears when there is something to recover.
+11. ⚙️ **Update**: after changing the code, `npm test` and `./mosaico.sh instalar`. Open terminals stay alive.
+
+## Two kinds of terminal
+
+| | RDP tab | Full (tmux) |
+|---|---|---|
+| How it starts | any GNOME Terminal tab | **Novo terminal** or **Trazer para cá** |
+| Live view | yes, text without color | yes, same as the terminal |
+| Typing through Mosaico | no | yes, including on mobile |
+| If RDP drops and restarts | closes | keeps going |
+
+The RDP tab is read-only on purpose: GNOME Terminal doesn't allow sending text to a specific tab, and simulating the keyboard would type into whichever tab happened to be in front.
+
+**Trazer para cá** closes Claude in the tab and continues the same conversation in tmux (`claude --resume`), in the same folder and account. It only works while the conversation is idle; text typed but not sent is lost.
+
+**Recuperar o que caiu** shows the Claude conversations that were open when the machine restarted, in tmux or in tabs, with the ones that stopped in the middle of work first. Each one comes back with its history, in the same folder and account, and stays idle: nothing is sent, so it doesn't use quota. A command that was running inside it doesn't come back; ask it to continue. Codex and Bash aren't included in the list. This applies to a machine restart; if only Claude closed, use `claude --resume`.
+
+In the full terminal, `Shift`+drag selects, `Ctrl+C` copies whatever is selected and `Ctrl+V` pastes. To open the same terminal in an RDP tab: `./mosaico.sh entrar <nome>`.
+
+## Security
+
+Anyone who gets into Mosaico types into terminals that run Claude without asking for permission, which means they control the machine.
+
+- Out of the box, it listens only on `127.0.0.1` and on the Tailscale address. Don't publish it on the internet or through an open tunnel.
+- Local network only if you turn it on: `./mosaico.sh rede 192.168.x.x` (this machine's IP); `./mosaico.sh rede nao` turns it off. There the traffic is unencrypted `http`: anyone who captures your network traffic sees the code and controls the machine. Use it only on a network you trust.
+- It requires the code; 8 wrong attempts lock it for one minute. To change the code: delete `.state/codigo` and reinstall (this drops all logins).
+- Traffic over Tailscale is already encrypted, which is why the address is `http`.
+
+## How it works
+
+- `leitor_abas.py`: reads the text of GNOME Terminal tabs through the system's accessibility layer.
+- `fontes.mjs`: brings together tabs, tmux (`tmux -L inema`), `~/.claude*/sessions` and the snapshot that the statusline writes to `~/.local/share/inema/terminais/estado`.
+- `codex.mjs`: reads each Codex account's quota from the end of the logs it writes to `~/.codex*/sessions`, at most once a minute. It is the quota as of the last time the account was used on this machine.
+- `fundo.mjs`: the **Robôs e vigias** window. It reads the processes, the conversation history, the user's systemd timers and services, and cron. Read-only, and only while the window is open.
+- `logica.mjs`: decides the state of each terminal and which session belongs to which tab. When in doubt, it shows the terminal without the data.
+- `numeros.mjs`: gives each terminal the lowest free number and stores it in `.state/numeros.json`. The number follows the conversation through **Trazer para cá** and **Recuperar o que caiu**; a terminal that closes releases its number after one hour.
+- `projeto.mjs`: works out the project from the files in the last 150 actions of each Claude conversation, reading only the end of the history, on this machine. It is an estimate: a short conversation, or one that touches several projects, may come out with the wrong name. To fix it, open the terminal and use **Projeto** (Project), or run `./mosaico.sh projeto 12 nome-certo` (12 is the terminal's number; inside a Mosaico terminal, you can leave the number out). `auto` goes back to automatic. The correction applies to the conversation; after `/clear` a new one begins.
+- `depois.mjs`: stores in `.state/depois.json` the conversations set aside with **Ver depois**, the same on every device. The set-aside ends when the conversation goes back to work or another question appears.
+- `preferencias.mjs`: stores order, information and colors in `.state/preferencias.json`.
+- `servidor.mjs` and `acesso.mjs`: page, login and live connection. With nobody keeping the screen open, only the list of conversations is recorded.
+- `recuperar.mjs`: every 20 seconds it records in `.state/abertas.json` the name, folder and account of the open conversations (never the content). If the service comes back in a different boot, that list becomes what went down.
+
+It uses no AI and no API. Tests: `npm test` (its own tmux and folder, it doesn't touch your terminals).
+
+Variables: `MOSAICO_SAIDAS` (`output`, results folders: inside them, the project is taken from the subfolder's name), `MOSAICO_PROJETOS` (`~/projetos`, the folder that appears in Novo terminal), `MOSAICO_CLAUDE` and `MOSAICO_CODEX` (command that opens each agent; without it, uses `cc.sh`/`cx.sh` from the projects folder or the bare command), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (turns off Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (extra accepted names), `MOSAICO_ABAS=0` (doesn't read RDP), `MOSAICO_VIGIAS` (JSON file with jobs on hold, which turns on the Vigias (Watchers) tab: `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; the folder's `CONTINUAR.md` appears in the details).
+
+A project by [INEMA.CLUB](https://inema.club). MIT License.

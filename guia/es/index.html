@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="guia-formato" content="2.1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mosaico — todas tus terminales en una sola pantalla</title>
+<meta name="description" content="¿Varios agentes de IA trabajando y tú buscando la pestaña correcta? Mosaico muestra todas las terminales en una pantalla y te avisa cuál espera tu respuesta.">
+<meta property="og:title" content="Mosaico: mira qué terminal te espera">
+<meta property="og:description" content="Todas las terminales de Claude Code y de Codex en una sola pantalla. Gratis en inema.club.">
+<meta property="og:image" content="https://inematds.github.io/mosaico-terminais/guia/assets/banner-es.jpg">
+<link rel="alternate" hreflang="pt-BR" href="https://inematds.github.io/mosaico-terminais/guia/">
+<link rel="alternate" hreflang="en" href="https://inematds.github.io/mosaico-terminais/guia/en/">
+<link rel="alternate" hreflang="es" href="https://inematds.github.io/mosaico-terminais/guia/es/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0c10; --bg2:#14141b; --card:#16161e; --line:#272730; --dash:#4b4b5a;
+    --txt:#e9e9ee; --mut:#9a9aa6;
+    --fill:#FACC15; --tinta:#1a1206; --amb-t:#FACC15; --amb:#FACC15;
+    --link:#FACC15; --foco:#FACC15; --dica:#16161e; --dica-b:#FACC15;
+    --sky:#38bdf8; --pro:#cbd5e1; --azul:#3B9EFF;
+    --bad:#F0918A; --badbg:#2a1214; --ok:#7CE0C6;
+    color-scheme:dark;
+  }
+  body.light{
+    --bg:#f6f7f9; --bg2:#eceef2; --card:#ffffff; --line:#e1e3ea; --dash:#b4b7c4;
+    --txt:#1a1a22; --mut:#5b5b68;
+    --amb-t:#1a1a22; --amb:#a16207; --link:#854d0e; --foco:#1a1a22;
+    --dica:#FEF9C3; --dica-b:#EAB308;
+    --sky:#0369a1; --pro:#b45309; --azul:#0b63c4;
+    --bad:#A83426; --badbg:#fdecea; --ok:#0E6B55;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  body{margin:0;background:var(--bg);color:var(--txt);font:400 17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  h1,h2,h3{font-family:Sora,system-ui,sans-serif;margin:0;line-height:1.12;letter-spacing:-.02em}
+  p{margin:0}
+  a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  body.light a{text-decoration-color:#FACC15;text-decoration-thickness:3px}
+  :focus-visible{outline:2px solid var(--foco);outline-offset:3px;border-radius:4px}
+  svg{flex:none}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .col{max-width:760px}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* barra do topo */
+  .topo{border-bottom:1px solid var(--line)}
+  .topo .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+  .topo a{text-decoration:none;font:600 .875rem Sora,sans-serif}
+  .marca{display:inline-flex;align-items:center;gap:7px}
+  .marca .logo{color:var(--amb-t)}
+  .marca .inema{color:var(--sky)} .marca .pro{color:var(--pro)} .marca .sep{color:var(--mut);opacity:.6}
+  .menu{display:flex;gap:4px 18px;flex-wrap:wrap}
+  .menu a{color:var(--mut)} .menu a:hover{color:var(--txt)}
+  .lang{display:inline-flex;gap:2px}
+  .lang a{color:var(--mut);padding:.35em .55em;border-radius:6px}
+  .lang a.on{color:var(--txt);background:var(--bg2)}
+
+  /* TOPO */
+  .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"top f2" "bot f1";column-gap:44px;row-gap:26px;align-items:start;padding-top:40px;padding-bottom:56px}
+  .h-top{grid-area:top}.h-bot{grid-area:bot;align-self:start}
+  .marcao{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:16px}
+  .marcao .nm{font:800 clamp(2rem,4.4vw,2.9rem)/1 Sora,sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:var(--azul)}
+  .marcao .esp{font:800 clamp(.95rem,1.7vw,1.15rem)/1.25 Sora,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--amb-t)}
+  body.light .marcao .esp{background:linear-gradient(transparent 55%,#FACC15 55%);padding:0 .2em}
+  .manchete{display:block;font-size:clamp(1.7rem,3.6vw,2.5rem);font-weight:800;line-height:1.08;letter-spacing:-.03em}
+  .manchete .l{display:block;text-wrap:balance}
+  .manchete em{font-style:normal;color:var(--amb-t)}
+  body.light .manchete em{background:linear-gradient(transparent 62%,#FACC15 62%)}
+  .lead{font-size:clamp(1.05rem,1.45vw,1.18rem);line-height:1.55;margin-top:18px;max-width:34em}
+  .cta{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:50px;padding:.7em 1.3em;border-radius:10px;border:1px solid var(--fill);background:var(--fill);color:var(--tinta);font:800 1rem Sora,sans-serif;text-decoration:none;cursor:pointer}
+  body.light a.btn{text-decoration:none}
+  .btn svg{width:18px;height:18px}
+  .btn.ghost{background:transparent;color:var(--txt);border-color:var(--line);font-weight:600}
+  .btn:hover{filter:brightness(1.07)} .btn.ghost:hover{border-color:var(--mut);filter:none}
+  .fatos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px;font-size:.97rem}
+  .fatos li{display:flex;gap:10px;align-items:flex-start}
+  .fatos svg{width:18px;height:18px;margin-top:.22em}
+  .hero .f1,.hero .f2{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.35);align-self:start}
+  .hero .f2{grid-area:f2}.hero .f1{grid-area:f1}
+  .hero .f1 img,.hero .f2 img{display:block;width:100%;height:auto}
+  .hero .f1 img{aspect-ratio:16/9;object-fit:cover}
+
+  /* seções */
+  section{padding:68px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(1.6rem,3.5vw,2.3rem);font-weight:800;text-wrap:balance}
+  .sub{color:var(--mut);margin-top:12px;max-width:40em}
+  .kicker{font:800 clamp(1.35rem,2.6vw,1.75rem)/1.1 Sora,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--amb-t);margin-bottom:14px;padding-bottom:12px;border-bottom:3px solid var(--fill);display:inline-block}
+  .frase{font-size:clamp(1.1rem,1.6vw,1.25rem);line-height:1.6}
+  .tres-j{margin:16px 0;padding-left:1.2em;display:grid;gap:8px;font-size:1.05rem}
+  .tres-j b{color:var(--amb-t)}
+  .mut{color:var(--mut);font-size:.97rem}
+  .analogia{margin-top:22px;background:var(--dica);border:1px solid var(--line);border-left:4px solid var(--dica-b);border-radius:10px;padding:14px 18px;max-width:52em}
+  .analogia b{font-family:Sora,sans-serif;font-weight:600}
+  .largo{margin:28px 0 0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+  .largo img{display:block;width:100%;height:auto}
+  .largo.topo-sec{margin:0}
+  .risco{border:0;border-top:1px solid var(--line);margin:44px 0 40px}
+
+  /* o que é: as duas letras */
+  .gemeas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;max-width:640px}
+  .gemea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .gemea.f{border-color:var(--bad);background:var(--badbg)}
+  .gemea .letra{font:700 4.2rem/1.1 "JetBrains Mono",monospace}
+  .gemea .cod{font:700 1rem "JetBrains Mono",monospace;margin-top:6px}
+  .gemea .rot{font:600 .78rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-top:6px}
+  .gemea.f .rot{color:var(--bad)}
+  .exemplo{display:inline-block;font:700 .72rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--fill);color:var(--tinta);border-radius:999px;padding:.25em .7em;margin-left:.4em;vertical-align:middle}
+
+  /* públicos */
+  .publicos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+  .pub{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .quem-img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block}
+  .pub h3{font-size:1.15rem;font-weight:800;margin:16px 18px 8px}
+  .pub p{margin:0 18px;color:var(--mut);font-size:.97rem}
+  .pub .usa{margin:auto 18px 18px;padding-top:12px;color:var(--txt);font-size:.9rem}
+  .pub .usa b{color:var(--amb-t)}
+
+  /* passos */
+  .passos{margin-top:34px;display:grid;gap:16px;max-width:860px}
+  .passo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .passo header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .n{flex:none;width:46px;height:46px;border-radius:12px;background:var(--fill);color:var(--tinta);font:800 1.4rem/46px Sora,sans-serif;text-align:center}
+  .passo h3{font-size:clamp(1.2rem,2.2vw,1.45rem);font-weight:800}
+  .quem{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+  .tag{display:inline-block;justify-self:start;margin-top:.15em;font:600 .75rem/1 Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:.5em .65em;border-radius:6px;border:1px solid var(--dash);color:var(--txt);white-space:nowrap}
+  .tag.prog{background:var(--fill);border-color:var(--fill);color:var(--tinta)}
+  .tag.ia{background:var(--txt);border-color:var(--txt);color:var(--bg)}
+  .porque{border-top:1px solid var(--line);padding-top:12px;color:var(--mut);font-size:.97rem}
+  .porque span{font:600 .75rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--txt);margin-right:.6em}
+
+  /* as 3 respostas: faixa com animação à esquerda */
+  .jeitos-l{display:grid;gap:40px;margin-top:32px}
+  .jeito-l{display:grid;grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start;padding-bottom:40px;border-bottom:1px solid var(--line)}
+  .jl-txt{display:flex;flex-direction:column;gap:12px}
+  .jl-txt .num{font:600 .8rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .jl-txt h3{font-size:1.5rem;font-weight:800}
+  .jl-txt .bom{font-weight:600}
+  .jl-txt .analogia{margin-top:4px}
+  .chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .chips li{font:600 .78rem Inter,sans-serif;padding:.35em .6em;border-radius:6px;border:1px solid var(--dash)}
+  .scan{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px 16px}
+  .scan .ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font:600 .78rem Sora,sans-serif;color:var(--mut)}
+  .scan .ctl button{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:.25em .7em;font:600 .78rem Sora,sans-serif;cursor:pointer}
+  .scan .lbl{font:600 .72rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 0 6px}
+  .letras{display:flex;flex-wrap:wrap;gap:3px}
+  .lt{position:relative;display:flex;flex-direction:column;align-items:center;min-width:26px}
+  .lt .c{display:block;width:100%;text-align:center;font:700 1.35rem/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px;background:var(--card);transition:background .25s,border-color .25s,color .25s}
+  .lt .r{font:600 .62rem/1.2 Sora,sans-serif;color:var(--bad);margin-top:4px;min-height:1.6em;text-align:center;opacity:0;transition:opacity .25s;white-space:nowrap}
+  .lt.cur .c{border-color:var(--amb)}
+  .lt.ok .c{color:var(--txt)}
+  .lt.imp .c{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .lt.imp .r{opacity:1}
+  .lt.esp .c{border-color:var(--amb);border-style:dashed}
+  .lt.esp .r{opacity:1;color:var(--mut)}
+  .verdade{font:700 1.05rem "JetBrains Mono",monospace;min-height:1.6em;overflow-wrap:anywhere;opacity:0;transition:opacity .3s}
+  .veredito{margin-top:12px;border-radius:10px;padding:10px 12px;font:700 .95rem Sora,sans-serif;opacity:0;transition:opacity .3s;border:1px solid var(--line)}
+  .veredito.s{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .veredito.a{border-color:var(--amb);border-style:dashed}
+  .veredito.k{border-color:var(--ok);color:var(--ok)}
+  .scan.fim .verdade,.scan.fim .veredito{opacity:1}
+  .tabela-wrap{overflow-x:auto;margin-top:48px;border:1px solid var(--line);border-radius:14px}
+  .tabela{border-collapse:collapse;width:100%;min-width:620px;font-size:.95rem}
+  .tabela th,.tabela td{padding:12px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+  .tabela thead th{border-top:none;font:800 .95rem Sora,sans-serif;background:var(--bg2)}
+  .tabela tbody th{font-weight:600;white-space:nowrap}
+
+  /* questões */
+  .questao{margin-top:36px;padding-top:28px;border-top:1px dashed var(--line)}
+  .questao:first-of-type{border-top:none;padding-top:0}
+  .q-tit{display:flex;align-items:center;gap:14px;font-size:clamp(1.3rem,2.6vw,1.7rem);font-weight:800}
+  .q-tit span{flex:none;width:42px;height:42px;border-radius:12px;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.2rem}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+  .bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}
+  .bloco h3{font-size:1.15rem;font-weight:800;margin-bottom:8px}
+  .bloco p + p{margin-top:12px}
+  .medido{border-left:3px solid var(--fill);padding-left:12px;font-weight:500}
+  .msgs{display:grid;gap:10px;margin-top:6px}
+  .msg{background:#1f2c33;color:#e9edef;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:.97rem;max-width:30em}
+  .msg u{color:#53bdeb;text-decoration:underline}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+  .lista li:first-child{border-top:none}
+  .lista svg{width:18px;height:18px;margin-top:.28em;color:var(--mut)}
+  .lista.sim svg{color:var(--txt)}
+  .lista strong{font-weight:600;display:block}
+  .lista span{color:var(--mut);font-size:.97rem}
+
+  /* começar */
+  .tres{list-style:none;counter-reset:c;margin:28px 0 0;padding:0;display:grid;gap:12px}
+  .tres li{counter-increment:c;display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start}
+  .tres li::before{content:counter(c);width:34px;height:34px;border-radius:10px;border:1px solid var(--dash);font:800 1rem/32px Sora,sans-serif;text-align:center}
+  .tres p{padding-top:.2em}
+  .pedido{margin-top:26px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .pedido-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line)}
+  .pedido-barra p{font-size:.95rem;color:var(--mut)}
+  .pedido-barra .btn{min-height:44px;padding:.5em 1.05em}
+  .pedido pre{margin:0;padding:18px;font:400 .9rem/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
+  .cartoes3{display:grid;grid-template-columns:1fr;gap:12px;margin-top:22px}
+  .cartoes3 h3{font-size:1.05rem;margin-bottom:6px}
+
+  /* vídeos */
+  .video16{margin-top:26px;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;max-width:860px}
+  .video16 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .videos{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:16px;margin-top:26px}
+  .short{margin:0}
+  .short a{position:relative;display:block;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
+  .short img{width:100%;height:100%;object-fit:cover;display:block}
+  .short .play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.4rem}
+  .short figcaption{margin-top:10px;font:600 .95rem Sora,sans-serif}
+
+  /* medido */
+  .numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+  .numero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+  .numero b{font:800 2.1rem/1 Sora,sans-serif;color:var(--amb-t)}
+  .numero span{color:var(--mut);font-size:.93rem}
+
+  /* perguntas */
+  .faq{margin-top:26px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 2px;font:600 1.05rem/1.35 Sora,sans-serif}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";flex:none;font:400 1.5rem/1 Inter,sans-serif;color:var(--mut)}
+  .faq details[open] summary::after{content:"\2212"}
+  .faq details p{padding:0 2px 18px;color:var(--mut);max-width:42em}
+
+  .fecho{text-align:center}
+  .fecho h2{max-width:20em;margin:0 auto}
+  .fecho p{margin:16px auto 0;max-width:30em;font-size:1.1rem}
+  .fecho .cta{justify-content:center;margin-top:22px}
+  .tresv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:20px;font-size:.95rem}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mut);font-size:.9rem}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}
+  footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+  footer a{color:var(--mut)}
+  footer a.inema{color:var(--sky)}
+  .tema{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:10px;min-height:40px;padding:.4em .9em;font:600 .875rem Sora,sans-serif;cursor:pointer}
+
+  @media (max-width:900px){
+    .hero .wrap{grid-template-columns:1fr;grid-template-areas:"top" "bot" "f2" "f1";gap:28px;padding-top:34px;padding-bottom:48px}
+    .publicos{grid-template-columns:1fr}
+    .jeito-l{grid-template-columns:1fr}
+    .duas{grid-template-columns:1fr}
+    .numeros{grid-template-columns:1fr 1fr}
+    .menu{display:none}
+    section{padding:52px 0}
+  }
+  @media (max-width:480px){
+    .wrap{padding:0 16px}
+    .manchete{font-size:clamp(1.6rem,6.4vw,2.2rem)}
+    .cta .btn{flex:1 1 auto}
+    .passo,.bloco{padding:18px}
+    .quem{grid-template-columns:1fr;gap:7px}
+    .n{width:40px;height:40px;line-height:40px;font-size:1.2rem}
+    .videos{grid-template-columns:1fr 1fr;gap:12px}
+    .numeros{grid-template-columns:1fr}
+    .pedido-barra .btn{width:100%}
+    .gemea .letra{font-size:3.2rem}
+    .lt{min-width:22px}
+    .lt .c{font-size:1.1rem}
+  }
+  @media (max-width:640px){
+    .tabela-wrap{position:relative;background:linear-gradient(to left,rgba(250,204,21,.18),transparent 28px) right/28px 100% no-repeat}
+    .tabela-wrap::before{content:"\2194";position:sticky;left:0;display:block;text-align:right;padding:6px 10px 0;color:var(--amb-t);font:700 1rem Sora,sans-serif}
+  }
+
+  /* cenas (novo-guia.py): base comum; o desenho de cada cena vem do <style> do corpo */
+  .scan [data-at]{opacity:.16;transition:opacity .3s,transform .3s,background .3s,border-color .3s}
+  .scan [data-at].on{opacity:1}
+  .scan .ctl>span{min-width:0}.scan .ctl button{flex:none;min-height:32px}
+  .q-img{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .q-img img{display:block;width:100%;height:100%;object-fit:cover}
+  /* mapa "O que gasta IA" (#custos, D40): no celular cada etapa vira um bloco, para a variável aparecer sem arrastar */
+  #custos .tres-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0}
+  #custos code{overflow-wrap:anywhere}#custos table{width:100%;border-collapse:collapse}
+  @media(max-width:820px){#custos .tres-c{grid-template-columns:1fr}}
+  @media(max-width:540px){#custos table{min-width:0;display:block}#custos tbody,#custos thead{display:block}#custos tr:first-child{display:none}
+    #custos tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}#custos td{display:block;padding:1px 0;border:0}#custos td:first-child{font-family:Sora;font-weight:800}}
+  .cta .btn{text-align:center}.tresv span{color:var(--mut)}.fonte{font-size:.93rem}
+
+
+/* ===== formato 2.1: soma ao CSS do modelo v2.0. A quantidade de partes é a do projeto ===== */
+:root{--okbg:#10231f}
+body.light{--okbg:#e3f5f0}
+.pular{position:absolute;left:-999px}.pular:focus{left:12px;top:12px;z-index:20;background:var(--fill);color:var(--tinta);padding:10px 16px;border-radius:10px}
+.h2b{margin-top:44px}
+[hidden]:not([hidden=until-found]){display:none!important}
+h4,h5{font-family:Sora,system-ui,sans-serif;margin:0;line-height:1.2;letter-spacing:-.01em}
+
+/* mapa: 4 portas */
+.mapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:30px}
+.mp{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:var(--txt);text-decoration:none;padding-bottom:18px;transition:border-color .2s}
+.mp:hover{border-color:var(--amb)}
+.mp img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:6px}
+.mp>span,.mp>b{margin:0 16px}
+.mp-n{font:600 .9rem Sora,sans-serif;color:var(--amb-t)}
+.mp b{font:800 1.1rem/1.25 Sora,sans-serif;letter-spacing:-.01em}
+.mp-d{color:var(--mut);font-size:.95rem;line-height:1.5}
+
+/* trilha presa no topo enquanto se lê os níveis */
+.trilha{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(88px,1fr);overflow-x:auto;scrollbar-width:none;gap:8px;position:sticky;top:0;z-index:6;background:var(--bg);padding:14px 0 10px;margin:30px 0 34px}
+.trilha a{border-top:4px solid var(--line);padding:9px 0;min-height:44px;color:var(--mut);text-decoration:none;font:600 .95rem/1.3 Sora,sans-serif}
+.trilha a.visto{border-color:var(--dash)}
+.trilha a[aria-current]{border-color:var(--fill);color:var(--txt);font-weight:800}
+.trilha a:hover{color:var(--txt)}
+
+.parte{scroll-margin-top:84px}
+.parte+.parte{margin-top:72px}
+.js .parte+.parte{margin-top:0}
+.p-tit{font-size:clamp(1.7rem,4vw,2.6rem);font-weight:800;text-wrap:balance;max-width:18em}
+.p-tit:focus{outline:none}
+.resposta{font-size:clamp(1.15rem,1.9vw,1.35rem);line-height:1.5;max-width:36em;margin:16px 0 34px}
+.resposta b{color:var(--amb-t)}
+body.light .resposta b{background:linear-gradient(transparent 62%,#FACC15 62%)}
+.parte h4{font-size:clamp(1.15rem,2.1vw,1.4rem);font-weight:800}
+
+/* o desenho em que a pessoa mexe */
+.lab{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px)}
+.lab h4{margin-bottom:18px}
+.op-t{font:600 .95rem Sora,sans-serif;margin-bottom:8px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.ops button,.chave{font:600 1rem/1.3 Inter,sans-serif;color:var(--txt);background:var(--card);border:1px solid var(--dash);border-radius:10px;padding:10px 15px;min-height:46px;cursor:pointer;text-align:left}
+.ops button:hover,.chave:hover{border-color:var(--amb)}
+.ops button[aria-pressed=true]{border-color:var(--amb);box-shadow:inset 0 0 0 1px var(--amb)}
+body.light .ops button[aria-pressed=true]{background:var(--dica)}
+.chave{display:inline-flex;align-items:center;gap:12px;margin-top:14px}
+.chave i{flex:none;width:46px;height:26px;border-radius:99px;background:var(--dash);position:relative;transition:background .2s}
+.chave i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.chave[aria-pressed=true] i{background:var(--ok)}
+.chave[aria-pressed=true] i::after{transform:translateX(20px)}
+[data-conta][aria-pressed=true] i{background:var(--bad)}
+.chaves{display:flex;flex-wrap:wrap;gap:8px}.chaves .chave{margin:0}
+.cx,.lugar{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;transition:border-color .25s,background .25s}
+.cx h5,.lugar h5{font-size:1rem;margin-bottom:10px}
+.cx small{display:block;color:var(--mut);font-size:.95rem;line-height:1.5;margin-top:8px}
+.moral{margin-top:18px;font-weight:600;font-size:1.08rem;min-height:3.2em;max-width:40em}
+.mini{color:var(--mut);font-size:.93rem;margin-top:16px}
+
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.lugar ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lugar li{border:1px solid var(--line);border-radius:10px;padding:10px 13px;transition:opacity .25s}
+.lugar.com li{border-color:var(--ok);background:var(--okbg)}
+.fechada .emp{border-color:var(--bad);background:var(--badbg)}
+.fechada .emp li{text-decoration:line-through;color:var(--mut);border-style:dashed}
+.fechada .emp h5::after{content:" · " attr(data-fechada);color:var(--bad)}
+
+.cena{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);margin-top:20px}
+.arq{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;border:1px solid var(--line);border-radius:10px;padding:10px 13px;font:500 .95rem/1.4 "JetBrains Mono",monospace;color:var(--mut)}
+.arq+.arq{margin-top:8px}
+.arq span{font:600 .93rem/1.4 Inter,sans-serif}
+.arq.lido{border-color:var(--ok);background:var(--okbg);color:var(--txt)}.arq.lido span{color:var(--ok)}
+.arq.sumiu{border-style:dashed}
+.fio{display:grid;place-items:center}
+.fio i{display:block;width:100%;height:4px;background:var(--ok)}
+.corta .fio i{background:repeating-linear-gradient(90deg,var(--bad) 0 8px,transparent 8px 16px)}
+.fala{border:1px solid var(--ok);background:var(--okbg);border-radius:12px;padding:13px 15px}
+.corta .fala{border-color:var(--bad);background:var(--badbg)}
+
+.rota{display:grid;grid-template-columns:minmax(0,.7fr) 64px minmax(0,1.15fr) minmax(0,1.15fr);margin-top:20px}
+.rota .roda{border-color:var(--ok);background:var(--okbg)}
+.rota .criou{margin-left:14px;border-style:dashed}
+.rota .criou.igual{border-style:solid;border-color:var(--ok);background:var(--okbg)}
+.gr{font:800 1.2rem/1.25 Sora,sans-serif}
+.fichinha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:22px 0 0}
+.fichinha dt{font:600 .95rem Sora,sans-serif;color:var(--mut)}
+.fichinha dd{margin:4px 0 0;font-weight:500}
+
+.fila{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fila li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:4px;align-content:start;min-height:92px}
+.fila b{font:800 1rem Sora,sans-serif}
+.fila .sim{border-color:var(--ok);background:var(--okbg)}
+.fila .nao{border-color:var(--bad);background:var(--badbg)}
+.fila .pula{border-style:dashed;color:var(--mut)}
+
+/* faça */
+.faca-t{margin:48px 0 16px}
+.faz{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.faz li{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.faz li>div{padding:16px 18px;min-width:0}
+.faz li>div+div{border-left:1px solid var(--line)}
+.faz h5{font-size:.95rem;font-weight:600;color:var(--mut);margin-bottom:6px;letter-spacing:0}
+.faz li>div:first-child h5{color:var(--amb-t)}
+main code{font-size:.88em;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.1em .4em;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+.quiz{margin-top:48px}
+.quiz>p{margin:10px 0 14px;max-width:42em}
+.quiz .dito{margin:12px 0 0;min-height:1.6em;font-weight:600}
+.quiz [data-r=certo]{border-color:var(--ok);background:var(--okbg)}
+.quiz [data-r=errado]{border-color:var(--bad);background:var(--badbg)}
+
+.fundo{margin-top:40px}
+.fundo h4{margin-bottom:12px}
+.fundo details,.dobras details{border-top:1px solid var(--line)}
+.fundo details:last-child{border-bottom:1px solid var(--line)}
+.dobras{margin-top:34px}
+.fundo summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 2px;min-height:48px;font:600 1.02rem/1.35 Sora,sans-serif}
+.fundo summary::-webkit-details-marker{display:none}
+.fundo summary::after{content:"+";flex:none;font:400 1.5rem/1 Inter,sans-serif;color:var(--mut)}
+.fundo details[open] summary::after{content:"\2212"}
+.fundo details>p{padding:0 2px 18px;max-width:44em}
+.fundo .tabela-wrap,.lado .tabela-wrap{margin:4px 0 16px}
+.fundo .tabela{min-width:0}
+.dobras details>p,.dobras details>.duas{margin:0 0 20px;padding:0 2px;color:var(--txt);max-width:none}
+.dobras details[id]{scroll-margin-top:20px}
+.guarde{margin-top:26px;border:2px solid var(--fill);border-radius:14px;padding:18px 22px;font:600 clamp(1.1rem,2vw,1.3rem)/1.4 Sora,sans-serif}
+.guarde span{display:block;font-size:.95rem;color:var(--amb-t);margin-bottom:4px}
+.passa{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.lado{margin-top:76px}.lado h3{font-size:clamp(1.3rem,2.6vw,1.7rem);font-weight:800;margin-bottom:16px}
+.questao{margin-top:0;padding-top:24px;border-top:1px solid var(--line)}
+.questao .q-tit{font-size:1.25rem;margin-bottom:14px}
+
+@media(max-width:900px){
+  .mapa{grid-template-columns:1fr 1fr}
+  .faz li{grid-template-columns:1fr}
+  .faz li>div+div{border-left:0;border-top:1px solid var(--line)}
+  .faz li>div{padding:13px 18px}
+}
+@media(max-width:680px){
+  .mapa{grid-template-columns:1fr;gap:12px}
+  .mp{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:4px 14px;padding:0}
+  .mp img{grid-row:1/4;height:100%;aspect-ratio:auto;margin:0}
+  .mp>span,.mp>b{margin:0 14px 0 0}.mp-n{padding-top:14px}.mp-d{padding-bottom:14px}
+  .cena,.rota{grid-template-columns:1fr}
+  .fio{height:30px}.fio i{width:4px;height:100%}
+  .corta .fio i{background:repeating-linear-gradient(0deg,var(--bad) 0 8px,transparent 8px 16px)}
+  .rota .criou{margin:10px 0 0}
+  .dois{grid-template-columns:1fr}
+  .fichinha{grid-template-columns:1fr;gap:12px}
+  .fila{grid-template-columns:1fr;gap:8px}.fila li{grid-template-columns:84px minmax(0,1fr);min-height:0}
+  .trilha a{font-size:.875rem}
+  .ops button{flex:1 1 auto}
+  .passa .btn{flex:1 1 100%}
+}
+@media(max-width:400px){.trilha{gap:5px}.trilha a{font-size:.8125rem;letter-spacing:-.02em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.parte[hidden]{display:block!important}.trilha,.passa{display:none}}
+.antes{margin:0 0 16px;max-width:46em;color:var(--mut)}.antes b{color:var(--txt)}
+@media(max-width:640px){.tabela.empilha{min-width:0;display:block}.empilha thead{display:none}.empilha tbody,.empilha tr,.empilha th,.empilha td{display:block}
+.empilha tr{padding:14px 16px;border-top:1px solid var(--line)}.empilha tr:first-child{border-top:0}.tabela.empilha th{border:0;padding:0 0 6px;font:800 1.1rem Sora,sans-serif}.tabela.empilha td{border:0;padding:3px 0}
+.empilha td::before{content:attr(data-c) ": ";color:var(--mut)}.lado .tabela-wrap::before{display:none}.lado .tabela-wrap{background:none}}
+.bloco.questao,.bloco.questao:first-of-type{padding:24px;border:1px solid var(--line)}
+#comecar>.antes{margin:18px 0 0;max-width:40em}
+@media(max-width:480px){.bloco.questao,.bloco.questao:first-of-type{padding:18px}}
+
+/* ===== v2.1 (25/12/2026): cor de sempre: preto e amarelo; quem traz cor são as imagens ===== */
+body{--cor:var(--amb-t);--corf:var(--fill)}
+.mp-n{color:var(--cor)}.mp:hover{border-color:var(--corf)}
+.trilha a.cor1,.trilha a.cor2,.trilha a.cor3,.trilha a.cor4{border-top-width:5px}
+.trilha a[aria-current]{border-color:var(--corf);color:var(--cor)}
+.p-topo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,48px);align-items:center;margin-bottom:34px}
+.p-topo figure{margin:0}.p-topo img{display:block;width:100%;height:auto;border-radius:16px}
+.p-topo .resposta{margin-bottom:0}
+.parte .resposta b{color:var(--cor)}body.light .parte .resposta b{background:none}
+.lab .ops button[aria-pressed=true]{border-color:var(--corf);box-shadow:inset 0 0 0 1px var(--corf)}
+.faca-cab{margin:64px 0 18px;padding-top:44px;border-top:1px solid var(--line)}
+.faca-cab .kicker{color:var(--cor);border-color:var(--corf)}
+.faca-cab .faca-t{margin:0;font-size:clamp(1.5rem,3.2vw,2.1rem);text-wrap:balance}
+.faz li>div:first-child h5{color:var(--cor)}
+.parte .guarde{border-color:var(--corf)}.parte .guarde span{color:var(--cor)}
+.lado tr[class^=cor] th{color:var(--cor)}
+#passos .passos{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+#passos .passo{display:flex;flex-direction:column}#passos .passo .porque{margin-bottom:16px}
+#passos .passo .ir{margin-top:auto;align-self:flex-start;font:600 1rem Sora,sans-serif;color:var(--cor);text-underline-offset:4px;min-height:44px;display:flex;align-items:center}
+.onde{margin-top:24px}
+@media(max-width:900px){.p-topo{grid-template-columns:1fr}#passos .passos{grid-template-columns:1fr}}
+@media(max-width:680px){.faca-cab{margin-top:44px;padding-top:32px}}
+
+.q-foto{display:block;width:calc(100% + 48px);max-width:none;height:auto;aspect-ratio:16/8;object-fit:cover;margin:-24px -24px 22px;border-radius:13px 13px 0 0}
+.kit-foto{margin:0 0 34px}.kit-foto img{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;border-radius:16px}
+@media(max-width:480px){.q-foto{width:calc(100% + 36px);margin:-18px -18px 18px}}
+
+.faca-cab{scroll-margin-top:64px}
+@media(max-width:900px){.topo .menu{display:flex;order:9;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 10px;scrollbar-width:none}
+.topo .menu a{white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:9px 14px;color:var(--txt)}}
+@media(max-width:540px){#custos td[data-c]::before{content:attr(data-c) ": ";color:var(--mut)}#custos td{color:var(--txt)}}
+
+.sub+.parte .p-topo{margin-top:34px}
+/* desenho pronto: .ops[data-grupo] com botões data-ver, e um [data-caso] para cada combinação */
+.lab [data-grupo]+[data-grupo]{margin-top:10px}.lab [data-caso]{margin-top:18px}.lab [data-caso] p{margin:8px 0 0;max-width:42em}
+
+.manchete .l:last-child{color:var(--amb)}
+.p-topo img{aspect-ratio:900/505;object-fit:cover}
+.q-img{margin-bottom:14px}.q-img img{aspect-ratio:3/2}.q-img.cel img{aspect-ratio:39/32}
+#importantes .questao{margin-top:34px;padding-top:30px}
+.demo-nota{margin-top:30px;font-size:.93rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Saltar al contenido</a>
+<div class="topo"><div class="wrap">
+  <span class="marca">
+    <a class="logo" href="#top">🧩 Mosaico</a>
+    <span class="sep" aria-hidden="true">|</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <span class="sep" aria-hidden="true">-</span>
+    <a class="pro" href="https://inema.pro" target="_blank" rel="noopener">PRO</a>
+  </span>
+  <nav class="menu" aria-label="Secciones"><a href="#quem">Por dónde empezar</a><a href="#passos">Cómo hacerlo</a><a href="#jeitos">4 tareas</a><a href="#quanto-custa">Cuánto cuesta</a><a href="#comecar">Consigue el kit</a></nav>
+  <span class="lang" aria-label="Idioma"><a href="../">PT</a><a href="../en/">EN</a><a class="on" aria-current="true" href="./">ES</a></span>
+</div></div>
+
+<header class="hero" id="top"><div class="wrap">
+<div class="h-top">
+<h1>
+<span class="marcao"><span class="nm">Mosaico</span> <span class="esp">todas tus terminales en una sola pantalla</span></span><span class="vh">: </span>
+<span class="manchete"><span class="l">Instala Mosaico.</span> <span class="l">Terminales a la vista.</span> <span class="l">Mira cuál te espera.</span></span>
+</h1>
+<p class="lead">Dejas varios agentes de IA trabajando, cada uno en su ventana, y uno de ellos se detuvo hace media hora con una pregunta. Mosaico es una página que los muestra a todos en vivo y pone al frente al que espera tu respuesta. Con un clic se abre la terminal completa.</p>
+</div>
+<figure class="f2"><img alt="Banner de Mosaico: un monitor con una cuadrícula de recuadros oscuros y un solo recuadro encendido en amarillo" height="788" src="../assets/banner-es.jpg" width="1400"/></figure>
+<div class="h-bot">
+<div class="cta">
+<a class="btn" href="#comecar">Copiar la instrucción y empezar</a>
+<a class="btn ghost" href="#jeitos">Ver las 4 tareas</a>
+</div>
+<ul class="fatos">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Gratis. No usa IA ni servicios de pago.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Necesitas una computadora con Linux.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>32 de 32 pruebas automáticas aprobadas al 25 de diciembre de 2026.</span></li>
+</ul>
+</div>
+<figure class="f1"><img alt="Un celular y una laptop con la misma cuadrícula de recuadros en la pantalla, uno de ellos encendido en amarillo" height="617" src="../assets/hero.jpg" width="1100"/></figure>
+</div></header>
+
+<main id="conteudo">
+
+<section id="resumo"><div class="wrap"><div class="col">
+<p class="kicker">Para qué sirve este kit</p>
+<p class="frase"><strong>Instalas en tu Linux una página que muestra, al mismo tiempo, todas las terminales abiertas.</strong> La terminal es la ventana de texto donde trabajan Claude Code y Codex, las IA que modifican archivos. Con Mosaico puedes:</p>
+<ul class="tres-j">
+<li>ver quién trabaja, quién terminó y quién se detuvo con una pregunta para ti;</li>
+<li>abrir cualquiera en pantalla completa y responder ahí mismo;</li>
+<li>revisar lo que corre sin ventana, como robots y tareas programadas;</li>
+<li>reabrir las conversaciones de Claude que se cayeron cuando la computadora se reinició.</li>
+</ul>
+<p class="mut">La computadora se queda encendida. Quien puede alejarse de ella eres tú.</p>
+<h2 style="margin-top:44px">Qué son tmux y Tailscale</h2>
+<p class="sub">Son dos programas gratuitos que aparecen en esta guía. <strong>tmux</strong> mantiene viva la terminal aunque cierres la ventana. <strong>Tailscale</strong> conecta tus dispositivos en una red solo tuya, para que el celular llegue a la computadora de tu casa. El primero es necesario; el segundo, solo si quieres entrar desde afuera. El uso personal de Tailscale tiene un plan gratuito: revísalo en el sitio oficial.</p>
+<p class="analogia"><b>Como en el día a día:</b> el portero con la pared de cámaras. No va de piso en piso: mira una pantalla y va solo adonde alguien lo llamó.</p>
+</div></div></section>
+
+<section id="quem"><div class="wrap">
+<p class="kicker">Por dónde empezar</p>
+<h2>Elige la frase que más se parece a ti</h2>
+<p class="sub">Son 4 tareas de la misma página. Empieza por la que más te hace falta hoy.</p>
+<div class="mapa">
+<a class="mp" href="#parte-1"><img alt="Hombre joven sonriendo en la oficina, con una computadora al fondo" height="507" loading="lazy" src="../assets/quem-1.jpg" width="760"><span class="mp-n">1 · Ver todos</span><b>“¿Cuál se quedó esperándome?”</b><span class="mp-d">Varios agentes trabajan, y abres pestaña por pestaña para averiguarlo.</span></a>
+<a class="mp" href="#parte-2"><img alt="Hombre sonriendo en la sala de su casa, con el celular en la mano" height="507" loading="lazy" src="../assets/quem-2.jpg" width="760"><span class="mp-n">2 · Responder</span><b>“Quiero levantarme del escritorio sin frenar todo”</b><span class="mp-d">Una pregunta sin respuesta detiene el trabajo toda la tarde.</span></a>
+<a class="mp" href="#parte-3"><img alt="Hombre con lentes sonriendo en la oficina" height="507" loading="lazy" src="../assets/quem-3.jpg" width="760"><span class="mp-n">3 · Ver los robots</span><b>“¿Quién está gastando mi cuota?”</b><span class="mp-d">Hay programas que llaman a la IA solos, sin abrir ninguna ventana.</span></a>
+<a class="mp" href="#parte-4"><img alt="Mujer pelirroja sonriendo junto a una laptop" height="507" loading="lazy" src="../assets/quem-4.jpg" width="760"><span class="mp-n">4 · Recuperar</span><b>“Se fue la luz y no sé qué tenía abierto”</b><span class="mp-d">La computadora volvió, pero las ventanas no.</span></a>
+</div>
+</div></section>
+
+<section id="passos"><div class="wrap">
+<figure class="largo topo-sec"><img alt="Banner de Mosaico con seis tarjetas: Todas en pantalla, Quién te espera, Responder ahí, Robots y vigías, Recuperar y Ver después" height="788" loading="lazy" src="../assets/banner-grade-es.jpg" width="1400"/></figure>
+<hr class="risco"/>
+<p class="kicker">Cómo hacerlo</p>
+<h2>De la instalación a la respuesta, en 4 pasos</h2>
+<p class="sub">Los dos primeros los haces una sola vez.</p>
+<div class="passos">
+<article class="passo">
+<header><span class="n">1</span><h3>Tu IA lo instala</h3></header>
+<div class="quem"><span class="tag">La IA</span><p>Pegas la instrucción de esta guía. Ella te explica el kit, te pide tu sí y lo instala en tu computadora.</p></div>
+<div class="quem"><span class="tag">Tú</span><p>Escribes la contraseña de la computadora si ella te la pide para instalar algún programa que falta.</p></div>
+<p class="porque"><span>Por qué</span> Mosaico funciona en tu máquina. Después de esto, se inicia solo cuando la enciendes.</p>
+<a class="ir" href="#comecar">Obtener la instrucción de instalación</a></article>
+<article class="passo">
+<header><span class="n">2</span><h3>Entras con un código</h3></header>
+<div class="quem"><span class="tag">Tú</span><p>Abres la página en el navegador y escribes el código de acceso. Cada navegador lo pide una vez y lo recuerda por 30 días.</p></div>
+<p class="porque"><span>Por qué</span> Quien entra ahí controla tus terminales. Sin código, nadie pasa.</p>
+<a class="ir" href="#importantes">Ver cómo se protege la página</a></article>
+<article class="passo">
+<header><span class="n">3</span><h3>La página lee las terminales</h3></header>
+<div class="quem"><span class="tag prog">El programa</span><p>Mientras la página está abierta, revisa cada terminal cada 2,5 segundos y las separa: Te espera, Trabajando, En segundo plano, Se puede cerrar.</p></div>
+<p class="porque"><span>Por qué</span> Miras primero a quien te necesita. Lo demás sigue sin tu atención.</p>
+<a class="ir" href="#parte-1">Hazlo ahora: ver todas</a></article>
+<article class="passo">
+<header><span class="n">4</span><h3>Haces clic y respondes</h3></header>
+<div class="quem"><span class="tag">Tú</span><p>Abres la tarjeta en pantalla completa, escribes la respuesta y vuelves a la cuadrícula. Si no quieres decidir ahora, usas "Ver depois".</p></div>
+<p class="porque"><span>Por qué</span> La pregunta que apartaste vuelve sola al frente si esa conversación avanza y pregunta de nuevo.</p>
+<a class="ir" href="#parte-2">Hazlo ahora: responder</a></article>
+</div>
+</div></section>
+
+<section id="jeitos"><div class="wrap">
+<p class="kicker">Las 4 tareas</p>
+<h2>¿Qué hace Mosaico por ti?</h2>
+<p class="sub">Piensa en un portero frente a la pared de cámaras: ve todos los pisos, atiende a quien llama, sabe quién trabaja al fondo y vuelve a encender todo cuando regresa la luz.</p>
+<nav class="trilha" aria-label="Las 4 tareas"><a href="#parte-1">1. Ver todos</a><a href="#parte-2">2. Responder</a><a href="#parte-3">3. Ver los robots</a><a href="#parte-4">4. Recuperar</a></nav>
+
+<article class="parte" id="parte-1" aria-labelledby="p1h">
+<div class="p-topo"><div>
+<h3 class="p-tit" id="p1h">¿Qué terminal te está esperando?</h3>
+<p class="resposta">Cada terminal se convierte en una tarjeta en vivo. <b>La que hizo una pregunta sube al inicio, con borde amarillo</b>, y la pregunta aparece escrita en la tarjeta.</p>
+</div><figure><img alt="La pantalla del Mosaico con tarjetas de terminales separadas en Esperándote y Trabajando" height="505" loading="lazy" src="../assets/parte-1.jpg" width="900"></figure></div>
+<div class="lab">
+<h4>Cambia lo que escribió Claude y mira adónde va a parar la tarjeta</h4>
+<div class="ops" data-grupo role="group" aria-label="Lo que está en la pantalla de Claude"><button type="button" data-ver="a">“Sua resposta: ¿publico hoy?”</button><button type="button" data-ver="b">Todavía está escribiendo</button><button type="button" data-ver="c">“Pode fechar o terminal”</button><button type="button" data-ver="d">Se detuvo sin decir nada</button></div>
+<div aria-live="polite">
+<div class="cx" data-caso="a"><h5>Esperando você (Esperándote)</h5><p>Sube al inicio. Un menú de opciones en la pantalla tiene el mismo efecto.</p></div>
+<div class="cx" data-caso="b"><h5>Trabalhando (Trabajando)</h5><p>Se queda en el segundo grupo. No necesitas hacer nada.</p></div>
+<div class="cx" data-caso="c"><h5>Pode fechar (Puedes cerrar)</h5><p>Terminó y no preguntó nada. Va al final de la página.</p></div>
+<div class="cx" data-caso="d"><h5>Parado (Detenido)</h5><p>El Mosaico no adivina. Abre la tarjeta y lee la última respuesta.</p></div>
+</div>
+</div>
+<div class="faca-cab"><p class="kicker">Cómo hacerlo</p>
+<h4 class="faca-t">Encuentra la terminal correcta en segundos</h4></div>
+<ol class="faz">
+<li><div><h5>Tú haces</h5><p>Escribes el número de la tarjeta en la búsqueda y presionas Enter.</p></div><div><h5>Aparece</h5><p>La terminal en pantalla completa. El número no cambia mientras esté abierta.</p></div><div><h5>Si sale mal</h5><p><code>Nenhum terminal com esse filtro.</code> (Ninguna terminal con ese filtro) Borra la búsqueda y quita el filtro de arriba.</p></div></li>
+<li><div><h5>Le pides a la IA</h5><p>“Cuando me necesites, termina con 'Sua resposta:' y la pregunta.” (quiere decir “Tu respuesta:”; déjalo en portugués)</p></div><div><h5>Aparece</h5><p>El aviso <code>Esperando você</code> (Esperándote) en la tarjeta cuando ella pregunte.</p></div><div><h5>Si sale mal</h5><p>Si la tarjeta queda en <code>Parado</code> (Detenido), pídele que guarde la regla en el archivo de instrucciones.</p></div></li>
+</ol>
+<div class="quiz"><h4>Comprueba si quedó claro</h4>
+<p>Marta tiene 9 terminales. Una tarjeta está en Detenido, sin pregunta. ¿Qué debe hacer?</p>
+<div class="ops"><button type="button" data-q="Detenido no quiere decir terminado. Puede haber preguntado de una forma que el Mosaico no reconoce.">Cerrarla, porque ya acabó</button><button type="button" data-q="ok|Correcto. Detenido solo dice que la IA dejó de escribir. Lo demás está en su última respuesta.">Abrirla y leer la última respuesta</button><button type="button" data-q="No va a cambiar sola: la IA ya se detuvo.">Esperar a que cambie de grupo</button></div>
+<p class="dito" aria-live="polite"></p></div>
+<div class="fundo"><h4>Más a fondo</h4>
+<details><summary>¿Qué otros grupos existen?</summary><p>Corriendo en segundo plano: la IA se detuvo, pero un comando suyo sigue. Ver después: la pregunta que apartaste. Sin Claude: terminal común, Codex o Claude ya cerrado.</p></details>
+<details><summary>¿Qué más muestra la tarjeta?</summary><p>El proyecto que más toca la conversación, la carpeta, el modelo, la cuenta y el contexto usado, que es cuánta memoria de esa conversación ya se gastó. El nombre del proyecto es una estimación; el botón "Projeto" lo corrige.</p></details>
+<details><summary>¿Y la cuota de Claude y de Codex?</summary><p>Está en la parte de arriba de la página: cuánto se usó en 5 horas y en la semana, y cuándo vuelve a cero. La de Codex es la de la última vez que se usó la cuenta en esa computadora.</p></details>
+</div>
+<p class="analogia"><b>Como en el día a día:</b> la pantalla de turnos del banco. Miras una vez y sabes a quién llamaron.</p>
+<p class="guarde"><span>Recuerda esto</span> Mira primero lo amarillo. Lo demás avanza sin ti.</p>
+</article>
+
+<article class="parte" id="parte-2" aria-labelledby="p2h">
+<div class="p-topo"><div>
+<h3 class="p-tit" id="p2h">¿Se puede responder sin volver al escritorio?</h3>
+<p class="resposta">Sí. La terminal completa se abre en el navegador, con teclado y colores. <b>Si cierras la página, sigue trabajando</b> en la computadora.</p>
+</div><figure><img alt="Una terminal abierta en pantalla completa en Mosaico, con la pregunta en amarillo y la respuesta escrita" height="505" loading="lazy" src="../assets/parte-2.jpg" width="900"></figure></div>
+<div class="lab">
+<h4>Compara la pestaña común con la terminal completa</h4>
+<p class="op-t">Dónde nació</p>
+<div class="ops" data-grupo role="group" aria-label="Dónde nació la terminal"><button type="button" data-ver="aba">En una pestaña común</button><button type="button" data-ver="novo">En el botón "Novo terminal"</button></div>
+<p class="op-t" style="margin-top:14px">Qué quieres</p>
+<div class="ops" data-grupo role="group" aria-label="Qué quieres hacer"><button type="button" data-ver="digitar">Responder desde la página</button><button type="button" data-ver="fechar">Cerrar la ventana</button></div>
+<div aria-live="polite">
+<div class="cx" data-caso="aba+digitar"><h5>Solo se puede mirar</h5><p>Responde en la misma pestaña, o usa "Trazer para cá" y sigue desde la página.</p></div>
+<div class="cx" data-caso="aba+fechar"><h5>El trabajo se detiene</h5><p>La pestaña se lleva lo que estaba corriendo en ella. La conversación de Claude queda guardada.</p></div>
+<div class="cx" data-caso="novo+digitar"><h5>Escribes ahí mismo</h5><p>En la computadora o en el celular, que suma botones para Esc, Enter y flechas.</p></div>
+<div class="cx" data-caso="novo+fechar"><h5>Nada se detiene</h5><p>tmux mantiene viva la terminal. Abre la página de nuevo y ahí está.</p></div>
+</div>
+</div>
+<div class="faca-cab"><p class="kicker">Cómo hacerlo</p>
+<h4 class="faca-t">Pasa una conversación a Mosaico y responde</h4></div>
+<ol class="faz">
+<li><div><h5>Tú haces</h5><p>Abres la tarjeta de la pestaña y haces clic en "Trazer para cá".</p></div><div><h5>Aparece</h5><p><code>Trazer esta conversa para o Mosaico?</code> (¿Traer esta conversación a Mosaico?) La pestaña se cierra y la conversación sigue en la página, con el historial.</p></div><div><h5>Si sale mal</h5><p><code>Ela ainda está trabalhando ou tem comando rodando.</code> (Todavía está trabajando o tiene un comando en ejecución) Espera a que se detenga.</p></div></li>
+<li><div><h5>Tú haces</h5><p>Haces clic en "Ver depois" en una pregunta que puede esperar.</p></div><div><h5>Aparece</h5><p>La tarjeta sale de arriba. Si la conversación pregunta otra cosa, vuelve.</p></div><div><h5>Si sale mal</h5><p>¿La apartaste por error? Haz clic en "Voltar à fila".</p></div></li>
+</ol>
+<div class="quiz"><h4>Comprueba si quedó claro</h4>
+<p>Léo abrió una terminal con "Novo terminal", empezó una tarea larga y cerró el navegador. ¿Y la tarea?</p>
+<div class="ops"><button type="button" data-q="ok|Correcto. El navegador es solo la ventana. Para detenerla de verdad, existe el botón &quot;Encerrar&quot;.">Sigue en la computadora</button><button type="button" data-q="Eso pasa con la pestaña común, cuando se cierra. Esta nació en Mosaico.">Se detuvo también</button><button type="button" data-q="No se pausa: sigue trabajando mientras la computadora esté encendida.">Quedó en pausa</button></div>
+<p class="dito" aria-live="polite"></p></div>
+<div class="fundo"><h4>Más a fondo</h4>
+<details><summary>¿Qué se pierde al traer una conversación?</summary><p>Solo el texto que escribiste en la pestaña y no enviaste. "Trazer para cá" funciona con conversaciones de Claude Code.</p></details>
+<details><summary>¿Puedo abrir desde la terminal y ver en los dos lugares?</summary><p>Sí. El kit trae un ayudante que hace que tu atajo para abrir la IA aparezca en la pestaña y en Mosaico al mismo tiempo. El README muestra cómo activarlo.</p></details>
+</div>
+<p class="analogia"><b>Como en el día a día:</b> contestar el intercomunicador desde el celular, sin bajar hasta la entrada del edificio.</p>
+<p class="guarde"><span>Guarda esto</span> El trabajo nuevo nace en "Novo terminal". Así, cerrar la ventana no detiene nada.</p>
+</article>
+
+<article class="parte" id="parte-3" aria-labelledby="p3h">
+<div class="p-topo"><div>
+<h3 class="p-tit" id="p3h">¿Qué está funcionando sin que nadie lo vea?</h3>
+<p class="resposta">No todo tiene ventana. El botón "Robôs e vigias" muestra <b>las IA llamadas por otros programas</b>, las tareas con hora programada y los servicios de la computadora.</p>
+</div><figure><img alt="Robot humanoide de visor negro trabajando solo en una sala oscura, con luz azul" height="505" loading="lazy" src="../assets/parte-3.jpg" width="900"></figure></div>
+<div class="lab">
+<h4>Elige qué está funcionando y mira lo que cuenta la lista</h4>
+<div class="ops" data-grupo role="group" aria-label="Qué está funcionando"><button type="button" data-ver="a">Un robot</button><button type="button" data-ver="b">Una tarea con hora</button><button type="button" data-ver="c">Un servicio</button></div>
+<div aria-live="polite">
+<div class="cx" data-caso="a"><h5>Pestaña "Robôs"</h5><p>La instrucción que recibió la IA, las últimas acciones y quién la llamó. Ej.: un resumen de ventas que pidió un programa.</p></div>
+<div class="cx" data-caso="b"><h5>Pestaña "Agendados"</h5><p>Cuándo fue la última vez, cuándo es la próxima y si la última falló. Ej.: la copia de seguridad de las 2h.</p></div>
+<div class="cx" data-caso="c"><h5>Pestaña "Serviços"</h5><p>Lo que queda encendido todo el tiempo y desde cuándo. Ej.: el propio Mosaico.</p></div>
+</div>
+</div>
+<div class="faca-cab"><p class="kicker">Cómo hacerlo</p>
+<h4 class="faca-t">Descubre quién está gastando tu cuota</h4></div>
+<ol class="faz">
+<li><div><h5>Tú haces</h5><p>Haces clic en "Robôs e vigias", en la línea de las cuotas.</p></div><div><h5>Aparece</h5><p>Una línea por robot, con el servicio, la cuenta y quién lo activó.</p></div><div><h5>Si sale mal</h5><p><code>Nenhum robô trabalhando agora.</code> (Ningún robot trabajando ahora) Entonces el gasto viene de las terminales de la cuadrícula.</p></div></li>
+<li><div><h5>Tú haces</h5><p>Haces clic en una línea.</p></div><div><h5>Aparece</h5><p><code>O que recebeu para fazer</code> (Lo que recibió para hacer) y <code>Últimas ações</code> (Últimas acciones).</p></div><div><h5>Si sale mal</h5><p><code>Este robô já terminou.</code> (Este robot ya terminó) Vuelve a la lista.</p></div></li>
+</ol>
+<div class="quiz"><h4>Comprueba si quedó claro</h4>
+<p>Rui encontró en la lista un robot que no debería estar funcionando. ¿Se puede detener desde ahí?</p>
+<div class="ops"><button type="button" data-q="La ventana no tiene botón para detener, a propósito.">Sí, haciendo clic en la línea</button><button type="button" data-q="Cerrar la página no cambia nada de lo que funciona en la computadora.">Sí, cerrando la página</button><button type="button" data-q="ok|Correcto. Solo muestra. La línea dice quién llamó al robot, y es ahí donde se detiene.">No, la lista solo muestra</button></div>
+<p class="dito" aria-live="polite"></p></div>
+<div class="fundo"><h4>Más a fondo</h4>
+<details><summary>¿Y los vigías del nombre del botón?</summary><p>Un vigía es un trabajo que espera a que algo esté listo para entonces llamar a la IA. Esa pestaña viene apagada, porque depende de que tengas un archivo con esos trabajos. El README explica el formato.</p></details>
+<details><summary>¿Mirar esa lista pone lenta la computadora?</summary><p>Solo se lee mientras la ventana está abierta.</p></details>
+</div>
+<p class="analogia"><b>Como en el día a día:</b> abrir la puerta de la cocina y ver quién está en la estufa, aunque el salón esté vacío.</p>
+<p class="guarde"><span>Recuerda esto</span> ¿La cuota se acaba y la cuadrícula está quieta? Mira los robots.</p>
+</article>
+
+<article class="parte" id="parte-4" aria-labelledby="p4h">
+<div class="p-topo"><div>
+<h3 class="p-tit" id="p4h">La computadora se reinició. ¿Perdí todo?</h3>
+<p class="resposta">Las conversaciones de Claude, no. Mosaico anota cuáles estaban abiertas y <b>muestra un botón para reabrir las que marques</b>, con el historial y en la misma carpeta.</p>
+</div><figure><img alt="Computadora encendida de nuevo con la luz verde prendida y una fila de cuadros verdes que vuelven a su lado" height="505" loading="lazy" src="../assets/parte-4.jpg" width="900"></figure></div>
+<div class="lab">
+<h4>Cambia lo que pasó y mira qué vuelve</h4>
+<p class="op-t">Qué estaba abierto</p>
+<div class="ops" data-grupo role="group" aria-label="Qué estaba abierto"><button type="button" data-ver="claude">Conversación de Claude</button><button type="button" data-ver="outro">Codex o terminal común</button></div>
+<p class="op-t" style="margin-top:14px">Qué pasó</p>
+<div class="ops" data-grupo role="group" aria-label="Qué pasó"><button type="button" data-ver="reinicio">La computadora se reinició</button><button type="button" data-ver="fechou">Solo se cerró eso</button></div>
+<div aria-live="polite">
+<div class="cx" data-caso="claude+reinicio"><h5>Vuelve con el botón</h5><p>Aparece en “Recuperar o que caiu”. Las que quedaron a medias aparecen primero.</p></div>
+<div class="cx" data-caso="claude+fechou"><h5>No entra en el botón</h5><p>La conversación sigue guardada. Pídele al propio Claude que retome la anterior.</p></div>
+<div class="cx" data-caso="outro+reinicio"><h5>No vuelve</h5><p>El botón solo conoce conversaciones de Claude Code. Abre otro en “Novo terminal”.</p></div>
+<div class="cx" data-caso="outro+fechou"><h5>No vuelve</h5><p>Abre otro en “Novo terminal” y empieza de nuevo desde ahí.</p></div>
+</div>
+</div>
+<div class="faca-cab"><p class="kicker">Cómo hacerlo</p>
+<h4 class="faca-t">Vuelve al punto en que se fue la luz</h4></div>
+<ol class="faz">
+<li><div><h5>Tú haces</h5><p>Abres Mosaico y haces clic en “Recuperar o que caiu”.</p></div><div><h5>Aparece</h5><p>La lista de las conversaciones, ya marcadas. Desmarca las que no quieres y confirma.</p></div><div><h5>Si sale mal</h5><p>¿No hay botón? No había ninguna conversación de Claude abierta, o la computadora no se reinició.</p></div></li>
+<li><div><h5>Tú escribes</h5><p>“continúa”, en las que quedaron a medias.</p></div><div><h5>Aparece</h5><p><code>Pronto: 3 de volta na grade.</code> (Listo: 3 de vuelta en la cuadrícula) Cada una espera quieta hasta que escribas.</p></div><div><h5>Si sale mal</h5><p>El motivo aparece en la línea de cada una, como <code>A pasta desta conversa não existe mais.</code> (La carpeta de esta conversación ya no existe)</p></div></li>
+</ol>
+<div class="quiz"><h4>Comprueba si quedó claro</h4>
+<p>Bia recuperó una conversación que estaba armando un video en el momento del corte. ¿El video se siguió armando solo?</p>
+<div class="ops"><button type="button" data-q="La conversación vuelve, pero el comando que corría dentro de ella, no.">Sí, desde donde quedó</button><button type="button" data-q="ok|Correcto. Vuelve la conversación con el historial. El comando murió con el corte, y ella solo actúa cuando Bia escriba.">No, tiene que pedirlo</button><button type="button" data-q="El historial está guardado. Lo único que se perdió fue el comando en curso.">No, y perdió la conversación</button></div>
+<p class="dito" aria-live="polite"></p></div>
+<div class="fundo"><h4>Más a fondo</h4>
+<details><summary>¿Qué anota de mis conversaciones?</summary><p>Solo el nombre, la carpeta y la cuenta de las que están abiertas, cada 20 segundos. El contenido nunca se copia; el historial es el que Claude ya guarda.</p></details>
+<details><summary>¿Recuperar gasta cuota?</summary><p>Reabrir, no: no se envía nada. El gasto empieza cuando escribes.</p></details>
+</div>
+<p class="analogia"><b>Como en el día a día:</b> el navegador que te pregunta si quieres reabrir las pestañas de antes.</p>
+<p class="guarde"><span>Recuerda esto</span> La conversación vuelve. El comando que corría en ella lo pides de nuevo.</p>
+</article>
+
+<p class="demo-nota">Las pantallas de Mosaico en esta página son reales, con proyectos, cuentas y números inventados.</p>
+
+<div class="lado"><h3>Las 4 tareas lado a lado</h3>
+<div class="tabela-wrap"><table class="tabela empilha"><thead><tr><th>Tarea</th><th>Cuándo usarla</th><th>Sirve para</th><th>Qué cambia en la computadora</th></tr></thead><tbody>
+<tr><th>1 · Ver todos</th><td data-c="Cuándo usarla">todo el día</td><td data-c="Sirve para">cualquier terminal; los avisos completos son de Claude Code</td><td data-c="Qué cambia en la computadora">nada, solo mira</td></tr>
+<tr><th>2 · Responder</th><td data-c="Cuándo usarla">cuando una tarjeta se pone amarilla</td><td data-c="Sirve para">terminales abiertas en Mosaico o llevadas a él</td><td data-c="Qué cambia en la computadora">lo que escribas</td></tr>
+<tr><th>3 · Ver los robots</th><td data-c="Cuándo usarla">cuando algo está funcionando y no sabes qué es</td><td data-c="Sirve para">robots, tareas programadas y servicios</td><td data-c="Qué cambia en la computadora">nada, solo mira</td></tr>
+<tr><th>4 · Recuperar</th><td data-c="Cuándo usarla">después de un reinicio</td><td data-c="Sirve para">conversaciones de Claude Code</td><td data-c="Qué cambia en la computadora">reabre lo que marques</td></tr>
+</tbody></table></div></div>
+</div></section>
+
+<section id="importantes"><div class="wrap">
+<p class="kicker">Cuestiones importantes</p>
+<h2>Tres dudas antes de instalar</h2>
+<div class="questao">
+<h3 class="q-tit"><span>1</span>¿Tengo que dejar las pestañas que ya uso?</h3>
+<p class="sub">No. El Mosaico muestra las pestañas de GNOME Terminal, el terminal común de Ubuntu, sin tocarlas. Pero en ellas solo miras.</p>
+<div class="duas">
+<div class="bloco"><h3>Pestaña común: solo ver</h3><p>Ves la pantalla en vivo, sin color. Para responder, vuelves a la pestaña. Si se cierra, lo que corría en ella se detiene.</p></div>
+<div class="bloco"><h3>Terminal completo: ver y escribir</h3><p>Nace con el botón "Novo terminal" y sigue vivo con la página cerrada. El botón "Trazer para cá" pasa una conversación detenida de Claude de la pestaña al Mosaico, con el historial.</p></div>
+</div>
+<p class="analogia"><b>Como en el día a día:</b> la cámara muestra el cuarto; la llave te deja entrar. La pestaña común te da la cámara, el terminal completo te da la llave.</p>
+</div>
+<div class="questao">
+<h3 class="q-tit"><span>2</span>¿Es seguro tener los terminales en una página?</h3>
+<p class="sub">Quien tiene el código de acceso manda en toda la computadora. Por eso la página nace cerrada, y abrirla más es decisión tuya.</p>
+<div class="duas">
+<figure class="q-img"><img alt="Candado de acero con arco dorado frente a una laptop" height="507" loading="lazy" src="../assets/q-seguro.jpg" width="760"/></figure>
+<div class="bloco"><h3>Cómo viene</h3><ul class="lista sim">
+<li><div><strong>Responde solo en la propia computadora y en Tailscale.</strong><span>En la red de tu casa, solo si lo activas.</span></div></li>
+<li><div><strong>Pide el código en cada navegador.</strong><span>Ocho errores bloquean la entrada por un minuto.</span></div></li>
+<li><div><strong>Nunca debe ir a la internet abierta.</strong><span>En la red de tu casa lo que pasa no va cifrado: actívalo solo donde confías en todos.</span></div></li>
+</ul></div>
+</div>
+<p class="analogia"><b>Como en el día a día:</b> es la llave de tu casa. No le dejas una copia a un desconocido ni la cuelgas en la puerta.</p>
+</div>
+<div class="questao">
+<h3 class="q-tit"><span>3</span>¿Puedo responder desde el celular, fuera de casa?</h3>
+<p class="sub">Sí, con Tailscale activado en el celular y en la computadora. La página se ajusta a la pantalla pequeña.</p>
+<div class="duas">
+<figure class="q-img cel"><img alt="Pantalla del Mosaico en el celular: la pregunta del sitio de la panadería y la respuesta escrita" height="640" loading="lazy" src="../assets/tela-celular.jpg" width="780"/></figure>
+<div class="bloco"><h3>Lo que tiene que estar listo</h3><ul class="lista sim">
+<li><div><strong>La computadora encendida.</strong><span>Ahí es donde corre todo.</span></div></li>
+<li><div><strong>Los dos aparatos en la misma cuenta de Tailscale.</strong><span>La IA que lo instaló te dice qué dirección abrir.</span></div></li>
+<li><div><strong>El terminal completo.</strong><span>La pestaña común, en el celular, sigue siendo solo para ver.</span></div></li>
+</ul></div>
+</div>
+<p class="analogia"><b>Como en el día a día:</b> el control del portón. Funciona de lejos, siempre que el motor esté enchufado.</p>
+</div>
+</div></section>
+
+<!-- SEM-IA: o Mosaico não chama IA nem API; só lê os terminais e os registros desta máquina -->
+
+<section id="quanto-custa"><div class="wrap">
+<p class="kicker">Cuánto cuesta</p>
+<h2>Mosaico es gratis y no gasta IA</h2>
+<p class="sub">No pagas por la guía ni por el kit, y no hay cobro por uso. La página lee las terminales en tu computadora, sin llamar a ninguna IA ni a servicios externos.</p>
+<div class="duas">
+<div class="bloco"><h3>Lo que sigue igual</h3><p>Claude Code y Codex gastan tu suscripción, como ya lo hacían. Dejar Mosaico abierto no aumenta ese gasto.</p></div>
+<div class="bloco"><h3>Lo que se gasta una vez</h3><p>Si tu IA hace la instalación, esa conversación usa el límite de tu plan. Instalar a mano, siguiendo el README, no lo usa.</p></div>
+</div>
+</div></section>
+
+<section id="precisa"><div class="wrap">
+<p class="kicker">Antes de instalar</p>
+<h2>Lo que necesitas tener y lo que el kit no promete</h2>
+<div class="duas">
+<div class="bloco">
+<h3>Necesitas</h3>
+<ul class="lista sim">
+<li><div><strong>Una computadora con Linux.</strong><span>Probado en Ubuntu con GNOME Terminal. Windows y Mac no sirven como computadora principal.</span></div></li>
+<li><div><strong>Permiso para instalar programas.</strong><span>El tmux, el Node, que hace funcionar la página, y algunos componentes pequeños. Tu IA revisa lo que falta.</span></div></li>
+<li><div><strong>Claude Code o Codex, para instalar de la forma fácil.</strong><span>Tiene que ser el que funciona en tu computadora, no el chat del sitio web.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>El kit no promete</h3>
+<ul class="lista">
+<li><div><strong>Adivinar todas las preguntas.</strong><span>Reconoce un menú de opciones y la frase "Sua resposta:" (“Tu respuesta:”). La instrucción de esta guía le enseña a tu IA a escribir así.</span></div></li>
+<li><div><strong>Los mismos estados para Codex.</strong><span>La terminal de Codex aparece y funciona, pero sin el aviso Esperando por ti.</span></div></li>
+<li><div><strong>Funcionar en todos los celulares.</strong><span>La pantalla pequeña se revisó en un navegador que imita un celular. En tu equipo, haz la prueba.</span></div></li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section id="kit"><div class="wrap">
+<p class="kicker">Qué incluye el kit</p>
+<h2>Todo lo que recibes, en una lista</h2>
+<p class="sub">Este kit sirve para seguir y manejar varias terminales sin andar buscando pestañas. Para eso, recibes todo lo que está en la lista de abajo, gratis, en una sola carpeta. La pantalla del Mosaico está en portugués.</p>
+<div class="duas">
+<div class="bloco">
+<h3>La página del Mosaico</h3>
+<ul class="lista sim">
+<li><div><strong>Cuadrícula en vivo</strong><span>estado, pregunta abierta, contexto, modelo y cuenta de cada terminal.</span></div></li>
+<li><div><strong>Cuota de cada cuenta</strong><span>cuánto se ha usado de Claude y de Codex, y cuándo se reinicia.</span></div></li>
+<li><div><strong>Terminal completa en el navegador</strong><span>con teclado, colores, toque y botones para el celular.</span></div></li>
+<li><div><strong>Robots y vigilantes</strong><span>lo que corre sin ventana, con la instrucción y el último paso.</span></div></li>
+<li><div><strong>"Ver depois"</strong><span>aparta la pregunta que puede esperar.</span></div></li>
+<li><div><strong>"Trazer para cá"</strong><span>pasa la conversación de Claude de una pestaña común al Mosaico.</span></div></li>
+<li><div><strong>"Recuperar o que caiu"</strong><span>reabre las conversaciones de Claude después de un reinicio.</span></div></li>
+<li><div><strong>Lista, búsqueda, orden y colores</strong><span>para ordenar la pantalla a tu manera.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>Y lo que viene incluido</h3>
+<ul class="lista sim">
+<li><div><strong>Instalador</strong><span>lo pone en marcha, muestra el código y la dirección.</span></div></li>
+<li><div><strong>Dos ayudantes para la terminal</strong><span>uno informa el contexto y el modelo; el otro hace que tu atajo para abrir la IA aparezca en la pestaña y en el Mosaico.</span></div></li>
+<li><div><strong>Guía para construirlo desde cero</strong><span>cómo rehacer el Mosaico desde la carpeta vacía, con instrucciones para la IA.</span></div></li>
+<li><div><strong>Pruebas</strong><span>32 verificaciones que corren en terminales propias, sin tocar las tuyas.</span></div></li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section id="comecar"><div class="wrap"><div class="col">
+<p class="kicker">Consigue el kit</p>
+<h2>Para empezar, pega esta instrucción en tu IA</h2>
+<ol class="tres">
+<li><p>En la computadora con Linux, abre Claude Code o Codex en una carpeta tuya. ¿Aún no lo tienes? Descarga <a href="https://code.claude.com/docs" target="_blank" rel="noopener">Claude Code</a> o <a href="https://developers.openai.com/codex" target="_blank" rel="noopener">Codex</a> desde la página oficial.</p></li>
+<li><p>Pega la instrucción. La IA te explica qué hace Mosaico y te pide tu sí antes de instalar.</p></li>
+<li><p>Abre la dirección que te muestre, escribe el código y haz clic en "Novo terminal".</p></li>
+</ol>
+<div class="pedido">
+<div class="pedido-barra">
+<p>El texto es para la IA. No necesitas entenderlo, solo copiarlo.</p>
+<button class="btn" id="copiar" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copiar la instrucción</span></button>
+</div>
+<pre id="pedidoTxt">Lee el repositorio https://github.com/inematds/mosaico-terminais (el README completo). Explícame en lenguaje simple qué hace Mosaico, qué no hace y quién puede manejar mi computadora si tiene el código de acceso. No instales ni cambies nada antes de mi sí.
+
+Con mi sí: revisa si esta computadora es Linux y qué falta de la lista de requisitos; si necesitas mi contraseña para instalar algún programa, muéstrame el comando y espera a que yo lo ejecute. Descarga el kit en una carpeta mía, ejecuta las pruebas y muéstrame el resultado. Después instala y dime qué dirección abrir y cómo ver el código de acceso. No publiques esa página en internet y no actives el acceso por la red local sin que yo lo pida.
+
+Al final, pregunta si puedes agregar a mi archivo de instrucciones (CLAUDE.md o AGENTS.md) esta regla: "cuando me necesites, termina con: Sua resposta: (la pregunta). Cuando termines todo, termina con: Pode fechar o terminal". Mantén las expresiones "Sua resposta:" y "Pode fechar o terminal" en portugués, porque así es como Mosaico las reconoce.</pre>
+</div>
+<span aria-live="polite" class="vh" id="aviso" role="status"></span>
+<div class="cartoes3">
+<div class="bloco"><h3>¿Solo quieres entender, sin instalar?</h3><p class="mut">Mira <a href="#jeitos">las 4 tareas</a> en esta página.</p></div>
+<div class="bloco"><h3>¿Dónde se descarga?</h3><p class="mut">No hay instalador de un clic. El repositorio es <a href="https://github.com/inematds/mosaico-terminais" target="_blank" rel="noopener">github.com/inematds/mosaico-terminais</a>.</p></div>
+<div class="bloco"><h3>¿Tienes perfil técnico?</h3><p class="mut">Los comandos y los archivos están en el <a href="https://github.com/inematds/mosaico-terminais/blob/main/README.es.md" target="_blank" rel="noopener">README</a>. Para armarlo desde cero, mira el <a href="https://github.com/inematds/mosaico-terminais/blob/main/PLAYBOOK.es.md" target="_blank" rel="noopener">playbook</a>.</p></div>
+</div>
+</div></div></section>
+
+<section id="video" data-gv-secao hidden><div class="wrap">
+<p class="kicker">Videos</p>
+<h2>Mira el proyecto en video</h2>
+
+<!-- VIDEOS:INICIO (gerado por guia-videos; não editar à mão) -->
+
+
+<!-- VIDEOS:FIM -->
+</div></section>
+
+
+
+<section id="prova"><div class="wrap">
+<p class="kicker">Medido</p>
+<h2>Lo que se comprobó en la computadora donde nació</h2>
+<div class="numeros">
+<div class="numero"><b>32 de 32</b><span>pruebas automáticas aprobadas en la versión 1.11.5, el 25 de diciembre de 2026.</span></div>
+<div class="numero"><b>26 → 26</b><span>terminales activas antes y después de actualizar Mosaico: ninguna se cayó.</span></div>
+<div class="numero"><b>2,5 s</b><span>es el intervalo entre una lectura y la siguiente, con la página abierta.</span></div>
+<div class="numero"><b>0</b><span>llamadas a una IA o a un servicio de pago hechas por Mosaico.</span></div>
+</div>
+<p class="sub" style="font-size:.93rem">Fuente: pruebas, código y registro de la actualización del propio proyecto, el 25 de diciembre de 2026.</p>
+</div></section>
+
+<section id="perguntas"><div class="wrap"><div class="col">
+<p class="kicker">Preguntas</p>
+<h2>Preguntas antes de empezar</h2>
+<div class="faq">
+<details><summary>¿Funciona en Windows o en Mac?</summary><p>Las terminales tienen que estar en una computadora con Linux. Desde Windows, Mac o el celular puedes abrir la página en el navegador, con Tailscale.</p></details>
+<details><summary>Si cierro la página, ¿las terminales se detienen?</summary><p>No. La página es solo la ventana. Para cerrar una terminal completa, usa el botón "Encerrar".</p></details>
+<details><summary>¿Tengo que usar Claude Code?</summary><p>No. La terminal común y Codex también aparecen. Pero los avisos "Esperando você" y "Pode fechar", y las opciones "Trazer para cá" y "Recuperar", son solo de Claude Code.</p></details>
+<details><summary>¿Envía mis conversaciones a algún lugar?</summary><p>No. La lectura ocurre en tu computadora, y la pantalla va solo al navegador donde entraste con el código.</p></details>
+<details><summary>¿Y si olvido el código?</summary><p>Queda guardado en la computadora. Pídele a tu IA que te lo muestre, o busca el comando en el README.</p></details>
+<details><summary>¿Cómo quito Mosaico de la computadora?</summary><p>Pídele a tu IA que detenga el servicio y borre la carpeta del kit. Antes, termina lo que tengas abierto en las terminales completas.</p></details>
+</div>
+</div></div></section>
+
+<section class="fecho"><div class="wrap">
+<h2>¿Cuántas terminales dejas abiertas al mismo tiempo?</h2>
+<p>La guía y el kit de Mosaico están gratis en inema.club, directo en internet.</p>
+<div class="cta"><a class="btn" href="#comecar">Copiar la instrucción y empezar</a></div>
+<p class="tresv"><a href="https://github.com/inematds/mosaico-terminais/blob/main/PLAYBOOK.es.md" target="_blank" rel="noopener">Construir desde cero (playbook)</a> · <a href="https://github.com/inematds/mosaico-terminais" target="_blank" rel="noopener">El kit en GitHub</a></p>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  <nav aria-label="Pie de página">
+    <span>Mosaico · kit de INEMA</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <a href="https://github.com/inematds/mosaico-terminais" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button class="tema" id="tema" type="button">Tema claro</button>
+</div></footer>
+<script>
+var T={"temaClaro": "Tema claro", "temaEscuro": "Tema oscuro", "copiado": "Copiado", "avisoCopiado": "Instrucción copiada.", "selecione": "Selecciona el texto y copia", "pausar": "Pausar", "repetir": "Repetir", "proximo": "Siguiente: ", "voltar": "Volver: ", "pegar": "Conseguir el kit", "ainda": "Todavía no. "};
+(function(){
+  var K='mosaico-terminais-theme', b=document.body, t=document.getElementById('tema');
+  function rot(){ t.textContent = b.classList.contains('light') ? T.temaEscuro : T.temaClaro; }
+  try{ if(localStorage.getItem(K)==='light') b.classList.add('light'); }catch(e){}
+  rot();
+  t.addEventListener('click',function(){
+    var l=b.classList.toggle('light'); rot();
+    try{ localStorage.setItem(K, l?'light':'dark'); }catch(e){}
+  });
+
+  var bt=document.getElementById('copiar'), lb=document.getElementById('copiarTxt'),
+      tx=document.getElementById('pedidoTxt'), av=document.getElementById('aviso'), orig=lb.textContent, timer;
+  function ok(){ lb.textContent=T.copiado; av.textContent=T.avisoCopiado; clearTimeout(timer);
+    timer=setTimeout(function(){ lb.textContent=orig; av.textContent=''; },2500); }
+  function falhou(){ lb.textContent=T.selecione; var r=document.createRange(); r.selectNodeContents(tx);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+  function direto(){
+    var a=document.createElement('textarea'); a.value=tx.textContent; a.setAttribute('readonly','');
+    a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select();
+    var feito=false; try{ feito=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(a); return feito;
+  }
+  bt.addEventListener('click',function(){
+    if(direto()){ ok(); return; }
+    var resolvido=false;
+    function fim(f){ return function(){ if(!resolvido){ resolvido=true; f(); } }; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{ navigator.clipboard.writeText(tx.textContent).then(fim(ok), fim(falhou)); }catch(e){ fim(falhou)(); }
+      setTimeout(fim(falhou),1500);
+    }else{ falhou(); }
+  });
+})();
+
+/* Um loop rAF só, parado fora da tela; movimento reduzido = estado final parado. */
+(function(){
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, FIM=3500;
+  var cenas=[].slice.call(document.querySelectorAll('[data-cena]')).map(function(el){
+    var n=+el.getAttribute('data-cena'),passo=+(el.getAttribute('data-ms')||700),btn=el.querySelector('[data-btn]');
+    var s={el:el,passo:passo,total:n*passo+FIM,t:0,vis:false,play:!reduz,btn:btn,its:[].slice.call(el.querySelectorAll('[data-at]'))};
+    btn.onclick=function(){if(s.t>=s.total-1){s.t=0;s.play=true}else s.play=!s.play;btn.textContent=s.play?T.pausar:T.repetir;kick()};
+    if(reduz){s.t=s.total-1;btn.textContent=T.repetir}
+    desenha(s);return s});
+  function desenha(s){var k=Math.floor(s.t/s.passo);s.its.forEach(function(e){var a=+e.getAttribute('data-at');e.classList.toggle('on',k>=a);e.classList.toggle('cur',k===a)})}
+  var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){cenas.forEach(function(s){if(s.el===e.target)s.vis=e.isIntersecting})});kick()},{threshold:.2}):null;
+  cenas.forEach(function(s){if(io)io.observe(s.el);else s.vis=true});
+  var rodando=false,ult=0;
+  function kick(){if(!rodando&&cenas.some(function(s){return s.vis&&s.play})){rodando=true;ult=performance.now();requestAnimationFrame(loop)}}
+  function loop(now){var dt=Math.min(64,now-ult),algum=false;ult=now;cenas.forEach(function(s){if(!s.vis||!s.play)return;algum=true;s.t+=dt;if(s.t>=s.total){if(reduz){s.t=s.total-1;s.play=false;s.btn.textContent=T.repetir}else s.t=0}desenha(s)});if(algum)requestAnimationFrame(loop);else rodando=false}
+  kick();
+})();
+/* Formato 2.1: uma parte aberta por vez, desenho por casos e pergunta. Serve para qualquer número de partes. Textos em T. */
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+  var partes=$$('.parte'), tri=$('.trilha'), links=tri?$$('a',tri):[];
+  var nome=function(i){return links[i]?links[i].textContent.replace(/^\d+\.\s*/,''):''};
+  document.documentElement.classList.add('js');
+  var topo=tri||partes[0], anc=document.createElement('div');
+  if(topo){ anc.className='ancora'; topo.parentNode.insertBefore(anc,topo); }
+  function abre(n,rola){
+    if(partes.length<2) return;
+    partes.forEach(function(p,i){ if(i+1===n) p.removeAttribute('hidden'); else p.setAttribute('hidden','onbeforematch' in document.body?'until-found':''); });
+    links.forEach(function(a,i){ if(i+1===n){a.setAttribute('aria-current','step');a.classList.add('visto')} else a.removeAttribute('aria-current'); });
+    var at=links[n-1]; if(at) tri.scrollLeft=at.offsetLeft-tri.offsetLeft-(tri.clientWidth-at.offsetWidth)/2;   /* muitas partes no celular: a ativa fica à vista */
+    if(rola){ anc.scrollIntoView(); var h=$('.p-tit',partes[n-1]); if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true})} }
+  }
+  partes.forEach(function(p,i){
+    var d=document.createElement('div'); d.className='passa';
+    function bt(h,t,c){var a=document.createElement('a');a.className=c;a.href=h;a.textContent=t;d.appendChild(a)}
+    if(i<partes.length-1) bt('#parte-'+(i+2),T.proximo+nome(i+1),'btn'); else if($('#comecar')) bt('#comecar',T.pegar,'btn');
+    if(i) bt('#parte-'+i,T.voltar+nome(i-1),'btn ghost');
+    p.appendChild(d); p.addEventListener('beforematch',function(){abre(i+1)});
+  });
+  function daUrl(rola){ var m=/^#parte-(\d+)$/.exec(location.hash); if(m&&partes[m[1]-1]) abre(+m[1],rola); }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[href^="#parte-"]'); if(!a||!$(a.getAttribute('href'))) return;
+    e.preventDefault(); var h=a.getAttribute('href'); if(location.hash!==h) history.pushState(null,'',h);
+    daUrl(true);
+    if(partes.length<2) $(h).scrollIntoView();
+    if(a.classList.contains('ir')){ var f=$(h+' .faca-cab'); if(f) f.scrollIntoView(); }
+  });
+  addEventListener('popstate',function(){daUrl(true)}); addEventListener('hashchange',function(){daUrl(true)});
+  abre(1); daUrl(true);
+
+  /* desenho: a escolha de cada grupo forma o caso ("a" ou "a+b") */
+  $$('.lab').forEach(function(L){
+    var gs=$$('[data-grupo]',L); if(!gs.length) return;
+    function pinta(){ var k=gs.map(function(g){var b=$('[aria-pressed=true]',g);return b?b.dataset.ver:''}).join('+');
+      $$('[data-caso]',L).forEach(function(c){ if(c.dataset.caso===k) c.removeAttribute('hidden'); else c.setAttribute('hidden','') }); }
+    gs.forEach(function(g){ var bs=$$('[data-ver]',g);
+      bs.forEach(function(b,i){ b.setAttribute('aria-pressed',i===0); b.addEventListener('click',function(){ bs.forEach(function(x){x.setAttribute('aria-pressed',x===b)}); pinta(); }); }); });
+    pinta();
+  });
+
+  $$('.quiz').forEach(function(q){ var bs=$$('[data-q]',q); bs.forEach(function(b){ b.addEventListener('click',function(){
+    bs.forEach(function(x){delete x.dataset.r}); var t=b.dataset.q, ok=t.indexOf('ok|')===0;
+    b.dataset.r=ok?'certo':'errado'; $('.dito',q).textContent=ok?t.slice(3):T.ainda+t; }) }) });
+})();
+</script>
+</body>
+</html>
