@@ -581,7 +581,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <a class="ir" href="#importantes">Ver cómo se protege la página</a></article>
 <article class="passo">
 <header><span class="n">3</span><h3>La página lee las terminales</h3></header>
-<div class="quem"><span class="tag prog">El programa</span><p>Mientras la página está abierta, revisa cada terminal cada 2,5 segundos y las separa en: "Esperando você", "Trabalhando", "Rodando no fundo", "Pode fechar".</p></div>
+<div class="quem"><span class="tag prog">El programa</span><p>Mientras la página está abierta, revisa cada terminal cada 2,5 segundos y las separa en: “Esperando você” (te espera), “Trabalhando” (trabajando), “Rodando no fundo” (en segundo plano) y “Pode fechar” (puedes cerrar).</p></div>
 <p class="porque"><span>Por qué</span> Miras primero a quien te necesita. Lo demás sigue sin tu atención.</p>
 <a class="ir" href="#parte-1">Hacerlo ahora: ver todas</a></article>
 <article class="passo">
@@ -695,7 +695,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div class="ops"><button type="button" data-q="La ventana no tiene botón para detenerlo, a propósito.">Sí, haciendo clic en la línea</button><button type="button" data-q="Cerrar la página no cambia nada de lo que se ejecuta en la computadora.">Sí, cerrando la página</button><button type="button" data-q="ok|Correcto. Solo muestra. La línea dice quién llamó al robot, y es ahí donde se detiene.">No, la lista solo muestra</button></div>
 <p class="dito" aria-live="polite"></p></div>
 <div class="fundo"><h4>Más a fondo</h4>
-<details><summary>¿Y los vigilantes del nombre del botón?</summary><p>Un vigilante es un trabajo que espera a que algo esté listo para entonces llamar a la IA. Esa pestaña viene desactivada, porque depende de que tengas un archivo con esos trabajos. El README explica el formato.</p></details>
+<details><summary>¿Y los vigías del nombre del botón?</summary><p>Un vigilante es un trabajo que espera a que algo esté listo para entonces llamar a la IA. Esa pestaña viene desactivada, porque depende de que tengas un archivo con esos trabajos. El README explica el formato.</p></details>
 <details><summary>¿Mirar esta lista hace más lenta la computadora?</summary><p>Solo se lee mientras la ventana está abierta.</p></details>
 </div>
 <p class="analogia"><b>Como en el día a día:</b> abrir la puerta de la cocina y ver quién está cocinando, aunque el salón esté vacío.</p>
@@ -716,8 +716,8 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div aria-live="polite">
 <div class="cx" data-caso="claude+reinicio"><h5>Vuelve con el botón</h5><p>Aparece en “Recuperar o que caiu” (Recuperar lo que se cayó). Las que quedaron a medias aparecen primero.</p></div>
 <div class="cx" data-caso="claude+fechou"><h5>No entra en el botón</h5><p>La conversación sigue guardada. Pídele al propio Claude que retome la anterior.</p></div>
-<div class="cx" data-caso="outro+reinicio"><h5>No vuelve</h5><p>El botón solo conoce conversaciones de Claude Code. Abre otro en “Novo terminal”.</p></div>
-<div class="cx" data-caso="outro+fechou"><h5>No vuelve</h5><p>Abre otro en “Novo terminal” y empieza de nuevo desde ahí.</p></div>
+<div class="cx" data-caso="outro+reinicio"><h5>No vuelve</h5><p>El botón solo conoce conversaciones de Claude Code. Abre otra en “Novo terminal”.</p></div>
+<div class="cx" data-caso="outro+fechou"><h5>No vuelve</h5><p>Abre otra en “Novo terminal” y empieza de nuevo desde ahí.</p></div>
 </div>
 </div>
 <div class="faca-cab"><p class="kicker">Cómo hacerlo</p>
@@ -728,7 +728,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 </ol>
 <div class="quiz"><h4>Comprueba si quedó claro</h4>
 <p>Bia recuperó una conversación que estaba armando un video en el momento del corte. ¿El video se siguió armando solo?</p>
-<div class="ops"><button type="button" data-q="La conversación vuelve, pero el comando que corría dentro de ella, no.">Sí, desde donde quedó</button><button type="button" data-q="ok|Correcto. Vuelve la conversación con el historial. El comando murió con el corte, y ella solo actúa cuando Bia escriba.">No, tiene que pedirlo</button><button type="button" data-q="El historial está guardado. Lo único que se perdió fue el comando en curso.">No, y perdió la conversación</button></div>
+<div class="ops"><button type="button" data-q="La conversación vuelve, pero el comando que corría dentro de ella, no.">Sí, desde donde quedó</button><button type="button" data-q="ok|Correcto. Vuelve la conversación con el historial. El comando murió con el corte, y la IA solo actúa cuando Bia escribe.">No, tiene que pedirlo</button><button type="button" data-q="El historial está guardado. Lo único que se perdió fue el comando en curso.">No, y perdió la conversación</button></div>
 <p class="dito" aria-live="polite"></p></div>
 <div class="fundo"><h4>Más a fondo</h4>
 <details><summary>¿Qué anota de mis conversaciones?</summary><p>Solo el nombre, la carpeta y la cuenta de las que están abiertas, cada 20 segundos. El contenido nunca se copia; el historial es el que Claude ya guarda.</p></details>
@@ -758,15 +758,15 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <h2>Tres dudas antes de instalar</h2>
 <div class="questao">
 <h3 class="q-tit"><span>1</span>¿Tengo que dejar las pestañas que ya uso?</h3>
-<p class="sub">No. El Mosaico muestra las pestañas de GNOME Terminal, el terminal común de Ubuntu, sin tocarlas. Pero en ellas solo miras.</p>
+<p class="sub">No. Mosaico muestra las pestañas de GNOME Terminal, el terminal común de Ubuntu, sin tocarlas. Pero en ellas solo miras.</p>
 <div class="duas">
 <div class="bloco"><h3>Pestaña común: solo ver</h3><p>Ves la pantalla en vivo, sin color. Para responder, vuelves a la pestaña. Si se cierra, lo que corría en ella se detiene.</p></div>
-<div class="bloco"><h3>Terminal completo: ver y escribir</h3><p>Nace con el botón "Novo terminal" y sigue vivo con la página cerrada. El botón "Trazer para cá" pasa una conversación detenida de Claude de la pestaña al Mosaico, con el historial.</p></div>
+<div class="bloco"><h3>Terminal completa: ver y escribir</h3><p>Nace con el botón "Novo terminal" y sigue vivo con la página cerrada. El botón "Trazer para cá" pasa una conversación detenida de Claude de la pestaña a Mosaico, con el historial.</p></div>
 </div>
-<p class="analogia"><b>Como en el día a día:</b> la cámara muestra el cuarto; la llave te deja entrar. La pestaña común te da la cámara, el terminal completo te da la llave.</p>
+<p class="analogia"><b>Como en el día a día:</b> la cámara muestra el cuarto; la llave te deja entrar. La pestaña común te da la cámara, la terminal completa te da la llave.</p>
 </div>
 <div class="questao">
-<h3 class="q-tit"><span>2</span>¿Es seguro tener los terminales en una página?</h3>
+<h3 class="q-tit"><span>2</span>¿Es seguro tener las terminales en una página?</h3>
 <p class="sub">Quien tiene el código de acceso manda en toda la computadora. Por eso la página nace cerrada, y abrirla más es decisión tuya.</p>
 <div class="duas">
 <figure class="q-img"><img alt="Candado de acero con arco dorado frente a una laptop" height="507" loading="lazy" src="../assets/q-seguro.jpg" width="760"/></figure>
@@ -782,11 +782,11 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <h3 class="q-tit"><span>3</span>¿Puedo responder desde el celular, fuera de casa?</h3>
 <p class="sub">Sí, con Tailscale activado en el celular y en la computadora. La página se ajusta a la pantalla pequeña.</p>
 <div class="duas">
-<figure class="q-img cel"><img alt="Pantalla del Mosaico en el celular: la pregunta del sitio de la panadería y la respuesta escrita" height="640" loading="lazy" src="../assets/tela-celular.jpg" width="780"/></figure>
+<figure class="q-img cel"><img alt="Pantalla dMosaico en el celular: la pregunta del sitio de la panadería y la respuesta escrita" height="640" loading="lazy" src="../assets/tela-celular.jpg" width="780"/></figure>
 <div class="bloco"><h3>Lo que tiene que estar listo</h3><ul class="lista sim">
 <li><div><strong>La computadora encendida.</strong><span>Ahí es donde corre todo.</span></div></li>
 <li><div><strong>Los dos aparatos en la misma cuenta de Tailscale.</strong><span>La IA que lo instaló te dice qué dirección abrir.</span></div></li>
-<li><div><strong>El terminal completo.</strong><span>La pestaña común, en el celular, sigue siendo solo para ver.</span></div></li>
+<li><div><strong>La terminal completa.</strong><span>La pestaña común, en el celular, sigue siendo solo para ver.</span></div></li>
 </ul></div>
 </div>
 <p class="analogia"><b>Como en el día a día:</b> el control del portón. Funciona de lejos, siempre que el motor esté enchufado.</p>
@@ -835,17 +835,17 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <section id="kit"><div class="wrap">
 <p class="kicker">Qué incluye el kit</p>
 <h2>Todo lo que recibes, en una lista</h2>
-<p class="sub">Este kit sirve para seguir y manejar varias terminales sin andar buscando pestañas. Para eso, recibes todo lo que está en la lista de abajo, gratis y en una sola carpeta. La pantalla del Mosaico está en portugués.</p>
+<p class="sub">Este kit sirve para seguir y manejar varias terminales sin andar buscando pestañas. Para eso, recibes todo lo que está en la lista de abajo, gratis y en una sola carpeta. La pantalla dMosaico está en portugués.</p>
 <div class="duas">
 <div class="bloco">
-<h3>La página del Mosaico</h3>
+<h3>La página dMosaico</h3>
 <ul class="lista sim">
 <li><div><strong>Cuadrícula en vivo</strong><span>estado, pregunta abierta, proyecto y cuenta de cada terminal. Con el ayudante activado, también contexto y modelo.</span></div></li>
 <li><div><strong>Cuota de cada cuenta</strong><span>cuánto se ha usado de Claude y de Codex, y cuándo se reinicia. La de Claude necesita el ayudante activado.</span></div></li>
 <li><div><strong>Terminal completa en el navegador</strong><span>con teclado, colores, control táctil y botones para el celular.</span></div></li>
-<li><div><strong>Robots y vigilantes</strong><span>lo que funciona sin ventana, con la instrucción y el último paso.</span></div></li>
+<li><div><strong>Robots y vigías</strong><span>lo que funciona sin ventana, con la instrucción y el último paso.</span></div></li>
 <li><div><strong>Ver después</strong><span>aparta la pregunta que puede esperar.</span></div></li>
-<li><div><strong>Traer aquí</strong><span>pasa la conversación de Claude de una pestaña común al Mosaico.</span></div></li>
+<li><div><strong>Traer aquí</strong><span>pasa la conversación de Claude de una pestaña común a Mosaico.</span></div></li>
 <li><div><strong>Recuperar lo que se cerró</strong><span>vuelve a abrir las conversaciones de Claude después de un reinicio.</span></div></li>
 <li><div><strong>Lista, búsqueda, orden y colores</strong><span>para organizar la pantalla a tu manera.</span></div></li>
 </ul>
@@ -854,8 +854,8 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <h3>Y lo que viene incluido</h3>
 <ul class="lista sim">
 <li><div><strong>Instalador</strong><span>lo pone en marcha y muestra el código y la dirección.</span></div></li>
-<li><div><strong>Dos ayudantes para la terminal</strong><span>uno informa contexto, modelo y cuota de Claude (la instrucción de esta página ofrece activarlo); el otro hace que tu atajo para abrir la IA aparezca en la pestaña y en el Mosaico.</span></div></li>
-<li><div><strong>Playbook para construirlo desde cero</strong><span>cómo rehacer el Mosaico desde la carpeta vacía, con instrucciones para la IA.</span></div></li>
+<li><div><strong>Dos ayudantes para la terminal</strong><span>uno informa contexto, modelo y cuota de Claude (la instrucción de esta página ofrece activarlo); el otro hace que tu atajo para abrir la IA aparezca en la pestaña y en Mosaico.</span></div></li>
+<li><div><strong>Playbook para construirlo desde cero</strong><span>cómo rehacer Mosaico desde la carpeta vacía, con instrucciones para la IA.</span></div></li>
 <li><div><strong>Pruebas</strong><span>33 verificaciones que se ejecutan en terminales propias, sin tocar las tuyas.</span></div></li>
 </ul>
 </div>
