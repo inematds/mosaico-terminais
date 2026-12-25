@@ -258,10 +258,11 @@ function desenhar() {
   const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
   const prontos = secoes.map(([nome, l]) => [nome, l.map(cartao)]);
   if ($('grade').ordem !== ordem && !pega?.movendo) {          // no meio do arrasto a grade não se mexe sozinha
-    $('grade').ordem = ordem;
+    $('grade').ordem = ordem; const altura = scrollY;          // quem muda de grupo ou fecha não leva a página junto
     $('grade').replaceChildren(...(prontos.length ? prontos.map(([nome, l]) => el('section', {}, nome ? el('h2', {}, nome, el('span', {}, String(l.length))) : el('div', { className: 'respiro' }), el('div', { className: 'cartoes' }, ...l)))
       : [el('p', { className: 'vazio' }, dados.cartoes.length ? 'Nenhum terminal com esse filtro.' : 'Nenhum terminal aberto. Use Novo terminal para começar.')]));
-    if (foco?.classList?.contains('cartao') && foco.isConnected) foco.focus();
+    if (foco?.classList?.contains('cartao') && foco.isConnected) foco.focus({ preventScroll: true });
+    if (scrollY !== altura) scrollTo({ top: altura, behavior: 'instant' });
   }
   const vivos = new Set(dados.cartoes.map((c) => c.id));
   for (const id of nos.keys()) if (!vivos.has(id)) nos.delete(id);
@@ -290,7 +291,7 @@ function fecharFoco() {
   if (!aberto) return;
   const id = aberto; aberto = null; fecharPalco(); $('cheio').hidden = true;
   if (location.hash) history.replaceState(null, '', location.pathname);
-  nos.get(id)?.focus();
+  nos.get(id)?.focus({ preventScroll: true });
 }
 $('voltar').onclick = fecharFoco;
 window.onpopstate = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && acharCartao(id)) abrir(id); else fecharFoco(); };
@@ -306,14 +307,15 @@ function atualizarFoco() {
   const c = acharCartao(aberto);
   const lista = emOrdem(), marca = JSON.stringify([aberto, lista.map((x) => [x.id, x.numero, x.estado, x.nome, x.ativo, x.projeto, corDe(x)])]);
   if ($('trilho').marca !== marca) {
-    $('trilho').marca = marca;
+    const rolagem = $('trilho').scrollTop, trocou = $('trilho').de !== aberto; $('trilho').marca = marca; $('trilho').de = aberto;
     $('trilho').replaceChildren(...lista.map((x) => {
       const b = el('button', { type: 'button', className: 'mini' + (corDe(x) ? ` pintado cor-${corDe(x)}` : ''), title: NOMES[x.estado] }, el('span', { className: 'e-' + x.estado, 'aria-label': NOMES[x.estado], role: 'img' }, icone(x.estado)), el('span', {}, `${x.numero} · ${x.nome}`), el('small', {}, x.ativo || x.projeto || ''));
       if (x.id === aberto) b.setAttribute('aria-current', 'true');
       b.onclick = () => abrir(x.id);
       return b;
     }));
-    $('trilho').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    $('trilho').scrollTop = rolagem;
+    if (trocou) $('trilho').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });   // só ao abrir outro
   }
   if (!c) { if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
   $('foco-estado').replaceChildren(selo(c.estado));

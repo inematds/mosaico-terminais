@@ -1,3 +1,6 @@
+## 1.9.4 (25/12/2026)
+A página e a lista lateral ficam onde estão quando você usa Ver depois, encerra ou volta de um terminal.
+
 ## 1.9.3 (25/12/2026)
 Botão Ver depois em quem está Esperando você, no cartão, na lista e na tela cheia. A pergunta vai para um grupo próprio, sai da conta do título e volta sozinha se a conversa andar e perguntar de novo. Voltar à fila desfaz.
 
