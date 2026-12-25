@@ -193,21 +193,23 @@ export async function projetos() {
 }
 
 const aspas = (s) => `'${String(s).replaceAll("'", `'\\''`)}'`;
+/** Lançador próprio na pasta dos projetos (cc.sh, cx.sh), se existir; senão, o comando puro. */
+const lancador = (f) => { const p = path.join(PROJETOS, f); return existsSync(p) ? `bash ${aspas(p)}` : null; };
 const COMANDOS = {
-  claude: () => `bash ${aspas(path.join(PROJETOS, 'cc.sh'))}`,
-  codex: () => `bash ${aspas(path.join(PROJETOS, 'cx.sh'))}`,
+  claude: () => process.env.MOSAICO_CLAUDE || lancador('cc.sh') || 'claude',
+  codex: () => process.env.MOSAICO_CODEX || lancador('cx.sh') || 'codex',
   bash: () => '',
 };
 
 /** Abre no tmux, fora do cgroup deste serviço: reiniciar o Mosaico não derruba terminal nenhum. */
 async function abrirNoTmux({ base, pasta, comando, ambiente = {} }) {
   const nome = `${base.replace(/[^\w-]/g, '-').slice(0, 40)}-${Date.now().toString(36).slice(-5)}`;
-  const conf = path.join(casa, '.config/inema/tmux-cc.conf');
+  const conf = [path.join(casa, '.config/inema/tmux-cc.conf'), path.join(aqui, 'deploy/tmux.conf')].find(existsSync);
   const env = { ...ambienteGrafico(), ...ambiente };
   // ao sair do programa, sobra um bash na mesma pasta em vez de a janela sumir
   const linha = comando ? `bash -lic ${aspas(`${comando}; exec bash -i`)}` : 'bash -li';
   await roda('systemd-run', ['--user', '--scope', '--quiet', '--collect', `--unit=mosaico-${nome}`,
-    'tmux', '-u', '-L', SOQUETE, ...(existsSync(conf) ? ['-f', conf] : []), 'new-session', '-d', '-s', nome, '-c', pasta, '-x', '160', '-y', '45',
+    'tmux', '-u', '-L', SOQUETE, '-f', conf, 'new-session', '-d', '-s', nome, '-c', pasta, '-x', '160', '-y', '45',
     ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), linha], { env: ambienteTmux, timeout: 10000 });
   return { id: 't:' + nome };
 }
@@ -255,8 +257,8 @@ export async function trazer(id) {
     const abrir = abrirNoTmux({
       base: limparTitulo(s.name) || path.basename(s.cwd), pasta: s.cwd,
       comando: `${COMANDOS.claude()} --resume ${aspas(sid)}`,
-      // mesma conta de antes: as duas conhecidas pelo lançador; outra, pela pasta de login
-      ambiente: padrao ? { CC_CONTA_FORCE: 'nei' } : path.basename(velha.conta) === '.claude-inematds' ? { CC_CONTA_FORCE: 'inematds' } : { CLAUDE_CONFIG_DIR: velha.conta },
+      // mesma conta de antes; na padrão, a marca impede o claude-conta.sh de trocar para a conta ativa
+      ambiente: padrao ? { CLAUDE_CONTA_AUTO: 'mosaico' } : { CLAUDE_CONFIG_DIR: velha.conta },
     });
     return await abrir.catch((e) => {
       console.error('trazer:', e.message);

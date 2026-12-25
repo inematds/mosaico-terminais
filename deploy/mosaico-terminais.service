@@ -3,8 +3,8 @@ Description=Mosaico: todos os terminais numa tela
 After=network-online.target
 
 [Service]
-WorkingDirectory=%h/projetos/mosaico-terminais
-ExecStart=/usr/bin/node servidor.mjs
+WorkingDirectory=@PASTA@
+ExecStart=@NODE@ servidor.mjs
 Restart=always
 RestartSec=3
 # só o painel; os terminais ficam fora daqui (systemd-run --scope) e não morrem com ele

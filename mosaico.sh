@@ -6,7 +6,7 @@ PORTA="${MOSAICO_PORTA:-8796}"; S=mosaico-terminais
 case "${1:-}" in
   instalar)
     [[ -d node_modules ]] || npm ci --no-audit --no-fund
-    mkdir -p ~/.config/systemd/user && cp deploy/$S.service ~/.config/systemd/user/
+    mkdir -p ~/.config/systemd/user && sed -e "s|@PASTA@|$PWD|" -e "s|@NODE@|$(command -v node)|" deploy/$S.service > ~/.config/systemd/user/$S.service
     systemctl --user daemon-reload && systemctl --user enable $S && systemctl --user restart $S
     for _ in {1..30}; do curl -sf -o /dev/null "http://127.0.0.1:$PORTA/" && break; sleep .2; done
     [[ "$(loginctl show-user "$USER" -p Linger --value)" == yes ]] || echo "Para voltar sozinho depois de reiniciar: sudo loginctl enable-linger $USER"
