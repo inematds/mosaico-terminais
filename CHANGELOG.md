@@ -1,3 +1,6 @@
+## 1.8.1 (25/12/2026)
+Esperando você só quando há pergunta sem resposta. Quem terminou sem perguntar nada e disse que pode fechar ganhou estado próprio: Pode fechar.
+
 ## 1.7.1 (25/12/2026)
 Cada terminal tem um número fixo, no cartão, na lista e na tela cheia. Dá para buscar e ordenar por ele. O nome do projeto pode ser corrigido no botão Projeto ou por `./mosaico.sh projeto [número] <nome>`. Botão Ajuda, na grade e na tela cheia.
 

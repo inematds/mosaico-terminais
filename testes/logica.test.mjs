@@ -31,6 +31,12 @@ test('pode fechar só com a frase e sem o "não feche"', () => {
   assert.ok(podeFechar(tela('+ Situação: terminei. Pode fechar o\n  terminal.'))); assert.ok(!podeFechar(tela('! Situação: NÃO feche o terminal.')));
   assert.equal(trecho(tela('+ Situação: terminei.'), 'Situação:'), 'terminei.');
 });
+test('com pergunta espera você, mesmo dizendo que pode fechar; sem pergunta, pode fechar', () => {
+  const e = (t, status = 'idle') => estadoDoTerminal({ status, texto: tela(t), temSessao: true }), fim = '+ Situação: terminei. Pode fechar o terminal.';
+  assert.equal(e(`! Sua resposta: publico?\n${fim}`), 'esperando'); assert.equal(e(fim), 'fechar'); assert.equal(e(`! 🧠 precisa de você: abrir o link\n${fim}`), 'fechar');
+  assert.equal(e('! 🧠 precisa de você: abrir o link'), 'esperando'); assert.equal(e('! Situação: NÃO feche o terminal'), 'parado'); assert.equal(e(fim, 'shell'), 'fundo'); assert.equal(e(fim, 'busy'), 'trabalhando');
+  assert.equal(e(`! Sua resposta: publico?\n${fim}\n\n❯ sim\n\n⏺ Feito.\n${fim}`), 'fechar');
+});
 test('casar: nome único casa; repetido desempata pela pasta; na dúvida, nada', () => {
   const s = [{ sessionId: '1', name: 'A', cwd: '/p/x' }, { sessionId: '2', name: 'B', cwd: '/p/x' }, { sessionId: '3', name: 'B', cwd: '/p/y' }];
   const ids = (abas) => casar(abas, s).map((r) => r.sessao?.sessionId ?? null);

@@ -58,18 +58,21 @@ function ultimaResposta(texto) {
 }
 
 /**
- * esperando  = parou e tem pergunta ou escolha na tela
+ * esperando  = parou e quer uma resposta: pergunta ou escolha na tela
  * trabalhando = o Claude está respondendo
  * fundo      = o Claude parou, mas um comando dele segue rodando
- * parado     = terminou; livre = bash ou programa sem sessão do Claude
+ * fechar     = terminou, não perguntou nada e disse que pode fechar
+ * parado     = parou sem dizer isso; livre = bash ou programa sem sessão do Claude
  */
 export function estadoDoTerminal({ status, titulo, texto, temSessao }) {
   if (!temSessao) return /^[◐◑◒◓⠀-⣿]/u.test(titulo || '') ? 'trabalhando' : 'livre';
   if (status === 'busy') return 'trabalhando';
   const resp = ultimaResposta(texto);
   const escolha = caixaEm(emLinhas(texto)) < 0 && /^\s*❯\s*\d+\.\s/m.test(texto || '');
-  if (escolha || /Sua resposta(?: \d+)?:|🧠 precisa de você/.test(resp)) return 'esperando';
+  if (escolha || /Sua resposta(?: \d+)?:/.test(resp)) return 'esperando';
   if (status === 'shell') return 'fundo';
+  if (status === 'idle' && podeFechar(texto)) return 'fechar';   // um "🧠 precisa de você" sem pergunta não segura o terminal
+  if (/🧠 precisa de você/.test(resp)) return 'esperando';
   if (status === 'idle') return 'parado';
   return 'esperando';
 }

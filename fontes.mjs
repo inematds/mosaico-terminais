@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { casar, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, podeFechar, resumoDaTela, trecho } from './logica.mjs';
+import { casar, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, resumoDaTela, trecho } from './logica.mjs';
 import { criarLeitor } from './projeto.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -162,7 +162,6 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra }) {
     linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
     pergunta: sessao && sessao.status !== 'busy' ? pergunta(texto) : null,
     situacao: sessao && sessao.status !== 'busy' ? trecho(texto, 'Situação:') : null,
-    podeFechar: !!sessao && sessao.status === 'idle' && podeFechar(texto),
     desde: sessao?.statusUpdatedAt ?? extra?.criado ?? null, aberto: sessao?.startedAt ?? extra?.criado ?? 0,
     conta: sessao ? nomeDaConta(sessao) : null,
     info: r ? { modelo: r.modelo, esforco: r.esforco, ctx: r.ctx_pct, ctxTokens: r.ctx_tokens, custo: r.custo_usd, mais: r.linhas_mais, menos: r.linhas_menos } : null,

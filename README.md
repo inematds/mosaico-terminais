@@ -41,7 +41,7 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 
 Testado em Ubuntu com GNOME Terminal, em X11 e por RDP. Em outro terminal gráfico, os terminais abertos pelo próprio Mosaico funcionam igual; as abas de fora não aparecem.
 
-Para ver contexto e modelo nos cartões, ligue o `extras/statusline.sh`. O estado "Esperando você" aparece quando há um menu de escolha na tela ou uma linha com `Sua resposta:`. Peça isso no seu `CLAUDE.md`: "quando precisar de mim, termine com `Sua resposta: <pergunta>`".
+Para ver contexto e modelo nos cartões, ligue o `extras/statusline.sh`. O estado "Esperando você" aparece quando há um menu de escolha na tela ou uma linha com `Sua resposta:`. "Pode fechar" aparece quando não há pergunta e a resposta diz `Pode fechar o terminal`. Peça isso no seu `CLAUDE.md`: "quando precisar de mim, termine com `Sua resposta: <pergunta>`".
 
 Para o seu lançador abrir nos dois lugares, ponha no começo dele:
 
@@ -56,7 +56,7 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 1. ⚙️ **Instalar** (uma vez): `./mosaico.sh instalar`. Sobe o serviço `mosaico-terminais`, que volta sozinho depois de reiniciar a máquina.
 2. 🧠 **Pegar o código de acesso**: `./mosaico.sh codigo`. Cada navegador pede uma vez e lembra por 30 dias.
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` no RDP. De fora, com o Tailscale ligado no aparelho, o endereço que `./mosaico.sh endereco` mostra.
-4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Parado e Sem Claude.
+4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Parado, Pode fechar e Sem Claude.
 5. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
 6. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
 7. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.

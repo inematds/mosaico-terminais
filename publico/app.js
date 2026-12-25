@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const ESTADOS = [['esperando', 'Esperando você'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['parado', 'Parado'], ['livre', 'Sem Claude']];
+const ESTADOS = [['esperando', 'Esperando você'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
 const NOMES = Object.fromEntries(ESTADOS);
 let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
 
@@ -73,7 +73,7 @@ document.addEventListener('visibilitychange', () => {        // aba escondida n�
 });
 
 // ── preferências (guardadas na máquina, iguais em todos os aparelhos) ────────
-const CAMPOS = { ativo: 'Projeto', projeto: 'Pasta onde abriu', tela: 'Tela ao vivo', pergunta: 'Pergunta ou situação', contexto: 'Contexto usado', modelo: 'Modelo', conta: 'Conta', custo: 'Custo estimado', linhas: 'Linhas mudadas', tempo: 'Há quanto tempo', etiqueta: 'Etiqueta (completo, aba do RDP, pode fechar)' };
+const CAMPOS = { ativo: 'Projeto', projeto: 'Pasta onde abriu', tela: 'Tela ao vivo', pergunta: 'Pergunta ou situação', contexto: 'Contexto usado', modelo: 'Modelo', conta: 'Conta', custo: 'Custo estimado', linhas: 'Linhas mudadas', tempo: 'Há quanto tempo', etiqueta: 'Etiqueta (completo, aba do RDP)' };
 const CORES = ['azul', 'verde', 'laranja', 'roxo', 'ciano', 'rosa', 'vermelho', 'oliva', 'marrom', 'cinza'];
 const prefs = () => dados.prefs || { ordem: [], campos: {}, usarCores: false, projetos: [], terminais: [] };
 const mostra = (campo) => prefs().campos[campo] !== false;
@@ -205,7 +205,7 @@ const nos = new Map();                                       // cartões são re
 function cartao(c) {
   let n = nos.get(c.id);
   if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = () => { if (!soltouAgora) abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
-  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.podeFechar, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c)]);
+  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c)]);
   if (n.marca === marca) return n;
   n.marca = marca;
   n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
@@ -218,10 +218,10 @@ function cartao(c) {
       mostra('ativo') && c.ativo && el('span', { className: 'c-ativo', title: 'Projeto em que mais mexe' }, c.ativo),
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
-    ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta ? '' : ' quieta') }, el('span', {}, frase))] : []),
+    ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
       ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
-      !mostra('etiqueta') ? null : c.podeFechar ? el('span', { className: 'chip' }, 'pode fechar') : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
+      !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
   return n;
 }
 function desenhar() {
@@ -329,7 +329,7 @@ function acoes(c) {
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
   if (!c.info && !c.conta) return [nome, cor, ver];
-  const pode = c.estado === 'parado' || c.estado === 'esperando';
+  const pode = ['parado', 'fechar', 'esperando'].includes(c.estado);
   const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
   traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
   return [nome, cor, ver, traz];

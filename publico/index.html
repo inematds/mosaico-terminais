@@ -15,6 +15,7 @@
   <symbol id="i-trabalhando" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
   <symbol id="i-fundo" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
   <symbol id="i-parado" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.5 2.5 4.7-5"/></symbol>
   <symbol id="i-livre" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
 </svg>
 
@@ -127,10 +128,11 @@
     </dl>
     <h3>O que cada estado quer dizer</h3>
     <dl>
-      <dt class="est e-esperando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-esperando"/></svg>Esperando você</dt><dd>Fez uma pergunta e só segue com a sua resposta.</dd>
+      <dt class="est e-esperando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-esperando"/></svg>Esperando você</dt><dd>Fez uma pergunta e quer a sua resposta.</dd>
       <dt class="est e-trabalhando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trabalhando"/></svg>Trabalhando</dt><dd>O Claude está agindo agora.</dd>
       <dt class="est e-fundo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fundo"/></svg>Rodando no fundo</dt><dd>O Claude parou, mas um comando dele continua.</dd>
-      <dt class="est e-parado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-parado"/></svg>Parado</dt><dd>Terminou e não perguntou nada.</dd>
+      <dt class="est e-parado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-parado"/></svg>Parado</dt><dd>Parou, sem perguntar nada nem dizer que pode fechar.</dd>
+      <dt class="est e-fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fechar"/></svg>Pode fechar</dt><dd>Terminou, não tem pergunta e avisou que pode fechar.</dd>
       <dt class="est e-livre"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-livre"/></svg>Sem Claude</dt><dd>Terminal comum, Codex ou Claude já fechado.</dd>
     </dl>
     <h3>Dentro do terminal</h3>
