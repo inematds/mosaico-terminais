@@ -13,6 +13,7 @@ O Mosaico é grátis e não chama IA nem API. Quem usa o Claude Code ou o Codex 
 Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para isso, você recebe:
 
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
+- **Cota de cada conta:** no topo, quanto já foi usado do Claude e do Codex, nas 5 horas e na semana, e quando zera.
 - **Ver depois:** um botão separa a pergunta que você não quer responder agora. Se a conversa andar e perguntar de novo, ela volta sozinha para Esperando você.
 - **Um número para cada terminal:** fixo, igual em todos os aparelhos. Digite o número na busca e dê `Enter` para abrir.
 - **Lista para achar rápido:** uma linha por terminal, com busca por número, nome, projeto ou pasta.
@@ -95,6 +96,7 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 
 - `leitor_abas.py`: lê o texto das abas do GNOME Terminal pela acessibilidade do sistema.
 - `fontes.mjs`: junta abas, tmux (`tmux -L inema`), `~/.claude*/sessions` e o retrato que a statusline grava em `~/.local/share/inema/terminais/estado`.
+- `codex.mjs`: lê a cota de cada conta do Codex no fim dos registros que ele grava em `~/.codex*/sessions`, no máximo uma vez por minuto. É a cota da última vez em que a conta foi usada nesta máquina.
 - `logica.mjs`: decide o estado de cada terminal e qual sessão é qual aba. Na dúvida, mostra sem os dados.
 - `numeros.mjs`: dá a cada terminal o menor número livre e guarda em `.state/numeros.json`. O número acompanha a conversa em **Trazer para cá** e em **Recuperar o que caiu**; quem fecha solta o número depois de uma hora.
 - `projeto.mjs`: descobre o projeto pelos arquivos das últimas 150 ações de cada conversa do Claude, lendo só o fim do histórico, nesta máquina. É uma estimativa: conversa curta ou que mexe em vários pode sair com o nome errado. Para corrigir, abra o terminal e use **Projeto**, ou rode `./mosaico.sh projeto 12 nome-certo` (12 é o número do terminal; dentro de um terminal do Mosaico, dispensa o número). `auto` volta ao automático. A correção vale para a conversa; depois de `/clear` começa outra.

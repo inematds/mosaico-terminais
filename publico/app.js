@@ -247,8 +247,8 @@ function desenhar() {
       return b;
     }));
   }
-  $('cotas').replaceChildren(...dados.cotas.map((q) => el('span', {}, el('b', {}, q.conta), ' ',
-    [q.h5 != null && `5 h: ${q.h5}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${q.semana}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota')),
+  $('cotas').replaceChildren(...dados.cotas.map((q) => el('span', { title: q.em ? `Lido ${ha(q.em * 1000)}` : null }, el('b', {}, [q.servico, q.conta].filter(Boolean).join(' ')), ' ',
+    q.semCredito ? 'sem créditos' : q.semUso ? 'sem uso nos últimos 7 dias' : [q.h5 != null && `5 h: ${q.h5}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${q.semana}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota')),
     ...(dados.semTela ? [el('span', {}, `${dados.semTela} ${dados.semTela > 1 ? 'sessões' : 'sessão'} do Claude sem tela (robôs)`)] : []));
   const q = $('busca').value.trim().toLocaleLowerCase();
   const n = Number(q.match(/^#?(\d+)$/)?.[1]), porNumero = dados.cartoes.some((c) => c.numero === n);   // número que existe vence texto e filtro

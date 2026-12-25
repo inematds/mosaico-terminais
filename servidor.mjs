@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import { homedir } from 'node:os';
 import { isIPv4 } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,7 @@ import { criarAcesso } from './acesso.mjs';
 import { criarPreferencias } from './preferencias.mjs';
 import { criarNumeros } from './numeros.mjs';
 import { criarDepois } from './depois.mjs';
+import { criarCotasCodex } from './codex.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, trazer } from './fontes.mjs';
 
@@ -27,7 +29,7 @@ const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileS
 const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
 anotar(); setInterval(anotar, 20_000).unref();
 
-const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), chaveDe = (c) => c.sid ?? c.id;
+const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), cotasCodex = criarCotasCodex(homedir()), chaveDe = (c) => c.sid ?? c.id;
 async function retrato() {
   const { vivas, ...m } = await mosaico();
   numerar(m.cartoes, new Set(caiu.ver().map((c) => c.id)));
@@ -35,7 +37,8 @@ async function retrato() {
   depois.aplicar(m.cartoes, chaveDe);
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
-  return { ...m, versao: VERSAO, caidas, prefs: prefs.ver() };
+  const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
+  return { ...m, cotas, versao: VERSAO, caidas, prefs: prefs.ver() };
 }
 
 // ── endereços aceitos: esta máquina, a rede Tailscale e os que o dono puser em MOSAICO_ENDERECOS. Nunca 0.0.0.0. ──

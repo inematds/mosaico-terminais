@@ -1,6 +1,6 @@
 {
   "name": "mosaico-terminais",
-  "version": "1.9.4",
+  "version": "1.10.4",
   "private": true,
   "type": "module",
   "scripts": { "start": "node servidor.mjs", "test": "node --test testes/*.test.mjs" },

@@ -1,3 +1,6 @@
+## 1.10.4 (25/12/2026)
+A linha das cotas mostra também as contas do Codex, com o nome do serviço na frente de cada conta.
+
 ## 1.9.4 (25/12/2026)
 A página e a lista lateral ficam onde estão quando você usa Ver depois, encerra ou volta de um terminal.
 
