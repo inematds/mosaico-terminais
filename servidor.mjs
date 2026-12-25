@@ -7,12 +7,21 @@ import { fileURLToPath } from 'node:url';
 import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
+import { criarPreferencias } from './preferencias.mjs';
 import { Aviso, SOQUETE, ambienteTmux, encerrar, focar, mosaico, novo, pararLeitor, projetos, tmux, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
 const RITMO = 2500;
-const acesso = criarAcesso(process.env.MOSAICO_ESTADO || path.join(aqui, '.state'));
+const ESTADO = process.env.MOSAICO_ESTADO || path.join(aqui, '.state');
+const acesso = criarAcesso(ESTADO);
+
+const prefs = criarPreferencias(ESTADO, (m) => { throw new Aviso(m); });
+async function retrato() {
+  const m = await mosaico();
+  prefs.colorir(m.cartoes.map((c) => c.projeto));
+  return { ...m, prefs: prefs.ver() };
+}
 
 // ── endereços aceitos: esta máquina e a rede Tailscale. Nunca 0.0.0.0. ──────
 const hosts = new Set(['127.0.0.1', 'localhost', ...(process.env.MOSAICO_HOSTS || '').split(',').filter(Boolean)]);
@@ -49,7 +58,9 @@ async function corpoDe(req) { let t = ''; for await (const p of req) { t += p; i
 const ACOES = {
   '/api/novo': (b) => novo(b),
   '/api/focar': (b) => focar(b.id),
-  '/api/trazer': (b) => trazer(b.id),
+  // quem veio do RDP continua no mesmo lugar da grade
+  '/api/trazer': async (b) => { const r = await trazer(b.id); prefs.trocarId(b.id, r.id); return r; },
+  '/api/preferencias': (b) => prefs.mudar(b),
   '/api/encerrar': (b) => encerrar(b.id),
 };
 
@@ -74,7 +85,7 @@ async function atender(req, res) {
     }
     const chave = acesso.chave(req);
     if (!acesso.vale(chave)) return json(res, 401, { erro: 'Entre com o código.' });
-    if (req.method === 'GET' && rota === '/api/estado') return json(res, 200, await mosaico());
+    if (req.method === 'GET' && rota === '/api/estado') return json(res, 200, await retrato());
     if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
     if (req.method === 'POST' && rota === '/api/sair') {
       acesso.sair(chave);
@@ -102,7 +113,7 @@ async function tique() {
   if (rodando || !vendo.size) return;
   rodando = true;
   try {
-    const txt = JSON.stringify(await mosaico());
+    const txt = JSON.stringify(await retrato());
     if (txt !== anterior) { anterior = txt; for (const ws of vendo) if (ws.readyState === 1) ws.send(txt); }
   } catch (e) { console.error('leitura:', e.message); }
   rodando = false;

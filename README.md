@@ -13,6 +13,7 @@ O Mosaico é grátis e não chama IA nem API. Quem usa o Claude Code ou o Codex 
 Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para isso, você recebe:
 
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
+- **Do seu jeito:** arraste os cartões, ordene, escolha o que aparece neles e dê cor a cada projeto ou terminal.
 - **Terminal completo no navegador:** com teclado, cores, toque e botões para celular.
 - **Trazer para cá:** passa uma conversa do Claude de uma aba comum para o Mosaico, sem perder o histórico.
 - **Acesso de fora:** pelo Tailscale, com código.
@@ -52,9 +53,10 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 2. 🧠 **Pegar o código de acesso**: `./mosaico.sh codigo`. Cada navegador pede uma vez e lembra por 30 dias.
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` no RDP. De fora, com o Tailscale ligado no aparelho, o endereço que `./mosaico.sh endereco` mostra.
 4. 🧠 **Olhar a grade**: os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Parado e Sem Claude.
-5. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
-6. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
-7. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
+5. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores.
+6. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
+7. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
+8. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
 
 ## Dois tipos de terminal
 
@@ -84,6 +86,7 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `leitor_abas.py`: lê o texto das abas do GNOME Terminal pela acessibilidade do sistema.
 - `fontes.mjs`: junta abas, tmux (`tmux -L inema`), `~/.claude*/sessions` e o retrato que a statusline grava em `~/.local/share/inema/terminais/estado`.
 - `logica.mjs`: decide o estado de cada terminal e qual sessão é qual aba. Na dúvida, mostra sem os dados.
+- `preferencias.mjs`: guarda ordem, informações e cores em `.state/preferencias.json`.
 - `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, nada é lido.
 
 Não usa IA nem API. Testes: `npm test` (tmux e pasta próprios, não toca nos seus terminais).

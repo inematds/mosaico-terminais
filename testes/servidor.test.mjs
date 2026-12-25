@@ -43,6 +43,19 @@ test('caminho torto e ajuste de tamanho depois do fim não derrubam o painel', a
   w.send(JSON.stringify({ d: 'exit\r' })); for (let i = 0; i < 150 && w.readyState === 1; i++) { w.send(JSON.stringify({ c: 80 + (i % 9), l: 30 })); await new Promise((x) => setTimeout(x, 5)); }
   assert.equal(srv.exitCode, null); assert.equal((await pede('/api/estado')).status, 200);
 });
+test('preferências: guardam ordem, informações e cores; inválido é recusado sem mudar nada', async () => {
+  const muda = (corpo) => pede('/api/preferencias', { corpo }).then((r) => r.status);
+  assert.equal(await muda({ ordem: ['b', 'a', 'b'], campos: { conta: false }, terminal: { id: 'b', cor: 'roxo' } }), 200);
+  const certo = (await pede('/api/estado')).j.prefs; assert.deepEqual(certo.ordem, ['b', 'a']); assert.equal(certo.campos.conta, false); assert.equal(certo.campos.tela, true); assert.deepEqual(certo.terminais, [['b', 'roxo']]);
+  for (const ruim of [[1], { ordem: [1] }, { ordem: Array(301).fill('x') }, { campos: { __proto__x: true } }, { campos: { tela: 1 } }, { usarCores: 'sim' }, { projeto: { nome: 'nao-existe', cor: 'azul' } }, { terminal: { id: 'b', cor: 'url(x)' } }, { ordem: ['z'], usarCores: 0 }]) assert.equal(await muda(ruim), 409, JSON.stringify(ruim));
+  assert.deepEqual((await pede('/api/estado')).j.prefs, certo);
+  assert.equal(await muda({ terminal: { id: 'b', cor: null } }), 200); assert.deepEqual((await pede('/api/estado')).j.prefs.terminais, []);
+});
+test('cor: projeto novo ganha a menos usada e a conversa trazida leva lugar e cor', async () => {
+  const { criarPreferencias } = await import('../preferencias.mjs'); const d = path.join(tmp, 'q'); fs.mkdirSync(d);
+  const p = criarPreferencias(d, (m) => { throw new Error(m); }); p.colorir(['x', 'y', 'x', null]); p.mudar({ ordem: ['s:1', 'k'], terminal: { id: 's:1', cor: 'rosa' } }); p.trocarId('s:1', 't:1');
+  const v = criarPreferencias(d).ver(); assert.deepEqual(v.projetos, [['x', 'azul'], ['y', 'verde']]); assert.deepEqual(v.ordem, ['t:1', 'k']); assert.deepEqual(v.terminais, [['t:1', 'rosa']]);
+});
 test('abre, digita, sobrevive ao servidor e encerra', async () => {
   assert.equal((await pede('/api/novo', { corpo: { projeto: '../..', tipo: 'bash' } })).status, 409);
   assert.equal((await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'constructor' } })).status, 409);

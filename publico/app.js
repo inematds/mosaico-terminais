@@ -38,7 +38,7 @@ function pintar(linhas) {
 }
 function ctx(c) {
   const v = c.info?.ctx;
-  return v == null ? null : el('span', { className: 'ctx' + (v >= 70 ? ' cheio' : ''), title: 'Contexto usado', style: `--v:${Math.min(100, v)}%` }, el('i'), `ctx ${Math.round(v)}%`);
+  return v == null ? null : el('span', { className: 'ctx' + (v >= 70 ? ' cheio' : ''), title: 'Contexto usado', style: `--v:${Math.min(100, v)}%` }, el('i'), `contexto ${Math.round(v)}%`);
 }
 const modelo = (c) => (c.info?.modelo ? [c.info.modelo, c.info.esforco].filter(Boolean).join('/') : null);
 
@@ -56,7 +56,7 @@ function ligar() {
   clearTimeout(volta);
   if (canal && canal.readyState < 2) return;
   const ws = canal = new WebSocket(wsUrl('/ws/mosaico'));
-  ws.onmessage = (m) => { dados = JSON.parse(m.data); aviso(dados.avisoRdp); desenhar(); };
+  ws.onmessage = (m) => { dados = JSON.parse(m.data); if (mudando && prefsLocais) dados.prefs = prefsLocais; aviso(dados.avisoRdp); desenhar(); };
   ws.onclose = async () => {
     if (canal !== ws) return;
     const r = await fetch('/api/projetos').catch(() => null);
@@ -71,25 +71,154 @@ document.addEventListener('visibilitychange', () => {        // aba escondida n�
   if (document.hidden) { const c = canal; canal = null; clearTimeout(volta); c?.close(); } else ligar();
 });
 
+// ── preferências (guardadas na máquina, iguais em todos os aparelhos) ────────
+const CAMPOS = { projeto: 'Projeto', ativo: 'Onde está mexendo agora', tela: 'Tela ao vivo', pergunta: 'Pergunta ou situação', contexto: 'Contexto usado', modelo: 'Modelo', conta: 'Conta', custo: 'Custo estimado', linhas: 'Linhas mudadas', tempo: 'Há quanto tempo', etiqueta: 'Etiqueta (completo, aba do RDP, pode fechar)' };
+const CORES = ['azul', 'verde', 'laranja', 'roxo', 'ciano', 'rosa', 'vermelho', 'oliva', 'marrom', 'cinza'];
+const prefs = () => dados.prefs || { ordem: [], campos: {}, usarCores: false, projetos: [], terminais: [] };
+const mostra = (campo) => prefs().campos[campo] !== false;
+const doPar = (pares, k) => pares.find(([n]) => n === k)?.[1];
+const corDe = (c) => (prefs().usarCores ? doPar(prefs().terminais, c.id) || doPar(prefs().projetos, c.projeto) || 'cinza' : null);
+let mudando = 0, prefsLocais = null;
+/** Muda na tela na hora e guarda; se não guardar, volta como estava. */
+async function preferir(pedido, muda) {
+  const antes = prefs(), p = structuredClone(antes); muda(p); dados.prefs = prefsLocais = p; mudando++; desenhar();
+  try { await api('/api/preferencias', pedido); } catch (e) { dados.prefs = prefsLocais = antes; throw e; } finally { mudando--; desenhar(); }
+}
+function bolinhas(atual, nome, escolher) {
+  return el('div', { className: 'bolinhas', role: 'group', 'aria-label': `Cor de ${nome}` }, ...CORES.map((c) => {
+    const b = el('button', { type: 'button', className: `bola cor-${c}`, title: c, 'aria-label': c }); b.setAttribute('aria-pressed', c === atual); b.onclick = () => escolher(c); return b;
+  }));
+}
+function desenharAjustes() {
+  const tenta = (f) => f.catch((e) => { $('ajustes-erro').textContent = e.message; }).finally(desenharAjustes);
+  $('campos').replaceChildren(...Object.entries(CAMPOS).map(([k, nome]) => {
+    const i = el('input', { type: 'checkbox', checked: mostra(k), id: 'campo-' + k }); i.onchange = () => tenta(preferir({ campos: { [k]: i.checked } }, (p) => { p.campos[k] = i.checked; }));
+    return el('label', { className: 'marca' }, i, nome);
+  }));
+  $('usar-cores').checked = prefs().usarCores;
+  $('usar-cores').onchange = (e) => tenta(preferir({ usarCores: e.target.checked }, (p) => { p.usarCores = e.target.checked; }));
+  const abertos = [...new Set(dados.cartoes.map((c) => c.projeto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  $('cores-projetos').hidden = !prefs().usarCores;
+  $('cores-projetos').replaceChildren(...abertos.map((nome) => el('div', { className: 'cor-linha' }, el('span', { className: `tag cor-${doPar(prefs().projetos, nome) || 'cinza'}` }, nome),
+    bolinhas(doPar(prefs().projetos, nome), nome, (cor) => tenta(preferir({ projeto: { nome, cor } }, (p) => { p.projetos = [...p.projetos.filter(([n]) => n !== nome), [nome, cor]]; }))))));
+}
+$('abrir-ajustes').onclick = () => { $('ajustes-erro').textContent = ''; desenharAjustes(); $('ajustes').showModal(); };
+function escolherCor(c) {
+  const pinta = (cor) => { $('cor').close(); preferir({ terminal: { id: c.id, cor } }, (p) => { p.terminais = p.terminais.filter(([i]) => i !== c.id); if (cor) p.terminais.push([c.id, cor]); if (cor) p.usarCores = true; })
+    .then(() => (cor && !prefs().usarCores ? preferir({ usarCores: true }, (p) => { p.usarCores = true; }) : null)).catch((e) => alerta(e.message)); };
+  $('cor-opcoes').replaceChildren(bolinhas(corDe(c), c.nome, pinta)); $('cor-projeto').onclick = () => pinta(null); $('cor').showModal();
+}
+
+// ── ordem ───────────────────────────────────────────────────────────────────
+const alfabeto = (f) => (a, b) => f(a).localeCompare(f(b), 'pt-BR', { sensitivity: 'base' });
+const ORDENS = {
+  recente: (a, b) => (b.desde || 0) - (a.desde || 0),
+  nome: alfabeto((c) => c.nome),
+  projeto: alfabeto((c) => c.ativo || c.projeto || '\uffff'),
+  ctx: (a, b) => (b.info?.ctx ?? -1) - (a.info?.ctx ?? -1),
+};
+let ordenar = 'estado'; try { ordenar = localStorage.mosaicoOrdem || 'estado'; } catch { /* sem armazenamento */ }
+if (ordenar !== 'estado' && ordenar !== 'minha' && !ORDENS[ordenar]) ordenar = 'estado';
+function escolherOrdem(o) { ordenar = o; $('ordenar').value = o; try { localStorage.mosaicoOrdem = o; } catch { /* sem armazenamento */ } }
+escolherOrdem(ordenar);
+$('ordenar').onchange = (e) => { escolherOrdem(e.target.value); desenhar(); };
+/** Todos os cartões na ordem escolhida; em "minha ordem", terminal novo entra no fim. */
+function emOrdem() {
+  if (ordenar === 'estado') return ESTADOS.flatMap(([e]) => dados.cartoes.filter((c) => c.estado === e));
+  if (ORDENS[ordenar]) return [...dados.cartoes].sort(ORDENS[ordenar]);
+  const lugar = new Map((prefs().ordem || []).map((id, i) => [id, i]));
+  return [...dados.cartoes].sort((a, b) => (lugar.get(a.id) ?? 1e6) - (lugar.get(b.id) ?? 1e6));
+}
+/** Guarda a ordem que está na tela. Os escondidos pelo filtro ou pela busca não saem do lugar. */
+async function guardarOrdem() {
+  const naTela = [...document.querySelectorAll('#grade .cartao')].map((n) => n.dataset.id), set = new Set(naTela);
+  let i = 0;
+  const ids = emOrdem().map((c) => (set.has(c.id) ? naTela[i++] : c.id)).filter(Boolean);
+  escolherOrdem('minha');
+  try { await preferir({ ordem: ids }, (p) => { p.ordem = ids; }); } catch (e) { alerta(`Não guardei a ordem: ${e.message}`); }
+}
+
+// arrastar: com o mouse, pelo cartão inteiro; com o dedo, pela alça (o resto rola a página)
+let pega = null, soltouAgora = false;
+function comecar(e) {
+  if (e.button !== 0 || pega) return;
+  if (e.pointerType !== 'mouse' && !e.target.closest('.alca')) return;
+  const n = e.currentTarget;
+  pega = { n, id: e.pointerId, x: e.clientX, y: e.clientY, movendo: false };
+}
+function mover(e) {
+  if (!pega || e.pointerId !== pega.id) return;
+  if (!pega.movendo) {
+    if (Math.hypot(e.clientX - pega.x, e.clientY - pega.y) < 8) return;
+    const r = pega.n.getBoundingClientRect();
+    pega.movendo = true; pega.dx = pega.x - r.left; pega.dy = pega.y - r.top;
+    pega.sombra = pega.n.cloneNode(true); pega.sombra.className += ' sombra';
+    Object.assign(pega.sombra.style, { width: r.width + 'px', height: r.height + 'px' });
+    document.body.append(pega.sombra); pega.n.classList.add('vaga'); document.body.classList.add('arrastando');
+    getSelection()?.removeAllRanges();
+  }
+  e.preventDefault();
+  pega.sombra.style.transform = `translate(${e.clientX - pega.dx}px, ${e.clientY - pega.dy}px)`;
+  pega.ponto = [e.clientX, e.clientY]; rolarNaBorda();
+  encaixar();
+}
+function encaixar() {
+  const alvo = document.elementFromPoint(...pega.ponto)?.closest('#grade .cartao');
+  if (!alvo || alvo === pega.n) return;
+  const todos = [...document.querySelectorAll('#grade .cartao')];
+  const depois = todos.indexOf(pega.n) < todos.indexOf(alvo);
+  alvo[depois ? 'after' : 'before'](pega.n);
+}
+function rolarNaBorda() {
+  if (pega.rolando) return;
+  const passo = () => {
+    if (!pega?.movendo) return;
+    const y = pega.ponto[1], v = y < 90 ? -14 : y > innerHeight - 70 ? 14 : 0;
+    if (!v) { pega.rolando = false; return; }
+    scrollBy(0, v); encaixar(); requestAnimationFrame(passo);
+  };
+  pega.rolando = true; requestAnimationFrame(passo);
+}
+function soltar(e) {
+  if (!pega || e.pointerId !== pega.id) return;
+  const p = pega; pega = null;
+  if (!p.movendo) return;
+  p.sombra.remove(); p.n.classList.remove('vaga'); document.body.classList.remove('arrastando');
+  soltouAgora = true; setTimeout(() => { soltouAgora = false; }, 50);       // o clique que vem do soltar não abre o terminal
+  $('grade').ordem = null;
+  if (e.type === 'pointerup') guardarOrdem(); else desenhar();
+}
+addEventListener('pointermove', mover, { passive: false }); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+function moverTecla(e) {                                     // Alt+setas move o cartão em foco
+  const passo = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!e.altKey || !passo) return;
+  e.preventDefault();
+  const n = e.currentTarget, todos = [...document.querySelectorAll('#grade .cartao')], alvo = todos[todos.indexOf(n) + passo];
+  if (!alvo) return;
+  alvo[passo > 0 ? 'after' : 'before'](n); $('grade').ordem = null; guardarOrdem(); n.focus();
+}
+
 // ── grade ───────────────────────────────────────────────────────────────────
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.onclick = () => abrir(c.id); nos.set(c.id, n); }
-  const marca = JSON.stringify([c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.podeFechar, c.info, c.conta, c.projeto, c.ativo, ha(c.desde)]);
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = () => { if (!soltouAgora) abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  const marca = JSON.stringify([c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.podeFechar, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c)]);
   if (n.marca === marca) return n;
   n.marca = marca;
-  n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '');
-  const frase = c.pergunta || c.situacao;
+  n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
+  const frase = mostra('pergunta') && (c.pergunta || c.situacao), i = c.info;
+  const mudou = i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null;
   n.replaceChildren(
     el('span', { className: 'c-topo' },
-      el('span', { className: 'c-linha' }, selo(c.estado), el('span', {}, ha(c.desde))),
+      el('span', { className: 'c-linha' }, selo(c.estado), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
       el('span', { className: 'c-nome' }, c.nome),
-      el('span', { className: 'c-proj' }, projetoDe(c))),
-    el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas))),
+      (mostra('projeto') || mostra('ativo')) && el('span', { className: 'c-proj' }, mostra('projeto') && c.projeto && el('span', { className: 'tag' }, c.projeto), mostra('ativo') && c.ativo && el('span', { className: 'c-ativo' }, `mexendo em ${c.ativo}`))),
+    ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta ? '' : ' quieta') }, el('span', {}, frase))] : []),
-    el('span', { className: 'c-pe' }, ctx(c), modelo(c) && el('span', { className: 'c-modelo' }, modelo(c)), c.conta && el('span', { className: 'c-modelo' }, c.conta),
-      c.podeFechar ? el('span', { className: 'chip' }, 'pode fechar') : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
+    el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
+      ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
+      !mostra('etiqueta') ? null : c.podeFechar ? el('span', { className: 'chip' }, 'pode fechar') : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
   return n;
 }
 function desenhar() {
@@ -108,14 +237,14 @@ function desenhar() {
     [q.h5 != null && `5 h: ${q.h5}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${q.semana}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota')),
     ...(dados.semTela ? [el('span', {}, `${dados.semTela} ${dados.semTela > 1 ? 'sessões' : 'sessão'} do Claude sem tela (robôs)`)] : []));
   const q = $('busca').value.trim().toLocaleLowerCase();
-  const lista = dados.cartoes.filter((c) => (!filtro || c.estado === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q)));
+  const lista = emOrdem().filter((c) => (!filtro || c.estado === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q)));
   const foco = document.activeElement;
-  const secoes = ESTADOS.map(([e, nome]) => [nome, lista.filter((c) => c.estado === e)]).filter(([, l]) => l.length);
+  const secoes = (ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, lista.filter((c) => c.estado === e)]) : [['', lista]]).filter(([, l]) => l.length);
   const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
   const prontos = secoes.map(([nome, l]) => [nome, l.map(cartao)]);
-  if ($('grade').ordem !== ordem) {
+  if ($('grade').ordem !== ordem && !pega?.movendo) {          // no meio do arrasto a grade não se mexe sozinha
     $('grade').ordem = ordem;
-    $('grade').replaceChildren(...(prontos.length ? prontos.map(([nome, l]) => el('section', {}, el('h2', {}, nome, el('span', {}, String(l.length))), el('div', { className: 'cartoes' }, ...l)))
+    $('grade').replaceChildren(...(prontos.length ? prontos.map(([nome, l]) => el('section', {}, nome ? el('h2', {}, nome, el('span', {}, String(l.length))) : el('div', { className: 'respiro' }), el('div', { className: 'cartoes' }, ...l)))
       : [el('p', { className: 'vazio' }, dados.cartoes.length ? 'Nenhum terminal com esse filtro.' : 'Nenhum terminal aberto. Use Novo terminal para começar.')]));
     if (foco?.classList?.contains('cartao') && foco.isConnected) foco.focus();
   }
@@ -150,8 +279,7 @@ function fecharFoco() {
 $('voltar').onclick = fecharFoco;
 window.onpopstate = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && acharCartao(id)) abrir(id); else fecharFoco(); };
 
-function ordemDoTrilho() { return ESTADOS.flatMap(([e]) => dados.cartoes.filter((c) => c.estado === e)); }
-function vizinho(passo) { const l = ordemDoTrilho(), i = l.findIndex((c) => c.id === aberto); if (l.length) abrir(l[(i + passo + l.length) % l.length].id); }
+function vizinho(passo) { const l = emOrdem(), i = l.findIndex((c) => c.id === aberto); if (l.length) abrir(l[(i + passo + l.length) % l.length].id); }
 document.addEventListener('keydown', (e) => {
   if (!aberto || document.querySelector('dialog[open]')) return;
   if (e.altKey && (e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); e.stopPropagation(); vizinho(e.key === 'PageDown' ? 1 : -1); }
@@ -160,11 +288,11 @@ document.addEventListener('keydown', (e) => {
 
 function atualizarFoco() {
   const c = acharCartao(aberto);
-  const lista = ordemDoTrilho(), marca = JSON.stringify([aberto, lista.map((x) => [x.id, x.estado, x.nome, x.ativo, x.projeto])]);
+  const lista = emOrdem(), marca = JSON.stringify([aberto, lista.map((x) => [x.id, x.estado, x.nome, x.ativo, x.projeto, corDe(x)])]);
   if ($('trilho').marca !== marca) {
     $('trilho').marca = marca;
     $('trilho').replaceChildren(...lista.map((x) => {
-      const b = el('button', { type: 'button', className: 'mini', title: NOMES[x.estado] }, el('span', { className: 'e-' + x.estado, 'aria-label': NOMES[x.estado], role: 'img' }, icone(x.estado)), el('span', {}, x.nome), el('small', {}, x.ativo || x.projeto || ''));
+      const b = el('button', { type: 'button', className: 'mini' + (corDe(x) ? ` pintado cor-${corDe(x)}` : ''), title: NOMES[x.estado] }, el('span', { className: 'e-' + x.estado, 'aria-label': NOMES[x.estado], role: 'img' }, icone(x.estado)), el('span', {}, x.nome), el('small', {}, x.ativo || x.projeto || ''));
       if (x.id === aberto) b.setAttribute('aria-current', 'true');
       b.onclick = () => abrir(x.id);
       return b;
@@ -185,18 +313,19 @@ function atualizarFoco() {
   palco.atualizar?.(c);
 }
 function acoes(c) {
+  const cor = el('button', { type: 'button' }, 'Cor'); cor.onclick = () => escolherCor(acharCartao(c.id) || c);
   if (c.tipo === 'tmux') {
     const b = el('button', { type: 'button' }, 'Encerrar');
     b.onclick = () => confirmar('Encerrar este terminal?', `“${c.nome}” e tudo o que estiver rodando nele param. A conversa do Claude continua salva e pode ser retomada depois.`, 'Encerrar', async () => { await api('/api/encerrar', { id: c.id }); fecharFoco(); });
-    return [b];
+    return [cor, b];
   }
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
-  if (!c.info && !c.conta) return [ver];
+  if (!c.info && !c.conta) return [cor, ver];
   const pode = c.estado === 'parado' || c.estado === 'esperando';
   const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
   traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
-  return [ver, traz];
+  return [cor, ver, traz];
 }
 async function esperarCartao(id) {
   for (let i = 0; i < 40 && !acharCartao(id); i++) await new Promise((r) => setTimeout(r, 200));

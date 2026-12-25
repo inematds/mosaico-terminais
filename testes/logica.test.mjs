@@ -20,6 +20,10 @@ test('trabalhando vence pergunta velha; menu de escolha espera; shell é fundo',
   assert.equal(estadoDoTerminal({ status: 'shell', texto: tela('ok'), temSessao: true }), 'fundo');
   assert.equal(estadoDoTerminal({ texto: '$ ', titulo: 'bash', temSessao: false }), 'livre');
 });
+test('duas perguntas numeradas aparecem as duas', () => {
+  const t = tela('! Sua resposta 1: refaço?\n! Sua resposta 2: posso mandar?\n+ Situação: terminei.');
+  assert.equal(pergunta(t), 'refaço? · posso mandar?'); assert.equal(estadoDoTerminal({ status: 'idle', texto: t, temSessao: true }), 'esperando');
+});
 test('resposta numerada do usuário não é menu', () => {
   assert.equal(estadoDoTerminal({ status: 'idle', texto: tela('! Sua resposta: 1 ou 2?\n\n❯ 1. sim, publica\n\n⏺ Feito.'), temSessao: true }), 'parado');
 });

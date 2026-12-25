@@ -44,7 +44,11 @@ export function trecho(texto, rotulo) {
   return null;
 }
 
-export const pergunta = (texto) => trecho(texto, 'Sua resposta:') || trecho(texto, '🧠 precisa de você:');
+/** Tudo o que ele perguntou na última resposta ("Sua resposta:", "Sua resposta 2:"). */
+export function pergunta(texto) {
+  const rotulos = [...new Set(ultimaResposta(texto).match(/Sua resposta(?: \d+)?:/g) ?? [])];
+  return rotulos.map((r) => trecho(texto, r)).filter(Boolean).join(' · ').slice(0, 400) || trecho(texto, '🧠 precisa de você:');
+}
 
 /** Só o que veio depois da última mensagem do usuário: pergunta antiga já respondida não conta. */
 function ultimaResposta(texto) {
@@ -64,7 +68,7 @@ export function estadoDoTerminal({ status, titulo, texto, temSessao }) {
   if (status === 'busy') return 'trabalhando';
   const resp = ultimaResposta(texto);
   const escolha = caixaEm(emLinhas(texto)) < 0 && /^\s*❯\s*\d+\.\s/m.test(texto || '');
-  if (escolha || /Sua resposta:|🧠 precisa de você/.test(resp)) return 'esperando';
+  if (escolha || /Sua resposta(?: \d+)?:|🧠 precisa de você/.test(resp)) return 'esperando';
   if (status === 'shell') return 'fundo';
   if (status === 'idle') return 'parado';
   return 'esperando';

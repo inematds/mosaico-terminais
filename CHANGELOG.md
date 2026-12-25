@@ -1,3 +1,6 @@
+## 1.3.1 (25/12/2026)
+Arrastar os cartões (mouse, dedo ou `Alt`+setas) e ordenar por estado, minha ordem, atividade, nome, projeto ou contexto. Personalizar: escolher o que aparece no cartão e a cor de cada projeto ou terminal. Tudo salvo na máquina, igual em todos os aparelhos. Perguntas numeradas também aparecem.
+
 ## 1.2.1 (25/12/2026)
 `extras/no-tmux.sh`: o lançador que você já usa abre na aba e no Mosaico ao mesmo tempo. O título da aba mostra o nome da conversa, e a aba que só espelha um terminal do Mosaico não vira cartão repetido.
 
