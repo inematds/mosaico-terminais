@@ -1,3 +1,6 @@
+## 1.8.2 (25/12/2026)
+Na lista, o contorno das linhas é branco fraco, igual em todos os estados.
+
 ## 1.8.1 (25/12/2026)
 Esperando você só quando há pergunta sem resposta. Quem terminou sem perguntar nada e disse que pode fechar ganhou estado próprio: Pode fechar.
 

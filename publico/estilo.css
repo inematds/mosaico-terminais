@@ -93,6 +93,7 @@ code { font-family: var(--mono); font-size: .9em; }
 /* lista: uma linha por terminal, com os mesmos cartões */
 .t-l .cartoes { grid-template-columns: 1fr; gap: 4px; }
 .t-l .cartao { display: grid; grid-template-columns: 196px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 112px 104px; gap: 0 16px; align-items: center; padding: 8px 14px; border-radius: 10px; }
+.t-l .cartao, .t-l .cartao.e-borda { border-color: #ffffff24; } .t-l .cartao:hover { border-color: #ffffff52; }
 .t-l .cartao > *, .t-l .c-linha { width: auto; }
 .t-l .c-topo, .t-l .c-linha, .t-l .c-pe { display: contents; }
 .t-l .c-tela, .t-l .c-perg, .t-l .c-modelo, .t-l .c-pe > .chip, .t-l .ctx i { display: none; }
