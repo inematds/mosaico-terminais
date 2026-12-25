@@ -29,7 +29,7 @@ function ha(ms) {
   const m = Math.max(0, Math.floor((Date.now() - ms) / 60000));
   return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} d`;
 }
-const projetoDe = (c) => [c.projeto, c.ativo].filter(Boolean).join(' → ');
+const projetoDe = (c) => [c.ativo, c.projeto && `pasta ${c.projeto}`].filter(Boolean).join(' · ');
 function pintar(linhas) {
   return linhas.map((l) => {
     const t = l.replace(/^\s*(\d+\s+)?/, '');
@@ -72,7 +72,7 @@ document.addEventListener('visibilitychange', () => {        // aba escondida n�
 });
 
 // ── preferências (guardadas na máquina, iguais em todos os aparelhos) ────────
-const CAMPOS = { projeto: 'Projeto', ativo: 'Onde está mexendo agora', tela: 'Tela ao vivo', pergunta: 'Pergunta ou situação', contexto: 'Contexto usado', modelo: 'Modelo', conta: 'Conta', custo: 'Custo estimado', linhas: 'Linhas mudadas', tempo: 'Há quanto tempo', etiqueta: 'Etiqueta (completo, aba do RDP, pode fechar)' };
+const CAMPOS = { ativo: 'Projeto', projeto: 'Pasta onde abriu', tela: 'Tela ao vivo', pergunta: 'Pergunta ou situação', contexto: 'Contexto usado', modelo: 'Modelo', conta: 'Conta', custo: 'Custo estimado', linhas: 'Linhas mudadas', tempo: 'Há quanto tempo', etiqueta: 'Etiqueta (completo, aba do RDP, pode fechar)' };
 const CORES = ['azul', 'verde', 'laranja', 'roxo', 'ciano', 'rosa', 'vermelho', 'oliva', 'marrom', 'cinza'];
 const prefs = () => dados.prefs || { ordem: [], campos: {}, usarCores: false, projetos: [], terminais: [] };
 const mostra = (campo) => prefs().campos[campo] !== false;
@@ -213,7 +213,8 @@ function cartao(c) {
     el('span', { className: 'c-topo' },
       el('span', { className: 'c-linha' }, selo(c.estado), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
       el('span', { className: 'c-nome' }, c.nome),
-      (mostra('projeto') || mostra('ativo')) && el('span', { className: 'c-proj' }, mostra('projeto') && c.projeto && el('span', { className: 'tag' }, c.projeto), mostra('ativo') && c.ativo && el('span', { className: 'c-ativo' }, `mexendo em ${c.ativo}`))),
+      mostra('ativo') && c.ativo && el('span', { className: 'c-ativo', title: 'Projeto em que mais mexe' }, c.ativo),
+      mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta ? '' : ' quieta') }, el('span', {}, frase))] : []),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
@@ -254,11 +255,12 @@ function desenhar() {
   if (aberto) atualizarFoco();
 }
 $('busca').oninput = desenhar;
+$('busca').onkeydown = (e) => { if (e.key === 'Enter' && $('busca').value.trim()) document.querySelector('#grade .cartao')?.click(); };   // Enter abre o primeiro achado
 function tamanho(t) {
   document.body.className = 't-' + t; try { localStorage.mosaicoTam = t; } catch { /* sem armazenamento */ }
   for (const b of document.querySelectorAll('[data-tam]')) b.setAttribute('aria-pressed', b.dataset.tam === t);
 }
-for (const b of document.querySelectorAll('[data-tam]')) b.onclick = () => tamanho(b.dataset.tam);
+for (const b of document.querySelectorAll('[data-tam]')) b.onclick = () => tamanho(b.dataset.tam === 'l' && document.body.className === 't-l' ? 'm' : b.dataset.tam);   // Lista liga e desliga
 let salvo = 'm'; try { salvo = localStorage.mosaicoTam || 'm'; } catch { /* sem armazenamento */ }
 tamanho(salvo);
 

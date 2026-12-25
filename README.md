@@ -13,6 +13,8 @@ O Mosaico é grátis e não chama IA nem API. Quem usa o Claude Code ou o Codex 
 Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para isso, você recebe:
 
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
+- **Lista para achar rápido:** uma linha por terminal, com busca por nome, projeto ou pasta.
+- **O projeto de verdade:** cada cartão mostra em que projeto a conversa mais mexe, acima da pasta onde ela abriu.
 - **Do seu jeito:** arraste os cartões, ordene, escolha o que aparece neles e dê cor a cada projeto ou terminal.
 - **Terminal completo no navegador:** com teclado, cores, toque e botões para celular.
 - **Trazer para cá:** passa uma conversa do Claude de uma aba comum para o Mosaico, sem perder o histórico.
@@ -54,7 +56,7 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 2. 🧠 **Pegar o código de acesso**: `./mosaico.sh codigo`. Cada navegador pede uma vez e lembra por 30 dias.
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` no RDP. De fora, com o Tailscale ligado no aparelho, o endereço que `./mosaico.sh endereco` mostra.
 4. 🧠 **Olhar a grade**: os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Parado e Sem Claude.
-5. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores.
+5. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
 6. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
 7. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
 8. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
@@ -91,12 +93,13 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `leitor_abas.py`: lê o texto das abas do GNOME Terminal pela acessibilidade do sistema.
 - `fontes.mjs`: junta abas, tmux (`tmux -L inema`), `~/.claude*/sessions` e o retrato que a statusline grava em `~/.local/share/inema/terminais/estado`.
 - `logica.mjs`: decide o estado de cada terminal e qual sessão é qual aba. Na dúvida, mostra sem os dados.
+- `projeto.mjs`: descobre o projeto pelos arquivos das últimas 150 ações de cada conversa do Claude, lendo só o fim do histórico, nesta máquina. É uma estimativa: conversa curta ou que mexe em vários pode sair com o nome errado.
 - `preferencias.mjs`: guarda ordem, informações e cores em `.state/preferencias.json`.
 - `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, só a lista das conversas é anotada.
 - `recuperar.mjs`: a cada 20 segundos anota em `.state/abertas.json` nome, pasta e conta das conversas abertas (nunca o conteúdo). Se o serviço volta em outro boot, essa lista vira o que caiu.
 
 Não usa IA nem API. Testes: `npm test` (tmux e pasta próprios, não toca nos seus terminais).
 
-Variáveis: `MOSAICO_PROJETOS` (`~/projetos`, a pasta que aparece em Novo terminal), `MOSAICO_CLAUDE` e `MOSAICO_CODEX` (comando que abre cada agente; sem isso, usa `cc.sh`/`cx.sh` da pasta dos projetos ou o comando puro), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desliga o Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nomes extras aceitos), `MOSAICO_ABAS=0` (não lê o RDP).
+Variáveis: `MOSAICO_SAIDAS` (`output`, pastas de resultados: nelas vale o projeto do nome da subpasta), `MOSAICO_PROJETOS` (`~/projetos`, a pasta que aparece em Novo terminal), `MOSAICO_CLAUDE` e `MOSAICO_CODEX` (comando que abre cada agente; sem isso, usa `cc.sh`/`cx.sh` da pasta dos projetos ou o comando puro), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desliga o Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nomes extras aceitos), `MOSAICO_ABAS=0` (não lê o RDP).
 
 Projeto do [INEMA.CLUB](https://inema.club). Licença MIT.

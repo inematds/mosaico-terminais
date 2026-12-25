@@ -1,3 +1,6 @@
+## 1.6.1 (25/12/2026)
+Lista: uma linha por terminal, no computador e no celular; `Enter` na busca abre o primeiro achado. O cartão mostra o projeto em que a conversa mais mexe, acima da pasta onde ela abriu.
+
 ## 1.5.1 (25/12/2026)
 `./mosaico.sh rede <ip>`: atende também na rede local, desligado de fábrica.
 

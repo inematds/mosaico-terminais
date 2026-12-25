@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { casar, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, podeFechar, resumoDaTela, trecho } from './logica.mjs';
+import { criarLeitor } from './projeto.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const casa = homedir();
@@ -58,7 +59,10 @@ async function sessoes() {
   return out;
 }
 
-const temHistorico = (conta, pasta, sid) => existsSync(path.join(conta, 'projects', pastaDoTranscript(pasta), sid + '.jsonl'));
+const historico = (conta, pasta, sid) => path.join(conta, 'projects', pastaDoTranscript(pasta), sid + '.jsonl');
+const temHistorico = (...c) => existsSync(historico(...c));
+const SAIDAS = (process.env.MOSAICO_SAIDAS ?? 'output').split(',').filter(Boolean);
+const projetosDe = criarLeitor({ raiz: PROJETOS, casa, saidas: SAIDAS });
 /** Conversas abertas agora que dá para retomar (sem robôs nem janela vazia), do jeito que a recuperação guarda. */
 export async function conversas() {
   return (await sessoes()).filter((s) => s.kind === 'interactive' && s.entrypoint === 'cli' && temHistorico(s.conta, s.cwd, s.sessionId)).map((s) => ({
@@ -153,7 +157,7 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra }) {
     id, tipo,
     nome: sessao?.name || nome || limparTitulo(titulo) || 'Terminal',
     estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao }),
-    projeto: curto(sessao?.cwd || extra?.pasta), ativo: r?.ativo ?? null,
+    projeto: curto(sessao?.cwd || extra?.pasta), ativo: sessao?.trabalhaEm ?? (SAIDAS.includes(r?.ativo) ? null : r?.ativo) ?? null,
     pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
     linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
     pergunta: sessao && sessao.status !== 'busy' ? pergunta(texto) : null,
@@ -169,6 +173,8 @@ const nomeDaConta = (s) => s.retrato?.contas?.match(/cc:(\S+)/)?.[1] ?? (path.ba
 let ultimo = { porId: new Map() };
 export async function mosaico() {
   const [lista, tm, abas] = await Promise.all([sessoes(), paineis(), lerAbas()]);
+  const emQue = await projetosDe(lista.map((s) => historico(s.conta, s.cwd, s.sessionId)));
+  lista.forEach((s, i) => { s.trabalhaEm = emQue[i]; });
   const cartoes = [], porId = new Map(), noTmux = new Set();
   for (const p of tm) {
     const sessao = sessaoDoPainel(p, lista);
