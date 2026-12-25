@@ -17,7 +17,7 @@ Guía completa: **https://inematds.github.io/mosaico-terminais/guia/es/** · Con
 Pega en el Claude Code o en el Codex que corre en tu computadora:
 
 ```
-Lee el repositorio https://github.com/inematds/mosaico-terminais (el README completo). Explícame en lenguaje sencillo qué hace Mosaico, qué no hace y quién puede manejar mi computadora si tiene el código de acceso. No instales ni cambies nada antes de que te diga que sí.
+Lee el repositorio https://github.com/inematds/mosaico-terminais (el README completo). Explícame en lenguaje sencillo qué hace Mosaico, qué no hace y quién puede manejar mi computadora si tiene el código de acceso. No instales ni cambies nada antes de que te diga que sí. Háblame en español.
 
 Cuando te diga que sí: revisa si esta computadora usa Linux y qué falta de la lista de requisitos; si necesitas mi contraseña para instalar algún programa, muéstrame el comando y espera a que yo lo ejecute. Dime también dónde pego ese comando. Descarga el kit en una carpeta mía, ejecuta las pruebas y muéstrame el resultado. Después instálalo, dime qué dirección debo abrir y cómo ver el código de acceso, y avísame si falta algún comando para que Mosaico vuelva solo cuando se reinicie la computadora. No publiques esa página en internet ni actives el acceso por la red local sin que yo te lo pida.
 

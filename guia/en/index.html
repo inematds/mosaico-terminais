@@ -570,7 +570,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div class="passos">
 <article class="passo">
 <header><span class="n">1</span><h3>Your AI installs it</h3></header>
-<div class="quem"><span class="tag">The AI</span><p>You paste the prompt from this guide. It explains the kit, asks for your OK, and installs it on your computer.</p></div>
+<div class="quem"><span class="tag">The AI</span><p>You paste the prompt from this guide. The AI explains the kit, asks for your OK, and installs it on your computer.</p></div>
 <div class="quem"><span class="tag">You</span><p>If a program is missing, the AI shows you a command. Paste it into a new terminal window and type your computer password.</p></div>
 <p class="porque"><span>Why</span> Mosaico runs on your own computer. If it needs one more command to start by itself when the computer turns on, the AI shows it to you.</p>
 <a class="ir" href="#comecar">Get the install prompt</a></article>
@@ -586,7 +586,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <a class="ir" href="#parte-1">Do it now: see them all</a></article>
 <article class="passo">
 <header><span class="n">4</span><h3>You click and reply</h3></header>
-<div class="quem"><span class="tag">You</span><p>Open the card in full screen, type your reply, and go back to the grid. If you don't want to decide now, use “Ver depois”.</p></div>
+<div class="quem"><span class="tag">You</span><p>Open the card in full screen, type your reply, and go back to the grid. If you don't want to decide now, use “Ver depois” (See later).</p></div>
 <p class="porque"><span>Why</span> The question you set aside comes back to the front by itself if that conversation moves on and asks again.</p>
 <a class="ir" href="#parte-2">Do it now: reply</a></article>
 </div>
@@ -611,7 +611,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div aria-live="polite">
 <div class="cx" data-caso="a"><h5>Esperando você (Waiting for you)</h5><p>It goes to the top. A menu of choices on the screen does the same thing.</p></div>
 <div class="cx" data-caso="b"><h5>Trabalhando (Working)</h5><p>It stays in the second group. You don't need to do anything.</p></div>
-<div class="cx" data-caso="c"><h5>OK to close</h5><p>It finished and didn't ask anything. It moves down near the bottom of the page.</p></div>
+<div class="cx" data-caso="c"><h5>Pode fechar (OK to close)</h5><p>It finished and didn't ask anything. It moves down near the bottom of the page.</p></div>
 <div class="cx" data-caso="d"><h5>Parado (Stopped)</h5><p>Mosaico doesn't guess. Open the card and read the last answer.</p></div>
 </div>
 </div>
@@ -622,7 +622,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <li><div><h5>What you ask the AI</h5><p>“When you need me, end with 'Sua resposta:' and the question.” (it means “Your answer:”; keep it in Portuguese)</p></div><div><h5>What you see</h5><p>The <code>Esperando você</code> (Waiting for you) label on the card when it asks.</p></div><div><h5>If something goes wrong</h5><p>If the card stays on <code>Parado</code> (Stopped), ask the AI to save the rule in its instructions file.</p></div></li>
 </ol>
 <div class="quiz"><h4>Check that it's clear</h4>
-<p>Marta has 9 terminals. One card says Stopped, with no question. What should she do?</p>
+<p>Marta has 9 terminals. One card says Parado (Stopped), with no question. What should she do?</p>
 <div class="ops"><button type="button" data-q="Stopped doesn't mean finished. It may have asked in a way Mosaico doesn't recognize.">Close it, because it's all done</button><button type="button" data-q="ok|That's right. Stopped only means the AI is no longer writing. Its last answer tells you the rest.">Open it and read the last answer</button><button type="button" data-q="It won't change on its own: the AI has already stopped.">Wait for the card to change groups</button></div>
 <p class="dito" aria-live="polite"></p></div>
 <div class="fundo"><h4>Going deeper</h4>
@@ -642,11 +642,11 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div class="lab">
 <h4>Compare a regular tab with the full terminal</h4>
 <p class="op-t">Where it started</p>
-<div class="ops" data-grupo role="group" aria-label="Where the terminal started"><button type="button" data-ver="aba">In a regular tab</button><button type="button" data-ver="novo">With the "Novo terminal" button</button></div>
+<div class="ops" data-grupo role="group" aria-label="Where the terminal started"><button type="button" data-ver="aba">In a regular tab</button><button type="button" data-ver="novo">With the "Novo terminal" (New terminal) button</button></div>
 <p class="op-t" style="margin-top:14px">What you want to do</p>
 <div class="ops" data-grupo role="group" aria-label="What you want to do"><button type="button" data-ver="digitar">Reply from the page</button><button type="button" data-ver="fechar">Close the window</button></div>
 <div aria-live="polite">
-<div class="cx" data-caso="aba+digitar"><h5>You can only watch</h5><p>Reply in the tab itself, or use "Trazer para cá" and continue on the page.</p></div>
+<div class="cx" data-caso="aba+digitar"><h5>You can only watch</h5><p>Reply in the tab itself, or use "Trazer para cá" (Bring here) and continue on the page.</p></div>
 <div class="cx" data-caso="aba+fechar"><h5>The work stops</h5><p>The tab takes down whatever was running in it. The Claude conversation stays saved.</p></div>
 <div class="cx" data-caso="novo+digitar"><h5>You type right there</h5><p>On your computer or on your phone, which gets buttons for Esc, Enter, and the arrow keys.</p></div>
 <div class="cx" data-caso="novo+fechar"><h5>Nothing stops</h5><p>tmux keeps the terminal alive. Open the page again and it's still there.</p></div>
@@ -655,8 +655,8 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div class="faca-cab"><p class="kicker">How to do it</p>
 <h4 class="faca-t">Move a conversation to Mosaico and reply</h4></div>
 <ol class="faz">
-<li><div><h5>What you do</h5><p>Open the tab's card and click "Trazer para cá".</p></div><div><h5>What you see</h5><p><code>Trazer esta conversa para o Mosaico?</code> Claude closes in the tab and the conversation continues on the page, with its history.</p></div><div><h5>If something goes wrong</h5><p><code>Ela ainda está trabalhando ou tem comando rodando.</code> Wait for it to stop.</p></div></li>
-<li><div><h5>What you do</h5><p>Click "Ver depois" on a question that can wait.</p></div><div><h5>What you see</h5><p>The card leaves the top. If the conversation asks something else, it comes back.</p></div><div><h5>If something goes wrong</h5><p>Set it aside by mistake? Click "Voltar à fila".</p></div></li>
+<li><div><h5>What you do</h5><p>Open the tab's card and click "Trazer para cá".</p></div><div><h5>What you see</h5><p><code>Trazer esta conversa para o Mosaico?</code> (Bring this conversation to Mosaico?) Claude closes in the tab and the conversation continues on the page, with its history.</p></div><div><h5>If something goes wrong</h5><p><code>Ela ainda está trabalhando ou tem comando rodando.</code> (It is still working or has a command running) Wait for it to stop.</p></div></li>
+<li><div><h5>What you do</h5><p>Click "Ver depois" on a question that can wait.</p></div><div><h5>What you see</h5><p>The card leaves the top. If the conversation asks something else, it comes back.</p></div><div><h5>If something goes wrong</h5><p>Set it aside by mistake? Click "Voltar à fila" (Back to the queue).</p></div></li>
 </ol>
 <div class="quiz"><h4>Check your understanding</h4>
 <p>Léo opened a terminal with "Novo terminal", started a long task, and closed the browser. What happened to the task?</p>
@@ -673,7 +673,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <article class="parte" id="parte-3" aria-labelledby="p3h">
 <div class="p-topo"><div>
 <h3 class="p-tit" id="p3h">What's running without anyone seeing it?</h3>
-<p class="resposta">Not everything has a window. The "Robôs e vigias" button lists <b>the AIs called by other programs</b>, the scheduled tasks, and the services, which are programs that are always on.</p>
+<p class="resposta">Not everything has a window. The "Robôs e vigias" (Robots and watchers) button lists <b>the AIs called by other programs</b>, the scheduled tasks, and the services, which are programs that are always on.</p>
 </div><figure><img alt="Humanoid robot with a black visor working alone in a dark room with blue light" height="505" loading="lazy" src="../assets/parte-3.jpg" width="900"></figure></div>
 <div class="lab">
 <h4>Choose what's running and see what the list tells you</h4>
@@ -712,9 +712,9 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <p class="op-t">What was open</p>
 <div class="ops" data-grupo role="group" aria-label="What was open"><button type="button" data-ver="claude">Claude conversation</button><button type="button" data-ver="outro">Codex or regular terminal</button></div>
 <p class="op-t" style="margin-top:14px">What happened</p>
-<div class="ops" data-grupo role="group" aria-label="What happened"><button type="button" data-ver="reinicio">The computer restarted</button><button type="button" data-ver="fechou">Only it closed</button></div>
+<div class="ops" data-grupo role="group" aria-label="What happened"><button type="button" data-ver="reinicio">The computer restarted</button><button type="button" data-ver="fechou">Just that window closed</button></div>
 <div aria-live="polite">
-<div class="cx" data-caso="claude+reinicio"><h5>Comes back with the button</h5><p>It shows up under "Recuperar o que caiu". The ones that stopped mid-task come first.</p></div>
+<div class="cx" data-caso="claude+reinicio"><h5>Comes back with the button</h5><p>It shows up under "Recuperar o que caiu" (Recover what went down). The ones that stopped mid-task come first.</p></div>
 <div class="cx" data-caso="claude+fechou"><h5>Not included in the button</h5><p>The conversation is still saved. Ask Claude itself to pick up the previous one.</p></div>
 <div class="cx" data-caso="outro+reinicio"><h5>Doesn't come back</h5><p>The button only knows Claude Code conversations. Open another one with "Novo terminal".</p></div>
 <div class="cx" data-caso="outro+fechou"><h5>Doesn't come back</h5><p>Open another one with "Novo terminal" and start over from there.</p></div>
@@ -825,7 +825,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <h3>The kit doesn't promise</h3>
 <ul class="lista">
 <li><div><strong>To catch every question.</strong><span>It recognizes multiple-choice menus and the phrase "Sua resposta:" (“Your answer:”). The prompt in this guide teaches your AI to write that way.</span></div></li>
-<li><div><strong>The same statuses for Codex.</strong><span>The Codex terminal shows up and works, but without the Waiting for you alert.</span></div></li>
+<li><div><strong>The same statuses for Codex.</strong><span>The Codex terminal shows up and works, but without the “Esperando você” (Waiting for you) alert.</span></div></li>
 <li><div><strong>To work on every phone.</strong><span>The small screen was checked in a browser that imitates a phone. Test it on your own device.</span></div></li>
 </ul>
 </div>
@@ -876,7 +876,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <button class="btn" id="copiar" type="button">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copy the prompt</span></button>
 </div>
-<pre id="pedidoTxt">Read the repository https://github.com/inematds/mosaico-terminais (the entire README). Explain to me in plain language what Mosaico does, what it doesn't do, and who can control my computer if they have the access code. Don't install or change anything until I say yes.
+<pre id="pedidoTxt">Read the repository https://github.com/inematds/mosaico-terminais (the entire README). Explain to me in plain language what Mosaico does, what it doesn't do, and who can control my computer if they have the access code. Don't install or change anything until I say yes. Talk to me in English.
 
 Once I say yes: check whether this computer runs Linux and what is missing from the requirements list. If you need my password to install a program, show me the command and wait for me to run it. Also tell me where to paste that command. Download the kit into a folder of mine, run the tests, and show me the result. Then install it, tell me the address to open and how to see the access code, and let me know if any command is still needed for Mosaico to come back on its own when the computer restarts. Don't publish this page on the internet, and don't turn on local network access unless I ask.
 
@@ -923,7 +923,7 @@ At the end, ask whether you can add this rule to my instructions file (CLAUDE.md
 <h2>Questions before you start</h2>
 <div class="faq">
 <details><summary>Does it work on Windows or Mac?</summary><p>The terminals need to be on a Linux computer. From Windows, a Mac, or your phone, you can open the page in your browser with Tailscale.</p></details>
-<details><summary>If I close the page, do the terminals stop?</summary><p>No. The page is just the window. To end a full terminal, use the “Encerrar” button.</p></details>
+<details><summary>If I close the page, do the terminals stop?</summary><p>No. The page is just the window. To end a full terminal, use the “Encerrar” (End) button.</p></details>
 <details><summary>Do I have to use Claude Code?</summary><p>No. Regular terminals and Codex show up too. But the “Esperando você” and “Pode fechar” alerts, “Trazer para cá”, and “Recuperar” are for Claude Code only.</p></details>
 <details><summary>Does it send my conversations anywhere?</summary><p>No. Everything is read on your computer, and the screen goes only to the browser where you signed in with the code.</p></details>
 <details><summary>What if I forget the code?</summary><p>It’s saved on your computer. Ask your AI to show it to you, or find the command in the README.</p></details>
