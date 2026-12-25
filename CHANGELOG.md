@@ -1,3 +1,6 @@
+## 1.5.1 (25/12/2026)
+`./mosaico.sh rede <ip>`: atende também na rede local, desligado de fábrica.
+
 ## 1.4.1 (25/12/2026)
 Recuperar o que caiu: depois de um reinício da máquina, um botão lista as conversas do Claude que estavam abertas e reabre as marcadas, na mesma pasta e conta, sem enviar nada a elas.
 

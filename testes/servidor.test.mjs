@@ -18,7 +18,7 @@ const pede = (rota, { corpo, cab = {}, metodo = corpo ? 'POST' : 'GET' } = {}) =
 });
 const ate = async (f, ms = 8000) => { for (const t = Date.now(); Date.now() - t < ms;) { const r = await f(); if (r) return r; await new Promise((x) => setTimeout(x, 100)); } throw new Error('passou do tempo'); };
 before(async () => {
-  srv = spawn('node', ['servidor.mjs'], { cwd: raiz, env: { ...process.env, MOSAICO_PORTA: PORTA, MOSAICO_REDE: 'local', MOSAICO_ABAS: '0', MOSAICO_TMUX: SOQ, MOSAICO_ESTADO: path.join(tmp, 'e'), MOSAICO_PROJETOS: path.join(tmp, 'p') }, stdio: 'inherit' });
+  srv = spawn('node', ['servidor.mjs'], { cwd: raiz, env: { ...process.env, MOSAICO_PORTA: PORTA, MOSAICO_REDE: 'local', MOSAICO_ENDERECOS: '127.0.0.2, 0.0.0.0,8.8.8.8,x', MOSAICO_ABAS: '0', MOSAICO_TMUX: SOQ, MOSAICO_ESTADO: path.join(tmp, 'e'), MOSAICO_PROJETOS: path.join(tmp, 'p') }, stdio: 'inherit' });
   await ate(() => pede('/').then((r) => r.status === 200, () => false));
 });
 after(() => { srv.kill(); try { tmux('kill-server'); } catch { /* já fechou */ } fs.rmSync(tmp, { recursive: true, force: true }); });
@@ -34,6 +34,11 @@ test('código errado, host e origem estranhos são recusados; o certo entra', as
   assert.equal((await pede('/entrar', { corpo: { codigo }, cab: { Origin: 'http://mal.com' } })).status, 403);
   const r = await pede('/entrar', { corpo: { codigo } }); assert.equal(r.status, 200); assert.match(r.cab['set-cookie'][0], /HttpOnly; SameSite=Strict/); cookie = r.cab['set-cookie'][0].split(';')[0];
   assert.equal(fs.statSync(path.join(tmp, 'e/codigo')).mode & 0o777, 0o600);
+});
+test('rede local só no endereço pedido, e com login', async () => {
+  const em = (ip, rota) => fetch(`http://${ip}:${PORTA}${rota}`).then((r) => r.status, () => 0);
+  assert.equal(await em('127.0.0.2', '/'), 200); assert.equal(await em('127.0.0.2', '/api/estado'), 401);
+  assert.equal(await em('127.0.0.3', '/'), 0);          // 0.0.0.0 foi ignorado
 });
 test('caminho torto e ajuste de tamanho depois do fim não derrubam o painel', async () => {
   await new Promise((ok) => { const r = http.request({ port: PORTA, path: '//', headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': 13 } }); r.on('error', ok).on('response', ok).on('close', ok); r.end(); });

@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import { isIPv4 } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pty from 'node-pty';
@@ -30,8 +31,14 @@ async function retrato() {
   return { ...m, caidas, prefs: prefs.ver() };
 }
 
-// ── endereços aceitos: esta máquina e a rede Tailscale. Nunca 0.0.0.0. ──────
-const hosts = new Set(['127.0.0.1', 'localhost', ...(process.env.MOSAICO_HOSTS || '').split(',').filter(Boolean)]);
+// ── endereços aceitos: esta máquina, a rede Tailscale e os que o dono puser em MOSAICO_ENDERECOS. Nunca 0.0.0.0. ──
+const PRIVADO = /^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))\./;
+const extras = [...new Set((process.env.MOSAICO_ENDERECOS || '').split(',').map((i) => i.trim()).filter(Boolean))].filter((i) => {
+  const ok = isIPv4(i) && PRIVADO.test(i) && i !== '127.0.0.1';
+  if (!ok) console.error(`MOSAICO_ENDERECOS: ignorei ${i}, só vale IP de rede privada`);
+  return ok;
+});
+const hosts = new Set(['127.0.0.1', 'localhost', ...extras, ...(process.env.MOSAICO_HOSTS || '').split(',').filter(Boolean)]);
 function enderecoTailscale() {
   if (process.env.MOSAICO_REDE === 'local') return null;
   try {
@@ -199,4 +206,5 @@ if (!(await escutar('127.0.0.1'))) process.exit(1);
   const ip = enderecoTailscale();
   if (!ip || !(await escutar(ip))) setTimeout(rede, 30_000).unref();
 })();
+for (const ip of extras) (async function casa() { if (!(await escutar(ip))) setTimeout(casa, 30_000).unref(); })();   // a rede pode subir depois
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { pararLeitor(); process.exit(0); });

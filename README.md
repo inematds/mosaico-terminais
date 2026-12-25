@@ -81,7 +81,8 @@ No terminal completo, `Shift`+arrastar seleciona, `Ctrl+C` copia o que estiver s
 
 Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissão, ou seja, manda na máquina.
 
-- Escuta só em `127.0.0.1` e no endereço do Tailscale; nunca na rede local nem na internet. Não publicar por túnel aberto.
+- De fábrica, escuta só em `127.0.0.1` e no endereço do Tailscale. Não publicar na internet nem por túnel aberto.
+- Rede local só se você ligar: `./mosaico.sh rede 192.168.x.x` (o IP desta máquina); `./mosaico.sh rede nao` desliga. Ali o tráfego é `http` sem criptografia: quem capturar a sua rede vê o código e controla a máquina. Use só em rede em que você confia.
 - Exige o código; 8 erros travam por um minuto. Trocar o código: apagar `.state/codigo` e reinstalar (derruba todos os logins).
 - O tráfego pelo Tailscale já vai criptografado, por isso o endereço é `http`.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mosaico.sh — instalar | codigo | endereco | abrir | estado | parar | lista | entrar <nome>
+# mosaico.sh — instalar | codigo | endereco | rede <ip|nao> | abrir | estado | parar | lista | entrar <nome>
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PORTA="${MOSAICO_PORTA:-8796}"; S=mosaico-terminais
@@ -14,7 +14,16 @@ case "${1:-}" in
   codigo) cat .state/codigo ;;
   endereco)
     echo "Nesta máquina (RDP):  http://127.0.0.1:$PORTA"
-    ip=$(tailscale ip -4 2>/dev/null | head -1 || true); [[ -n "$ip" ]] && echo "De fora (Tailscale):  http://$ip:$PORTA" || true ;;
+    ip=$(tailscale ip -4 2>/dev/null | head -1 || true); [[ -n "$ip" ]] && echo "De fora (Tailscale):  http://$ip:$PORTA" || true
+    for ip in $(systemctl --user show $S -p Environment --value | tr ' ' '\n' | sed -n 's/^MOSAICO_ENDERECOS=//p' | tr ',' ' '); do echo "Na rede de casa:      http://$ip:$PORTA"; done ;;
+  rede)                                        # atender também num IP desta máquina na rede local
+    d=~/.config/systemd/user/$S.service.d; ip="${2:?IP desta máquina na rede local, ou: nao}"
+    if [[ "$ip" == nao ]]; then rm -f "$d/rede.conf"
+    else
+      ip -4 -o addr | grep -qF " $ip/" || { echo "$ip não é um endereço desta máquina."; exit 1; }
+      mkdir -p "$d"; printf '[Service]\nEnvironment=MOSAICO_ENDERECOS=%s\n' "$ip" > "$d/rede.conf"
+    fi
+    systemctl --user daemon-reload; systemctl --user restart $S; sleep 1; "$0" endereco ;;
   abrir) xdg-open "http://127.0.0.1:$PORTA" ;;
   estado) systemctl --user --no-pager -n 15 status $S ;;
   parar) systemctl --user disable --now $S ;;
