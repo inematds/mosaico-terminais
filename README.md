@@ -16,6 +16,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Do seu jeito:** arraste os cartões, ordene, escolha o que aparece neles e dê cor a cada projeto ou terminal.
 - **Terminal completo no navegador:** com teclado, cores, toque e botões para celular.
 - **Trazer para cá:** passa uma conversa do Claude de uma aba comum para o Mosaico, sem perder o histórico.
+- **Recuperar o que caiu:** a máquina reiniciou? Um botão mostra as conversas do Claude que estavam abertas e reabre as que você marcar.
 - **Acesso de fora:** pelo Tailscale, com código.
 - `mosaico.sh`: instala, mostra o código e o endereço.
 - `extras/statusline.sh`: faz o Claude Code informar contexto e modelo ao Mosaico.
@@ -56,7 +57,8 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 5. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores.
 6. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
 7. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
-8. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
+8. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
+9. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
 
 ## Dois tipos de terminal
 
@@ -70,6 +72,8 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 A aba do RDP é só leitura de propósito: o GNOME Terminal não deixa mandar texto para uma aba específica, e simular o teclado digitaria na aba que estivesse na frente.
 
 **Trazer para cá** fecha o Claude na aba e continua a mesma conversa no tmux (`claude --resume`), na mesma pasta e conta. Só funciona com a conversa parada; texto digitado e não enviado se perde.
+
+**Recuperar o que caiu** mostra as conversas do Claude que estavam abertas quando a máquina reiniciou, no tmux ou em abas, com as que pararam no meio do trabalho primeiro. Cada uma volta com o histórico, na mesma pasta e conta, e fica parada: nada é enviado, então não gasta cota. Um comando que estava rodando dentro dela não volta; peça para continuar. Codex e Bash não entram na lista. Vale para reinício da máquina; se só o Claude fechou, use `claude --resume`.
 
 No terminal completo, `Shift`+arrastar seleciona, `Ctrl+C` copia o que estiver selecionado e `Ctrl+V` cola. Para abrir o mesmo terminal numa aba do RDP: `./mosaico.sh entrar <nome>`.
 
@@ -87,7 +91,8 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `fontes.mjs`: junta abas, tmux (`tmux -L inema`), `~/.claude*/sessions` e o retrato que a statusline grava em `~/.local/share/inema/terminais/estado`.
 - `logica.mjs`: decide o estado de cada terminal e qual sessão é qual aba. Na dúvida, mostra sem os dados.
 - `preferencias.mjs`: guarda ordem, informações e cores em `.state/preferencias.json`.
-- `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, nada é lido.
+- `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, só a lista das conversas é anotada.
+- `recuperar.mjs`: a cada 20 segundos anota em `.state/abertas.json` nome, pasta e conta das conversas abertas (nunca o conteúdo). Se o serviço volta em outro boot, essa lista vira o que caiu.
 
 Não usa IA nem API. Testes: `npm test` (tmux e pasta próprios, não toca nos seus terminais).
 

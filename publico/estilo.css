@@ -101,6 +101,15 @@ code { font-family: var(--mono); font-size: .9em; }
 #ajustes { width: min(640px, calc(100vw - 32px)); } #ajustes h2 { margin-bottom: 4px; } #ajustes h3 { font: 600 15px Sora, sans-serif; margin: 16px 0 4px; }
 .cor-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; } .cor-linha .tag { min-width: 0; } .cor-linha .bolinhas { flex: none; }
 
+/* recuperar */
+#caidas { width: min(640px, calc(100vw - 32px)); } #caidas h2 { margin-bottom: 6px; }
+#lista-caidas { max-height: 50vh; overflow-y: auto; border-block: 1px solid var(--line); }
+.caida { display: flex; gap: 11px; align-items: flex-start; padding: 9px 2px; cursor: pointer; } .caida + .caida { border-top: 1px solid var(--line); }
+.caida input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--amb); flex: none; } .caida span { min-width: 0; display: grid; gap: 1px; }
+.caida b { font: 600 14px/1.35 Sora, sans-serif; overflow-wrap: anywhere; } .caida small { color: var(--mut); font-size: 13px; } .caida small:empty { display: none; } .caida small.erro { color: var(--bad); min-height: 0; }
+#caidas-estado { min-height: 1.45em; margin-top: 10px; }
+#abrir-caidas { border-color: var(--amb); color: var(--amb); }
+
 /* arrastar */
 .respiro { height: 18px; }
 .c-quando { display: inline-flex; align-items: center; gap: 8px; }
@@ -148,7 +157,7 @@ dialog h2 { font-size: 18px; margin-bottom: 14px; }
 #lista-projetos { height: 232px; overflow-y: auto; display: grid; align-content: start; }
 #lista-projetos button { text-align: left; border-color: transparent; background: none; font-family: Inter, sans-serif; padding: 7px 10px; overflow: hidden; text-overflow: ellipsis; }
 #lista-projetos button:hover { background: var(--bg2); } #lista-projetos button[aria-selected=true] { background: var(--line); }
-.linha-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.linha-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 
 @media (max-width: 1760px) { #topo { flex-wrap: wrap; } #filtros { order: 5; width: 100%; } #busca { flex: 1; } }
 @media (max-width: 1180px) { #foco-info { display: none; } }

@@ -1,3 +1,6 @@
+## 1.4.1 (25/12/2026)
+Recuperar o que caiu: depois de um reinício da máquina, um botão lista as conversas do Claude que estavam abertas e reabre as marcadas, na mesma pasta e conta, sem enviar nada a elas.
+
 ## 1.3.1 (25/12/2026)
 Arrastar os cartões (mouse, dedo ou `Alt`+setas) e ordenar por estado, minha ordem, atividade, nome, projeto ou contexto. Personalizar: escolher o que aparece no cartão e a cor de cada projeto ou terminal. Tudo salvo na máquina, igual em todos os aparelhos. Perguntas numeradas também aparecem.
 

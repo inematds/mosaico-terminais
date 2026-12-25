@@ -8,7 +8,8 @@ import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
 import { criarPreferencias } from './preferencias.mjs';
-import { Aviso, SOQUETE, ambienteTmux, encerrar, focar, mosaico, novo, pararLeitor, projetos, tmux, trazer } from './fontes.mjs';
+import { criarRecuperacao } from './recuperar.mjs';
+import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -17,10 +18,16 @@ const ESTADO = process.env.MOSAICO_ESTADO || path.join(aqui, '.state');
 const acesso = criarAcesso(ESTADO);
 
 const prefs = criarPreferencias(ESTADO, (m) => { throw new Aviso(m); });
+// identidade deste boot: mudou, a máquina reiniciou (MOSAICO_INICIO é só para os testes)
+const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim());
+const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
+anotar(); setInterval(anotar, 20_000).unref();
+
 async function retrato() {
-  const m = await mosaico();
+  const { vivas, ...m } = await mosaico();
   prefs.colorir(m.cartoes.map((c) => c.projeto));
-  return { ...m, prefs: prefs.ver() };
+  const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
+  return { ...m, caidas, prefs: prefs.ver() };
 }
 
 // ── endereços aceitos: esta máquina e a rede Tailscale. Nunca 0.0.0.0. ──────
@@ -55,6 +62,7 @@ const ARQUIVOS = {
 const json = (res, status, corpo, cab = {}) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cab }); res.end(JSON.stringify(corpo)); };
 async function corpoDe(req) { let t = ''; for await (const p of req) { t += p; if (t.length > 20000) throw new Aviso('Pedido grande demais.'); } try { return JSON.parse(t || '{}') ?? {}; } catch { throw new Aviso('Pedido inválido.'); } }
 
+const reabrindo = new Set();
 const ACOES = {
   '/api/novo': (b) => novo(b),
   '/api/focar': (b) => focar(b.id),
@@ -62,6 +70,15 @@ const ACOES = {
   '/api/trazer': async (b) => { const r = await trazer(b.id); prefs.trocarId(b.id, r.id); return r; },
   '/api/preferencias': (b) => prefs.mudar(b),
   '/api/encerrar': (b) => encerrar(b.id),
+  // uma por pedido: a página chama em sequência, e cada erro fica na sua linha
+  '/api/recuperar': async (b) => {
+    const c = caiu.achar(b.id);
+    if (!c) throw new Aviso('Esta conversa não está mais na lista.');
+    if (reabrindo.has(c.id)) throw new Aviso('Esta conversa já está sendo aberta.');
+    reabrindo.add(c.id);
+    try { const r = await reabrir(c); caiu.tirar(c.id); return r; } finally { reabrindo.delete(c.id); }   // só sai da lista quem voltou
+  },
+  '/api/esquecer': () => { caiu.esquecer(); return {}; },
 };
 
 async function atender(req, res) {

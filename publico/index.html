@@ -39,6 +39,7 @@
     <div class="tamanho" role="group" aria-label="Tamanho dos cartões">
       <button data-tam="p" aria-label="Cartões pequenos">P</button><button data-tam="m" aria-label="Cartões médios">M</button><button data-tam="g" aria-label="Cartões grandes">G</button>
     </div>
+    <button id="abrir-caidas" hidden></button>
     <button id="abrir-ajustes">Personalizar</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
@@ -89,6 +90,15 @@
   <p class="dica">Para dar cor a um terminal só, abra ele e use o botão Cor.</p>
   <p class="erro" id="ajustes-erro" role="alert"></p>
   <div class="linha-botoes"><button type="button" class="acao" data-fechar>Pronto</button></div>
+</dialog>
+
+<dialog id="caidas">
+  <h2>Recuperar o que caiu</h2>
+  <p class="dica">Estas conversas do Claude estavam abertas quando a máquina reiniciou. Cada uma volta de onde parou e fica parada, à sua espera: nada é enviado a ela.</p>
+  <label class="marca" id="caidas-todas"><input type="checkbox" id="marcar-todas"> Marcar todas</label>
+  <div id="lista-caidas"></div>
+  <p id="caidas-estado" role="status"></p>
+  <div class="linha-botoes"><button type="button" id="esquecer">Esquecer a lista</button><button type="button" data-fechar>Fechar</button><button type="button" class="acao" id="recuperar"></button></div>
 </dialog>
 
 <dialog id="cor">

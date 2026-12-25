@@ -58,6 +58,27 @@ async function sessoes() {
   return out;
 }
 
+const temHistorico = (conta, pasta, sid) => existsSync(path.join(conta, 'projects', pastaDoTranscript(pasta), sid + '.jsonl'));
+/** Conversas abertas agora que dá para retomar (sem robôs nem janela vazia), do jeito que a recuperação guarda. */
+export async function conversas() {
+  return (await sessoes()).filter((s) => s.kind === 'interactive' && s.entrypoint === 'cli' && temHistorico(s.conta, s.cwd, s.sessionId)).map((s) => ({
+    id: s.sessionId, nome: s.name || path.basename(s.cwd), pasta: s.cwd, projeto: curto(s.cwd), conta: s.conta, nomeConta: nomeDaConta(s), trabalhando: s.status === 'busy' || s.status === 'shell',
+  }));
+}
+
+/** Reabre no tmux uma conversa que caiu, parada: nenhuma mensagem é enviada. */
+export async function reabrir(c) {
+  if ((await sessoes()).some((s) => s.sessionId === c.id)) throw new Aviso('Esta conversa já está aberta.');
+  if (!contas().includes(c.conta)) throw new Aviso('A conta desta conversa não existe mais nesta máquina.');
+  if (!temHistorico(c.conta, c.pasta, c.id)) throw new Aviso('O histórico desta conversa não está mais em disco.');
+  if (!existsSync(c.pasta)) throw new Aviso('A pasta desta conversa não existe mais.');
+  const r = await retomar({ base: limparTitulo(c.nome) || path.basename(c.pasta), pasta: c.pasta, conta: c.conta, sid: c.id });
+  // abrir o terminal não prova nada: só vale quando o Claude registra a sessão
+  for (const ate = Date.now() + ESPERA_VOLTA; Date.now() < ate; await espera(300)) if ((await sessoes()).some((s) => s.sessionId === c.id)) return r;
+  throw new Aviso(`O Claude não confirmou a volta. Veja o motivo no terminal “${r.id.slice(2)}”, na grade. Para tentar à mão: cd ${c.pasta} && claude --resume ${c.id}`);
+}
+const ESPERA_VOLTA = Number(process.env.MOSAICO_ESPERA || 25_000);
+
 // ── abas do GNOME Terminal ─────────────────────────────────────────────────
 let leitor = null, seq = 0;
 const pedidos = new Map();
@@ -180,6 +201,7 @@ export async function mosaico() {
     cotas: Object.values(cotas).sort((a, b) => a.conta.localeCompare(b.conta)),
     semTela: lista.filter((s) => !mostradas.has(s.sessionId)).length,
     avisoRdp: abas.ok ? null : abas.erro,
+    vivas: lista.map((s) => s.sessionId),
   };
 }
 
@@ -213,6 +235,14 @@ async function abrirNoTmux({ base, pasta, comando, ambiente = {} }) {
     ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), linha], { env: ambienteTmux, timeout: 10000 });
   return { id: 't:' + nome };
 }
+
+/**
+ * Continua uma conversa salva, na conta de antes. A conta é posta na linha, e não com -e: o tmux e o .bashrc
+ * podem trazer a de outra aba. A marca impede o claude-conta.sh de trocar para a conta ativa.
+ */
+const retomar = ({ base, pasta, conta, sid }) => abrirNoTmux({
+  base, pasta, comando: `unset CC_CONTA_FORCE CLAUDE_CONFIG_DIR; export CLAUDE_CONTA_AUTO=mosaico${path.basename(conta) === '.claude' ? '' : ` CLAUDE_CONFIG_DIR=${aspas(conta)}`}; ${COMANDOS.claude()} --resume ${aspas(sid)}`,
+});
 
 export async function novo({ projeto, tipo }) {
   if (!Object.hasOwn(COMANDOS, tipo)) throw new Aviso('Escolha Claude, Codex ou Bash.');
@@ -253,13 +283,7 @@ export async function trazer(id) {
     process.kill(s.pid, 'SIGTERM');
     for (let i = 0; i < 50 && vivo(s); i++) await espera(200);
     if (vivo(s)) throw new Aviso(`O Claude da aba não fechou em 10 segundos, então nada foi aberto aqui, para não duplicar. Se a aba fechar, retome com: cd ${s.cwd} && claude --resume ${sid}`);
-    const padrao = path.basename(velha.conta) === '.claude';
-    const abrir = abrirNoTmux({
-      base: limparTitulo(s.name) || path.basename(s.cwd), pasta: s.cwd,
-      comando: `${COMANDOS.claude()} --resume ${aspas(sid)}`,
-      // mesma conta de antes; na padrão, a marca impede o claude-conta.sh de trocar para a conta ativa
-      ambiente: padrao ? { CLAUDE_CONTA_AUTO: 'mosaico' } : { CLAUDE_CONFIG_DIR: velha.conta },
-    });
+    const abrir = retomar({ base: limparTitulo(s.name) || path.basename(s.cwd), pasta: s.cwd, conta: velha.conta, sid });
     return await abrir.catch((e) => {
       console.error('trazer:', e.message);
       throw new Aviso(`A aba fechou, mas não consegui abrir aqui. A conversa está salva. Para retomar no terminal: cd ${s.cwd} && claude --resume ${sid}`);

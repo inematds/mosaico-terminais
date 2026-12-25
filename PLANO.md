@@ -15,4 +15,5 @@
 - [x] 3. Novo terminal, Trazer para cá, Mostrar no RDP, Encerrar
 - [x] 4. Acesso pelo Tailscale, com código; tela de celular
 - [x] 5. Lançadores `cc` e `cx` abrem na aba e no Mosaico
-- [ ] 6. Ideias, só se fizer falta: responder à pergunta direto do cartão, duas telas lado a lado, aviso no celular, ver também outra máquina
+- [x] 6. Recuperar as conversas depois de um reinício da máquina
+- [ ] 7. Ideias, só se fizer falta: responder à pergunta direto do cartão, duas telas lado a lado, aviso no celular, ver também outra máquina

@@ -222,6 +222,7 @@ function cartao(c) {
   return n;
 }
 function desenhar() {
+  botaoCaidas();
   const conta = (e) => dados.cartoes.filter((c) => c.estado === e).length;
   const esperando = conta('esperando');
   document.title = (esperando ? `(${esperando}) ` : '') + 'Mosaico';
@@ -407,6 +408,51 @@ function confirmar(titulo, texto, sim, faz) {
   $('confirma').showModal();
 }
 function alerta(t) { confirmar('Não deu certo', t, '', () => {}); $('confirma-sim').hidden = true; }
+
+// ── recuperar depois de uma queda ───────────────────────────────────────────
+let recuperando = false;
+function botaoCaidas() {
+  const n = dados.caidas?.length || 0;
+  $('abrir-caidas').hidden = !n && !recuperando; $('abrir-caidas').textContent = `Recuperar o que caiu (${n})`;
+}
+const marcadas = () => [...$('lista-caidas').querySelectorAll('input:checked:not(:disabled)')];
+function contarCaidas() {
+  const todas = [...$('lista-caidas').querySelectorAll('input:not(:disabled)')], n = marcadas().length;
+  $('recuperar').textContent = `Recuperar ${n}`; $('recuperar').disabled = recuperando || !n;
+  $('esquecer').disabled = recuperando || !todas.length; $('marcar-todas').disabled = recuperando || !todas.length;
+  $('marcar-todas').checked = !!n && n === todas.length; $('marcar-todas').indeterminate = !!n && n < todas.length;
+}
+$('abrir-caidas').onclick = () => {
+  if (!recuperando) {
+    $('caidas-estado').textContent = '';
+    // quem estava trabalhando vem primeiro: é o que ficou pela metade
+    $('lista-caidas').replaceChildren(...[...dados.caidas].sort((a, b) => b.trabalhando - a.trabalhando || a.nome.localeCompare(b.nome, 'pt-BR')).map((c) => {
+      const i = el('input', { type: 'checkbox', checked: true, value: c.id }); i.onchange = contarCaidas;
+      return el('label', { className: 'caida' }, i, el('span', {}, el('b', {}, c.nome), el('small', {}, [c.projeto, c.conta, c.trabalhando ? 'parou no meio do trabalho' : null].filter(Boolean).join(' · ')), el('small', { className: 'caida-fim' })));
+    }));
+    contarCaidas();
+  }
+  $('caidas').showModal();
+};
+$('marcar-todas').onchange = (e) => { for (const i of $('lista-caidas').querySelectorAll('input:not(:disabled)')) i.checked = e.target.checked; contarCaidas(); };
+$('recuperar').onclick = async () => {
+  const l = marcadas(); let certas = 0;
+  recuperando = true; for (const i of $('lista-caidas').querySelectorAll('input')) i.disabled = true; contarCaidas();
+  for (const [n, i] of l.entries()) {
+    const fim = i.parentNode.querySelector('.caida-fim');
+    $('caidas-estado').textContent = `Abrindo ${n + 1} de ${l.length}…`;
+    try { await api('/api/recuperar', { id: i.value }); certas++; fim.textContent = 'Aberta'; i.dataset.fim = '1'; } catch (e) { fim.textContent = e.message; fim.classList.add('erro'); }
+  }
+  recuperando = false;
+  const faltam = new Set((await api('/api/estado').then((d) => d.caidas, () => dados.caidas)).map((c) => c.id));
+  for (const i of $('lista-caidas').querySelectorAll('input')) { i.disabled = !faltam.has(i.value); if (i.disabled) i.checked = false; }
+  $('caidas-estado').textContent = certas === l.length ? `Pronto: ${certas} de volta na grade.` : `${certas} de ${l.length} voltaram. Veja o motivo nas outras.`;
+  contarCaidas(); botaoCaidas();
+};
+$('esquecer').onclick = async () => {
+  if ($('esquecer').dataset.certeza !== '1') { $('esquecer').dataset.certeza = '1'; $('esquecer').textContent = 'Esquecer mesmo?'; setTimeout(() => { $('esquecer').dataset.certeza = ''; $('esquecer').textContent = 'Esquecer a lista'; }, 4000); return; }
+  try { await api('/api/esquecer', {}); $('caidas').close(); } catch (e) { $('caidas-estado').textContent = e.message; }
+};
 
 function listarProjetos() {
   const q = $('projeto').value.trim().toLocaleLowerCase();
