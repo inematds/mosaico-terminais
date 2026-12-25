@@ -199,11 +199,12 @@ export async function mosaico() {
     c.visivel = aba.visivel;
     cartoes.push(c); porId.set(c.id, { cartao: c, sessao, aba });
   }
-  // cota por conta: vale o retrato mais novo de cada uma
-  const cotas = {};
+  // cota por conta: vale o retrato mais novo de cada uma; conversa que ainda não recebeu a cota não apaga a de outra
+  const cotas = {}, comCota = (h5, semana) => h5 != null || semana != null;
   for (const s of lista) {
     const r = s.retrato, n = nomeDaConta(s);
-    if (r && (!cotas[n] || r.em > cotas[n].em)) cotas[n] = { conta: n, em: r.em, h5: r.cota_5h, h5Zera: r.cota_5h_reset, semana: r.cota_semana, semanaZera: r.cota_semana_reset, modelo: r.cota_modelo };
+    const c = cotas[n], tem = r && comCota(r.cota_5h, r.cota_semana), tinha = c && comCota(c.h5, c.semana);
+    if (r && (!c || (tem === tinha ? r.em > c.em : tem))) cotas[n] = { conta: n, em: r.em, h5: r.cota_5h, h5Zera: r.cota_5h_reset, semana: r.cota_semana, semanaZera: r.cota_semana_reset, modelo: r.cota_modelo };
   }
   const mostradas = new Set([...noTmux, ...pares.filter((p) => p.sessao).map((p) => p.sessao.sessionId)]);
   ultimo = { porId, em: Date.now(), lista, mostradas };

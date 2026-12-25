@@ -19,7 +19,9 @@ Cole no Claude Code ou no Codex que roda no seu computador:
 ```
 Leia o repositório https://github.com/inematds/mosaico-terminais (o README inteiro). Me explique em linguagem simples o que o Mosaico faz, o que ele não faz e quem consegue mexer no meu computador se tiver o código de acesso. Não instale nem mude nada antes do meu sim.
 
-Com o meu sim: confira se este computador é Linux e o que falta da lista de requisitos; se precisar da minha senha para instalar algum programa, me mostre o comando e espere eu rodar. Baixe o kit numa pasta minha, rode os testes e me mostre o resultado. Depois instale e me diga o endereço para abrir e como ver o código de acesso. Não publique essa página na internet e não ligue o acesso pela rede local sem eu pedir.
+Com o meu sim: confira se este computador é Linux e o que falta da lista de requisitos; se precisar da minha senha para instalar algum programa, me mostre o comando e espere eu rodar. Diga também onde eu colo esse comando. Baixe o kit numa pasta minha, rode os testes e me mostre o resultado. Depois instale, me diga o endereço para abrir e como ver o código de acesso, e avise se falta algum comando para o Mosaico voltar sozinho quando o computador reiniciar. Não publique essa página na internet e não ligue o acesso pela rede local sem eu pedir.
+
+Se eu uso o Claude Code, pergunte se pode ligar o extras/statusline.sh do kit, para os cartões mostrarem o contexto e o modelo, e o topo mostrar a cota. Se eu já tiver uma statusline, junte sem apagar a minha.
 
 No fim, pergunte se pode acrescentar ao meu arquivo de instruções (CLAUDE.md ou AGENTS.md) esta regra: "quando precisar de mim, termine com: Sua resposta: (a pergunta). Quando acabar tudo, termine com: Pode fechar o terminal". Mantenha as expressões "Sua resposta:" e "Pode fechar o terminal" em português, porque é assim que o Mosaico reconhece.
 ```
@@ -45,7 +47,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Recuperar o que caiu:** a máquina reiniciou? Um botão mostra as conversas do Claude que estavam abertas e reabre as que você marcar.
 - **Acesso de fora:** pelo Tailscale, com código.
 - `mosaico.sh`: instala, mostra o código e o endereço.
-- `extras/statusline.sh`: faz o Claude Code informar contexto e modelo ao Mosaico.
+- `extras/statusline.sh`: faz o Claude Code informar contexto, modelo e cota ao Mosaico. Sem ela ligada, os cartões e a linha da cota do Claude ficam sem esses dados.
 - `extras/no-tmux.sh`: faz o seu próprio comando de abrir o Claude ou o Codex aparecer na aba e no Mosaico ao mesmo tempo.
 - `testes/`: `npm test`, com terminais próprios, sem tocar nos seus.
 
@@ -64,7 +66,7 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 
 Testado em Ubuntu com GNOME Terminal, em X11 e por RDP. Em outro terminal gráfico, os terminais abertos pelo próprio Mosaico funcionam igual; as abas de fora não aparecem.
 
-Para ver contexto e modelo nos cartões, ligue o `extras/statusline.sh`. O estado "Esperando você" aparece quando há um menu de escolha na tela ou uma linha com `Sua resposta:`. "Pode fechar" aparece quando não há pergunta e a resposta diz `Pode fechar o terminal`. Peça isso no seu `CLAUDE.md`: "quando precisar de mim, termine com `Sua resposta: <pergunta>`".
+Para ver contexto e modelo nos cartões e a cota do Claude no topo, ligue o `extras/statusline.sh` (o comentário no começo dele mostra como; já tem uma statusline? copie só o bloco do retrato). A cota só existe em plano por assinatura e aparece depois da primeira resposta. O estado "Esperando você" aparece quando há um menu de escolha na tela ou uma linha com `Sua resposta:`. "Pode fechar" aparece quando não há pergunta e a resposta diz `Pode fechar o terminal`. Peça isso no seu `CLAUDE.md`: "quando precisar de mim, termine com `Sua resposta: <pergunta>`".
 
 Para o seu lançador abrir nos dois lugares, ponha no começo dele:
 
@@ -86,7 +88,8 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 8. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
 9. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
 10. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
-11. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
+11. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, apague a pasta do kit.
+12. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
 
 ## Dois tipos de terminal
 

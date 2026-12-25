@@ -17,11 +17,13 @@ Full guide: **https://inematds.github.io/mosaico-terminais/guia/en/** · Build i
 Paste this into the Claude Code or Codex running on your computer:
 
 ```
-Read the repository https://github.com/inematds/mosaico-terminais (the whole README). Explain to me in plain language what Mosaico does, what it doesn't do and who can control my computer if they have the access code. Don't install or change anything before I say yes.
+Read the repository https://github.com/inematds/mosaico-terminais (the entire README). Explain to me in plain language what Mosaico does, what it doesn't do, and who can control my computer if they have the access code. Don't install or change anything until I say yes.
 
-Once I say yes: check whether this computer runs Linux and what is missing from the requirements list; if you need my password to install a program, show me the command and wait for me to run it. Download the kit into a folder of mine, run the tests and show me the result. Then install it and tell me the address to open and how to see the access code. Don't publish this page on the internet and don't turn on local network access unless I ask.
+Once I say yes: check whether this computer runs Linux and what is missing from the requirements list. If you need my password to install a program, show me the command and wait for me to run it. Also tell me where to paste that command. Download the kit into a folder of mine, run the tests, and show me the result. Then install it, tell me the address to open and how to see the access code, and let me know if any command is still needed for Mosaico to come back on its own when the computer restarts. Don't publish this page on the internet, and don't turn on local network access unless I ask.
 
-At the end, ask whether you may add this rule to my instructions file (CLAUDE.md or AGENTS.md): "when you need me, end with: Sua resposta: (the question). When everything is done, end with: Pode fechar o terminal". Keep the expressions "Sua resposta:" ("Your answer:") and "Pode fechar o terminal" ("You can close the terminal") in Portuguese, because that is how Mosaico recognizes them.
+If I use Claude Code, ask whether you can turn on the kit's extras/statusline.sh, so the cards show the context and the model, and the top shows the usage limit. If I already have a statusline, combine the two without deleting mine.
+
+At the end, ask whether you can add this rule to my instructions file (CLAUDE.md or AGENTS.md): "when you need me, end with: Sua resposta: (the question). When everything is done, end with: Pode fechar o terminal". Keep the phrases "Sua resposta:" and "Pode fechar o terminal" in Portuguese, because that is how Mosaico recognizes them.
 ```
 
 ## How much it costs
@@ -45,7 +47,7 @@ This kit lets you follow and control several terminals without hunting for tabs.
 - **Recuperar o que caiu (Recover what went down):** did the machine restart? A button shows the Claude conversations that were open and reopens the ones you select.
 - **Access from outside:** through Tailscale, with a code.
 - `mosaico.sh`: installs, shows the code and the address.
-- `extras/statusline.sh`: makes Claude Code report context and model to Mosaico.
+- `extras/statusline.sh`: makes Claude Code report context, model and quota to Mosaico. Without it, the cards and the Claude quota line are missing that data.
 - `extras/no-tmux.sh`: makes your own command for opening Claude or Codex show up in the tab and in Mosaico at the same time.
 - `testes/`: `npm test`, with its own terminals, without touching yours.
 
@@ -64,7 +66,7 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 
 Tested on Ubuntu with GNOME Terminal, on X11 and over RDP. In another graphical terminal, the terminals opened by Mosaico itself work the same; outside tabs don't show up.
 
-To see context and model on the cards, turn on `extras/statusline.sh`. The "Esperando você" state appears when there is a choice menu on screen or a line with `Sua resposta:`. "Pode fechar" (Can close) appears when there is no question and the reply says `Pode fechar o terminal`. Ask for this in your `CLAUDE.md`: "when you need me, end with `Sua resposta: <pergunta>`".
+To see context and model on the cards and the Claude quota at the top, turn on `extras/statusline.sh` (the comment at its start shows how; already have a statusline? copy only the snapshot block). The quota only exists on subscription plans and shows up after the first reply. The "Esperando você" state appears when there is a choice menu on screen or a line with `Sua resposta:`. "Pode fechar" (Can close) appears when there is no question and the reply says `Pode fechar o terminal`. Ask for this in your `CLAUDE.md`: "when you need me, end with `Sua resposta: <pergunta>`".
 
 To make your launcher open in both places, put this at the top of it:
 
@@ -86,7 +88,8 @@ Only conversations go to tmux; `-p`, subcommands, robots and sessions with an AP
 8. 🧠 **Click** a card to open it full screen. `Alt+PageDown` and `Alt+PageUp` move to the next and the previous one.
 9. 🧠 **Work**: open the next ones with **Novo terminal** (New terminal). The old ones move over with **Trazer para cá**.
 10. 🧠 **After a crash**: open Mosaico and click **Recuperar o que caiu**. It only appears when there is something to recover.
-11. ⚙️ **Update**: after changing the code, `npm test` and `./mosaico.sh instalar`. Open terminals stay alive.
+11. ⚙️ **Remove**: `./mosaico.sh parar`. First end the terminals open in it; then delete the kit folder.
+12. ⚙️ **Update**: after changing the code, `npm test` and `./mosaico.sh instalar`. Open terminals stay alive.
 
 ## Two kinds of terminal
 

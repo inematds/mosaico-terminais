@@ -1,5 +1,8 @@
+## 1.11.6 (25/12/2026)
+A statusline do kit grava também a cota do Claude (5 horas e semana); antes, quem usava só o kit via a linha vazia. Conversa recém-aberta, ainda sem cota, não apaga mais a cota já lida de outra. Guia em três idiomas, READMEs em inglês e espanhol e playbook.
+
 ## 1.11.5 (25/12/2026)
-Cotas do Claude numa linha e do Codex na outra.
+Cotas do Claude numa linha e do Codex na outra. Na atualização para esta versão, os 26 terminais abertos continuaram vivos (26 antes, 26 depois).
 
 ## 1.11.4 (25/12/2026)
 Janela Robôs e vigias, na linha das cotas: Claude e Codex chamados por programas (pedido, últimas ações e quem disparou), vigias, agendados e serviços, com busca e detalhes.

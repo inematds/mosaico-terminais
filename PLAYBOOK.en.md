@@ -26,7 +26,7 @@ The core idea: **read everything, type only into tmux**. tmux is the program tha
 - To read the GNOME Terminal tabs: `python3-gi`, `gir1.2-atspi-2.0` and `wmctrl`.
 - Claude Code or Codex open in the new folder. The prompts below are for it.
 - Cost: Mosaico doesn't call any AI or API. Building with the AI uses your subscription's limit.
-- Tested on Ubuntu, on December 25, 2026, with version 1.11.5.
+- Tested on Ubuntu, on December 25, 2026, with version 1.11.6.
 
 ## 3. The final tree
 
@@ -127,7 +127,7 @@ send the snapshot of the terminals. On /ws/terminal, connect the browser to tmux
 as the specification.
 ```
 
-Check: `npm test` → `pass 32` and `fail 0`
+Check: `npm test` → `pass 33` and `fail 0`
 
 ### Step 6 · Seeing it with your own eyes
 

@@ -26,7 +26,7 @@ La idea central: **leer todo, escribir solo en tmux**. tmux es el programa que m
 - Para leer las pestañas de GNOME Terminal: `python3-gi`, `gir1.2-atspi-2.0` y `wmctrl`.
 - Claude Code o Codex abierto en la carpeta nueva. Los pedidos de abajo son para él.
 - Costo: Mosaico no llama a ninguna IA ni API. Construir con la IA usa el límite de tu suscripción.
-- Probado en Ubuntu, el 25/12/2026, en la versión 1.11.5.
+- Probado en Ubuntu, el 25/12/2026, en la versión 1.11.6.
 
 ## 3. El árbol final
 
@@ -127,7 +127,7 @@ abierta, envía la foto del estado de las terminales. En /ws/terminal, conecta e
 testes/servidor.test.mjs como especificación.
 ```
 
-Verificación: `npm test` → `pass 32` y `fail 0`
+Verificación: `npm test` → `pass 33` y `fail 0`
 
 ### Paso 6 · Mirar con tus propios ojos
 

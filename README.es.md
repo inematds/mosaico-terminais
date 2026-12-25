@@ -17,11 +17,13 @@ Guía completa: **https://inematds.github.io/mosaico-terminais/guia/es/** · Con
 Pega en el Claude Code o en el Codex que corre en tu computadora:
 
 ```
-Lee el repositorio https://github.com/inematds/mosaico-terminais (el README completo). Explícame en lenguaje sencillo qué hace Mosaico, qué no hace y quién puede manejar mi computadora si tiene el código de acceso. No instales ni cambies nada antes de mi sí.
+Lee el repositorio https://github.com/inematds/mosaico-terminais (el README completo). Explícame en lenguaje sencillo qué hace Mosaico, qué no hace y quién puede manejar mi computadora si tiene el código de acceso. No instales ni cambies nada antes de que te diga que sí.
 
-Con mi sí: verifica si esta computadora es Linux y qué falta de la lista de requisitos; si necesitas mi contraseña para instalar algún programa, muéstrame el comando y espera a que yo lo ejecute. Descarga el kit en una carpeta mía, ejecuta las pruebas y muéstrame el resultado. Después instala y dime la dirección para abrir y cómo ver el código de acceso. No publiques esta página en internet y no actives el acceso por la red local sin que yo lo pida.
+Cuando te diga que sí: revisa si esta computadora usa Linux y qué falta de la lista de requisitos; si necesitas mi contraseña para instalar algún programa, muéstrame el comando y espera a que yo lo ejecute. Dime también dónde pego ese comando. Descarga el kit en una carpeta mía, ejecuta las pruebas y muéstrame el resultado. Después instálalo, dime qué dirección debo abrir y cómo ver el código de acceso, y avísame si falta algún comando para que Mosaico vuelva solo cuando se reinicie la computadora. No publiques esa página en internet ni actives el acceso por la red local sin que yo te lo pida.
 
-Al final, pregunta si puedes agregar a mi archivo de instrucciones (CLAUDE.md o AGENTS.md) esta regla: "cuando me necesites, termina con: Sua resposta: (la pregunta). Cuando termines todo, termina con: Pode fechar o terminal". Mantén las expresiones "Sua resposta:" (Tu respuesta:) y "Pode fechar o terminal" (Puedes cerrar la terminal) en portugués, porque así es como Mosaico las reconoce.
+Si uso Claude Code, pregúntame si puedes activar el extras/statusline.sh del kit, para que las tarjetas muestren el contexto y el modelo, y la parte de arriba muestre la cuota. Si ya tengo una statusline, combínalas sin borrar la mía.
+
+Al final, pregúntame si puedes agregar a mi archivo de instrucciones (CLAUDE.md o AGENTS.md) esta regla: "cuando necesites algo de mí, termina con: Sua resposta: (la pregunta). Cuando termines todo, cierra con: Pode fechar o terminal". Mantén las expresiones "Sua resposta:" y "Pode fechar o terminal" en portugués, porque así es como Mosaico las reconoce.
 ```
 
 ## Cuánto cuesta
@@ -45,7 +47,7 @@ Este kit sirve para seguir y manejar varias terminales sin andar cazando pestañ
 - **Recuperar o que caiu (Recuperar lo que se cayó):** ¿la máquina se reinició? Un botón muestra las conversaciones de Claude que estaban abiertas y reabre las que marques.
 - **Acceso desde afuera:** por Tailscale, con código.
 - `mosaico.sh`: instala, muestra el código y la dirección.
-- `extras/statusline.sh`: hace que Claude Code informe contexto y modelo a Mosaico.
+- `extras/statusline.sh`: hace que Claude Code informe contexto, modelo y cuota a Mosaico. Sin él, las tarjetas y la línea de la cuota de Claude quedan sin esos datos.
 - `extras/no-tmux.sh`: hace que tu propio comando de abrir Claude o Codex aparezca en la pestaña y en Mosaico al mismo tiempo.
 - `testes/`: `npm test`, con terminales propias, sin tocar las tuyas.
 
@@ -64,7 +66,7 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 
 Probado en Ubuntu con GNOME Terminal, en X11 y por RDP. En otra terminal gráfica, las terminales abiertas por el propio Mosaico funcionan igual; las pestañas de afuera no aparecen.
 
-Para ver contexto y modelo en las tarjetas, activa el `extras/statusline.sh`. El estado "Esperando você" aparece cuando hay un menú de opciones en la pantalla o una línea con `Sua resposta:`. "Pode fechar" (Se puede cerrar) aparece cuando no hay pregunta y la respuesta dice `Pode fechar o terminal`. Pide esto en tu `CLAUDE.md`: "cuando me necesites, termina con `Sua resposta: <pregunta>`".
+Para ver contexto y modelo en las tarjetas y la cuota de Claude arriba, activa el `extras/statusline.sh` (el comentario al inicio muestra cómo; ¿ya tienes una statusline? copia solo el bloque de la instantánea). La cuota solo existe en planes por suscripción y aparece después de la primera respuesta. El estado "Esperando você" aparece cuando hay un menú de opciones en la pantalla o una línea con `Sua resposta:`. "Pode fechar" (Se puede cerrar) aparece cuando no hay pregunta y la respuesta dice `Pode fechar o terminal`. Pide esto en tu `CLAUDE.md`: "cuando me necesites, termina con `Sua resposta: <pregunta>`".
 
 Para que tu lanzador abra en los dos lugares, pon al comienzo de él:
 
@@ -86,7 +88,8 @@ Solo las conversaciones van al tmux; `-p`, subcomandos, robots y sesiones con cl
 8. 🧠 **Hacer clic** en una tarjeta la abre en pantalla completa. `Alt+PageDown` y `Alt+PageUp` pasan a la siguiente y a la anterior.
 9. 🧠 **Trabajar**: abre las siguientes con **Novo terminal** (Nueva terminal). Las antiguas pasan para acá con **Trazer para cá**.
 10. 🧠 **Después de una caída**: abre Mosaico y haz clic en **Recuperar o que caiu**. Solo aparece cuando hay algo que recuperar.
-11. ⚙️ **Actualizar**: después de cambiar el código, `npm test` y `./mosaico.sh instalar`. Las terminales abiertas siguen vivas.
+11. ⚙️ **Quitar**: `./mosaico.sh parar`. Antes, cierra las terminales abiertas en él; después, borra la carpeta del kit.
+12. ⚙️ **Actualizar**: después de cambiar el código, `npm test` y `./mosaico.sh instalar`. Las terminales abiertas siguen vivas.
 
 ## Dos tipos de terminal
 

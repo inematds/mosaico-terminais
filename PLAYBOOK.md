@@ -26,7 +26,7 @@ A ideia central: **ler tudo, digitar só no tmux**. O tmux é o programa que man
 - Para ler as abas do GNOME Terminal: `python3-gi`, `gir1.2-atspi-2.0` e `wmctrl`.
 - Claude Code ou Codex aberto na pasta nova. Os pedidos abaixo são para ele.
 - Custo: o Mosaico não chama IA nem API. Construir com a IA usa o limite da sua assinatura.
-- Testado no Ubuntu, em 25/12/2026, na versão 1.11.5.
+- Testado no Ubuntu, em 25/12/2026, na versão 1.11.6.
 
 ## 3. A árvore final
 
@@ -123,7 +123,7 @@ Caminho torto não pode derrubar o servidor. A cada 2,5 segundos, só enquanto h
 terminais. Em /ws/terminal, ligue o navegador ao tmux com node-pty. Use testes/servidor.test.mjs como especificação.
 ```
 
-Conferência: `npm test` → `pass 32` e `fail 0`
+Conferência: `npm test` → `pass 33` e `fail 0`
 
 ### Passo 6 · Olhar com os próprios olhos
 
