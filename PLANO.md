@@ -14,5 +14,5 @@
 - [x] 2. Tela cheia: leitura (aba do RDP) e completo (tmux)
 - [x] 3. Novo terminal, Trazer para cá, Mostrar no RDP, Encerrar
 - [x] 4. Acesso pelo Tailscale, com código; tela de celular
-- [ ] 5. Abrir no tmux tudo o que nasce no terminal comum
+- [x] 5. Lançadores `cc` e `cx` abrem na aba e no Mosaico
 - [ ] 6. Ideias, só se fizer falta: responder à pergunta direto do cartão, duas telas lado a lado, aviso no celular, ver também outra máquina

@@ -1,3 +1,6 @@
+## 1.2.1 (25/12/2026)
+`extras/no-tmux.sh`: o lançador que você já usa abre na aba e no Mosaico ao mesmo tempo. O título da aba mostra o nome da conversa, e a aba que só espelha um terminal do Mosaico não vira cartão repetido.
+
 ## 1.1.1 (25/12/2026)
 Kit para qualquer máquina: usa `claude` e `codex` puros quando não há lançador próprio, traz a config do tmux e a statusline, instala em qualquer pasta.
 

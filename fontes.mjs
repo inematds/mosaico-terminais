@@ -160,7 +160,7 @@ export async function mosaico() {
   const pares = casar(abas.abas || [], livres);
   const repetidos = new Map();
   for (const { aba, sessao } of pares) {
-    if (!sessao && tm.some((p) => mesmaTela(aba.texto, p.texto))) continue;
+    if (!sessao && tm.some((p) => mesmaTela(aba.texto, p.texto) || (limparTitulo(p.titulo).length > 3 && limparTitulo(p.titulo) === limparTitulo(aba.titulo)))) continue;
     const nome = limparTitulo(aba.titulo), n = repetidos.get(nome) || 0;
     repetidos.set(nome, n + 1);
     const c = cartao({ id: sessao ? 's:' + sessao.sessionId : `a:${nome}:${n}`, tipo: 'rdp', titulo: aba.titulo, texto: aba.texto, sessao });

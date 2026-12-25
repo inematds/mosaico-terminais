@@ -18,6 +18,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Acesso de fora:** pelo Tailscale, com código.
 - `mosaico.sh`: instala, mostra o código e o endereço.
 - `extras/statusline.sh`: faz o Claude Code informar contexto e modelo ao Mosaico.
+- `extras/no-tmux.sh`: faz o seu próprio comando de abrir o Claude ou o Codex aparecer na aba e no Mosaico ao mesmo tempo.
 - `testes/`: `npm test`, com terminais próprios, sem tocar nos seus.
 
 ---
@@ -36,6 +37,14 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 Testado em Ubuntu com GNOME Terminal, em X11 e por RDP. Em outro terminal gráfico, os terminais abertos pelo próprio Mosaico funcionam igual; as abas de fora não aparecem.
 
 Para ver contexto e modelo nos cartões, ligue o `extras/statusline.sh`. O estado "Esperando você" aparece quando há um menu de escolha na tela ou uma linha com `Sua resposta:`. Peça isso no seu `CLAUDE.md`: "quando precisar de mim, termine com `Sua resposta: <pergunta>`".
+
+Para o seu lançador abrir nos dois lugares, ponha no começo dele:
+
+```bash
+. /caminho/mosaico-terminais/extras/no-tmux.sh && no_tmux cc "$0" "$@"
+```
+
+Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de API seguem direto. Fechar a aba não encerra o terminal: use `/exit` ou **Encerrar**. Para pular uma vez, `NO_TMUX=1`.
 
 ## O processo, do início ao fim
 
