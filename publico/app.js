@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const ESTADOS = [['esperando', 'Esperando você'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
+const ESTADOS = [['esperando', 'Esperando você'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
 const NOMES = Object.fromEntries(ESTADOS);
 let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
 
@@ -200,11 +200,20 @@ function moverTecla(e) {                                     // Alt+setas move o
   alvo[passo > 0 ? 'after' : 'before'](n); $('grade').ordem = null; guardarOrdem(); n.focus();
 }
 
+// ── ver depois ──────────────────────────────────────────────────────────────
+const DEPOIS = { esperando: ['Ver depois', 'Separa esta pergunta. Ela volta sozinha se a conversa andar e perguntar de novo.'], depois: ['Voltar à fila', 'Devolve para Esperando você'] };
+async function separar(id) {
+  const c = acharCartao(id), antes = c?.estado;
+  if (!DEPOIS[antes]) return;
+  c.estado = antes === 'esperando' ? 'depois' : 'esperando'; desenhar();
+  try { await api('/api/depois', { id, sim: antes === 'esperando' }); } catch (e) { const x = acharCartao(id); if (x && x.estado === c.estado) x.estado = antes; desenhar(); alerta(e.message); }
+}
+
 // ── grade ───────────────────────────────────────────────────────────────────
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = () => { if (!soltouAgora) abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
   const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c)]);
   if (n.marca === marca) return n;
   n.marca = marca;
@@ -219,6 +228,7 @@ function cartao(c) {
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
+    ...(DEPOIS[c.estado] ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]))] : []),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
       ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
@@ -319,6 +329,11 @@ function atualizarFoco() {
   palco.atualizar?.(c);
 }
 function acoes(c) {
+  if (!DEPOIS[c.estado]) return acoesDe(c);
+  const b = el('button', { type: 'button', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]); b.onclick = () => separar(c.id);
+  return [b, ...acoesDe(c)];
+}
+function acoesDe(c) {
   const cor = el('button', { type: 'button' }, 'Cor'); cor.onclick = () => escolherCor(acharCartao(c.id) || c);
   const nome = el('button', { type: 'button' }, 'Projeto'); nome.onclick = () => nomear(acharCartao(c.id) || c);
   if (c.tipo === 'tmux') {
@@ -329,7 +344,7 @@ function acoes(c) {
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
   if (!c.info && !c.conta) return [nome, cor, ver];
-  const pode = ['parado', 'fechar', 'esperando'].includes(c.estado);
+  const pode = ['parado', 'fechar', 'esperando', 'depois'].includes(c.estado);
   const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
   traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
   return [nome, cor, ver, traz];

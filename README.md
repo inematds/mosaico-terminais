@@ -13,6 +13,7 @@ O Mosaico é grátis e não chama IA nem API. Quem usa o Claude Code ou o Codex 
 Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para isso, você recebe:
 
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
+- **Ver depois:** um botão separa a pergunta que você não quer responder agora. Se a conversa andar e perguntar de novo, ela volta sozinha para Esperando você.
 - **Um número para cada terminal:** fixo, igual em todos os aparelhos. Digite o número na busca e dê `Enter` para abrir.
 - **Lista para achar rápido:** uma linha por terminal, com busca por número, nome, projeto ou pasta.
 - **O projeto de verdade:** cada cartão mostra em que projeto a conversa mais mexe, acima da pasta onde ela abriu.
@@ -56,12 +57,13 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 1. ⚙️ **Instalar** (uma vez): `./mosaico.sh instalar`. Sobe o serviço `mosaico-terminais`, que volta sozinho depois de reiniciar a máquina.
 2. 🧠 **Pegar o código de acesso**: `./mosaico.sh codigo`. Cada navegador pede uma vez e lembra por 30 dias.
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` no RDP. De fora, com o Tailscale ligado no aparelho, o endereço que `./mosaico.sh endereco` mostra.
-4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Parado, Pode fechar e Sem Claude.
-5. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
-6. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
-7. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
-8. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
-9. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
+4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Ver depois, Parado, Pode fechar e Sem Claude.
+5. 🧠 **Separar** o que fica para mais tarde: **Ver depois**, no cartão ou na tela cheia. **Voltar à fila** desfaz.
+6. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
+7. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
+8. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
+9. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
+10. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
 
 ## Dois tipos de terminal
 
@@ -96,6 +98,7 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `logica.mjs`: decide o estado de cada terminal e qual sessão é qual aba. Na dúvida, mostra sem os dados.
 - `numeros.mjs`: dá a cada terminal o menor número livre e guarda em `.state/numeros.json`. O número acompanha a conversa em **Trazer para cá** e em **Recuperar o que caiu**; quem fecha solta o número depois de uma hora.
 - `projeto.mjs`: descobre o projeto pelos arquivos das últimas 150 ações de cada conversa do Claude, lendo só o fim do histórico, nesta máquina. É uma estimativa: conversa curta ou que mexe em vários pode sair com o nome errado. Para corrigir, abra o terminal e use **Projeto**, ou rode `./mosaico.sh projeto 12 nome-certo` (12 é o número do terminal; dentro de um terminal do Mosaico, dispensa o número). `auto` volta ao automático. A correção vale para a conversa; depois de `/clear` começa outra.
+- `depois.mjs`: guarda em `.state/depois.json` as conversas separadas em **Ver depois**, iguais em todos os aparelhos. A separação acaba quando a conversa volta a trabalhar ou aparece outra pergunta.
 - `preferencias.mjs`: guarda ordem, informações e cores em `.state/preferencias.json`.
 - `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, só a lista das conversas é anotada.
 - `recuperar.mjs`: a cada 20 segundos anota em `.state/abertas.json` nome, pasta e conta das conversas abertas (nunca o conteúdo). Se o serviço volta em outro boot, essa lista vira o que caiu.
