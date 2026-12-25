@@ -1,3 +1,6 @@
+## 1.11.5 (25/12/2026)
+Cotas do Claude numa linha e do Codex na outra.
+
 ## 1.11.4 (25/12/2026)
 Janela Robôs e vigias, na linha das cotas: Claude e Codex chamados por programas (pedido, últimas ações e quem disparou), vigias, agendados e serviços, com busca e detalhes.
 

@@ -46,8 +46,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .tamanho button[aria-pressed=true] { color: var(--txt); background: var(--line); }
 #cotas { display: flex; flex-wrap: wrap; gap: 6px 26px; padding: 12px 20px 0; color: var(--mut); font-size: 14px; }
 #cotas b { color: var(--txt); font-weight: 600; }
-#lista-cotas { display: contents; }
-#abrir-fundo { padding: 4px 11px; font-size: 13px; }
+#lista-cotas { display: grid; gap: 6px; } #lista-cotas:empty { display: none; } #lista-cotas > div { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+#abrir-fundo { padding: 4px 11px; font-size: 13px; align-self: start; }
 #aviso { margin: 12px 20px 0; padding: 10px 14px; border: 1px solid var(--line2); border-radius: 10px; }
 
 /* estados: ícone + palavra, a cor só ajuda */
