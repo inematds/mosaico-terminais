@@ -1,3 +1,6 @@
+## 1.8.3 (25/12/2026)
+A versão aparece embaixo do nome.
+
 ## 1.8.2 (25/12/2026)
 Na lista, o contorno das linhas é branco fraco, igual em todos os estados.
 

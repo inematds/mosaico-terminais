@@ -225,7 +225,7 @@ function cartao(c) {
   return n;
 }
 function desenhar() {
-  botaoCaidas();
+  botaoCaidas(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
   const conta = (e) => dados.cartoes.filter((c) => c.estado === e).length;
   const esperando = conta('esperando');
   document.title = (esperando ? `(${esperando}) ` : '') + 'Mosaico';

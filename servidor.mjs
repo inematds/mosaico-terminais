@@ -16,6 +16,7 @@ import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
 const RITMO = 2500;
+const VERSAO = JSON.parse(fs.readFileSync(path.join(aqui, 'package.json'), 'utf8')).version;
 const ESTADO = process.env.MOSAICO_ESTADO || path.join(aqui, '.state');
 const acesso = criarAcesso(ESTADO);
 
@@ -32,7 +33,7 @@ async function retrato() {
   for (const c of m.cartoes) { const nome = prefs.nomeDe(chaveDe(c)); c.corrigido = nome !== null; c.ativo = nome ?? c.ativo; }
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
-  return { ...m, caidas, prefs: prefs.ver() };
+  return { ...m, versao: VERSAO, caidas, prefs: prefs.ver() };
 }
 
 // ── endereços aceitos: esta máquina, a rede Tailscale e os que o dono puser em MOSAICO_ENDERECOS. Nunca 0.0.0.0. ──
