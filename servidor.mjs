@@ -122,8 +122,10 @@ async function ligarTerminal(ws, nome, cols, rows) {
   const fila = [];
   let t = null, aberto = true;
   const receber = (m) => {
-    if (typeof m.d === 'string') t.write(m.d);
-    else if (m.c) t.resize(lim(m.c, 20, 400, 120), lim(m.l, 5, 200, 32));
+    try {
+      if (typeof m.d === 'string') t.write(m.d);
+      else if (m.c) t.resize(lim(m.c, 20, 400, 120), lim(m.l, 5, 200, 32));
+    } catch { /* o terminal acabou de fechar: resize depois do fim lança EBADF */ }
   };
   ws.on('message', (cru) => { let m; try { m = JSON.parse(cru); } catch { return; } if (!m) return; if (t) receber(m); else fila.push(m); });
   ws.on('close', () => { aberto = false; try { t?.kill(); } catch { /* já saiu */ } });
@@ -140,7 +142,8 @@ async function ligarTerminal(ws, nome, cols, rows) {
 }
 
 function subirWs(req, soq, cabeca) {
-  const u = new URL(req.url, 'http://x'), chave = acesso.chave(req);
+  let u; try { u = new URL(req.url, 'http://x'); } catch { return soq.destroy(); }   // caminho torto não pode derrubar o painel
+  const chave = acesso.chave(req);
   const nome = u.searchParams.get('nome') || '';
   const rota = u.pathname === '/ws/mosaico' || (u.pathname === '/ws/terminal' && /^[\w-]{1,80}$/.test(nome));
   if (!hostOk(req) || !origemOk(req) || !acesso.vale(chave) || !rota) { soq.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return soq.destroy(); }

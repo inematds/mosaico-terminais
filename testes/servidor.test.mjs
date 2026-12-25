@@ -35,6 +35,14 @@ test('código errado, host e origem estranhos são recusados; o certo entra', as
   const r = await pede('/entrar', { corpo: { codigo } }); assert.equal(r.status, 200); assert.match(r.cab['set-cookie'][0], /HttpOnly; SameSite=Strict/); cookie = r.cab['set-cookie'][0].split(';')[0];
   assert.equal(fs.statSync(path.join(tmp, 'e/codigo')).mode & 0o777, 0o600);
 });
+test('caminho torto e ajuste de tamanho depois do fim não derrubam o painel', async () => {
+  await new Promise((ok) => { const r = http.request({ port: PORTA, path: '//', headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': 13 } }); r.on('error', ok).on('response', ok).on('close', ok); r.end(); });
+  const { j } = await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'bash' } });
+  const w = new WebSocket(`ws://127.0.0.1:${PORTA}/ws/terminal?nome=${j.id.slice(2)}`, { origin: U, headers: { Cookie: cookie } }); w.on('error', () => {});
+  let saida = ''; w.on('message', (d) => { saida += d; }); await ate(() => saida.includes('$'));
+  w.send(JSON.stringify({ d: 'exit\r' })); for (let i = 0; i < 150 && w.readyState === 1; i++) { w.send(JSON.stringify({ c: 80 + (i % 9), l: 30 })); await new Promise((x) => setTimeout(x, 5)); }
+  assert.equal(srv.exitCode, null); assert.equal((await pede('/api/estado')).status, 200);
+});
 test('abre, digita, sobrevive ao servidor e encerra', async () => {
   assert.equal((await pede('/api/novo', { corpo: { projeto: '../..', tipo: 'bash' } })).status, 409);
   assert.equal((await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'constructor' } })).status, 409);

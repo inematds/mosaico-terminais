@@ -254,6 +254,13 @@ function completo(c) {
   const obs = new ResizeObserver(() => { clearTimeout(obs.t); obs.t = setTimeout(medir, 80); }); obs.observe($('palco'));
   const TECLAS = [['Esc', '\x1b'], ['Enter', '\r'], ['↑', '\x1b[A'], ['↓', '\x1b[B'], ['Tab', '\t'], ['⇧Tab', '\x1b[Z'], ['Ctrl C', '\x03'], ['1', '1'], ['2', '2'], ['3', '3']];
   if (toque) { $('teclas').hidden = false; $('teclas').replaceChildren(...TECLAS.map(([n, d]) => { const b = el('button', { type: 'button' }, n); b.onpointerdown = (e) => e.preventDefault(); b.onclick = () => manda({ d }); return b; })); }
+  let dedo = null;                                        // arrastar o dedo = roda do mouse para o tmux
+  caixa.addEventListener('touchstart', (e) => { dedo = e.touches[0].clientY; }, { passive: true, capture: true });
+  caixa.addEventListener('touchmove', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const y = e.touches[0].clientY, n = Math.trunc((y - dedo) / 16);
+    if (n) { dedo += n * 16; manda({ d: (n > 0 ? '\x1b[<64;2;2M' : '\x1b[<65;2;2M').repeat(Math.min(10, Math.abs(n))) }); }
+  }, { passive: false, capture: true });
   palco = { tipo: 'completo', fechar() { fim = true; clearTimeout(tentativa); obs.disconnect(); ws?.close(); term.dispose(); } };
   document.fonts.load("14px 'JetBrains Mono'").catch(() => {}).finally(() => { if (!fim) { conectar(); if (!toque) term.focus(); } });
 }

@@ -79,7 +79,7 @@ function pedirAoLeitor(corpo) {
 }
 export function pararLeitor() {
   const p = leitor; leitor = null; p?.kill();
-  for (const f of [...pedidos.values()]) f({ ok: false, erro: 'Leitura interrompida.' });
+  for (const f of [...pedidos.values()]) f({ ok: false, interrompida: true, erro: 'Lendo as abas do RDP…' });
 }
 
 /**
@@ -93,7 +93,7 @@ async function lerAbas() {
   if (Date.now() < descanso.ate) return descanso.r.ok ? descanso.r : guardadas(descanso.r.erro);
   emCurso ??= pedirAoLeitor({ cmd: 'ler' }).then((r) => {
     if (r.ok && r.abas.length) boas = { em: Date.now(), abas: r.abas };
-    else { descanso = { ate: Date.now() + (r.ok ? 10_000 : 20_000), r }; if (r.ok) { boas.em = 0; pararLeitor(); } }   // sem abas: o RDP pode ter reiniciado
+    else if (!r.interrompida) { descanso = { ate: Date.now() + (r.ok ? 10_000 : 20_000), r }; if (r.ok) { boas.em = 0; pararLeitor(); } }   // sem abas: o RDP pode ter reiniciado
     return r.ok ? r : guardadas(r.erro);
   }).finally(() => { emCurso = null; });
   return Promise.race([emCurso, espera(1500).then(() => guardadas('Lendo as abas do RDP…'))]);
@@ -126,11 +126,11 @@ function sessaoDoPainel(painel, lista) {
 // ── o mosaico ──────────────────────────────────────────────────────────────
 const curto = (p) => (p || '').replace(PROJETOS + '/', '').replace(casa, '~');
 
-function cartao({ id, tipo, titulo, texto, sessao, extra }) {
+function cartao({ id, tipo, nome, titulo, texto, sessao, extra }) {
   const r = sessao?.retrato;
   return {
     id, tipo,
-    nome: sessao?.name || limparTitulo(titulo) || 'Terminal',
+    nome: sessao?.name || nome || limparTitulo(titulo) || 'Terminal',
     estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao }),
     projeto: curto(sessao?.cwd || extra?.pasta), ativo: r?.ativo ?? null,
     pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
@@ -152,7 +152,7 @@ export async function mosaico() {
   for (const p of tm) {
     const sessao = sessaoDoPainel(p, lista);
     if (sessao) noTmux.add(sessao.sessionId);
-    const c = cartao({ id: 't:' + p.nome, tipo: 'tmux', titulo: sessao ? p.titulo : p.nome, texto: p.texto, sessao, extra: p });
+    const c = cartao({ id: 't:' + p.nome, tipo: 'tmux', nome: p.nome, titulo: p.titulo, texto: p.texto, sessao, extra: p });
     c.tmux = p.nome;
     cartoes.push(c); porId.set(c.id, { cartao: c, sessao, painel: p });
   }
@@ -250,13 +250,17 @@ export async function trazer(id) {
     if (!existsSync(s.cwd)) throw new Aviso('A pasta desta conversa não existe mais, então não fechei a aba.');
     process.kill(s.pid, 'SIGTERM');
     for (let i = 0; i < 50 && vivo(s); i++) await espera(200);
-    if (vivo(s)) throw new Aviso('O Claude da aba não fechou em 10 segundos. Nada foi aberto aqui, para não duplicar.');
+    if (vivo(s)) throw new Aviso(`O Claude da aba não fechou em 10 segundos, então nada foi aberto aqui, para não duplicar. Se a aba fechar, retome com: cd ${s.cwd} && claude --resume ${sid}`);
     const padrao = path.basename(velha.conta) === '.claude';
-    return await abrirNoTmux({
+    const abrir = abrirNoTmux({
       base: limparTitulo(s.name) || path.basename(s.cwd), pasta: s.cwd,
       comando: `${COMANDOS.claude()} --resume ${aspas(sid)}`,
       // mesma conta de antes: as duas conhecidas pelo lançador; outra, pela pasta de login
       ambiente: padrao ? { CC_CONTA_FORCE: 'nei' } : path.basename(velha.conta) === '.claude-inematds' ? { CC_CONTA_FORCE: 'inematds' } : { CLAUDE_CONFIG_DIR: velha.conta },
+    });
+    return await abrir.catch((e) => {
+      console.error('trazer:', e.message);
+      throw new Aviso(`A aba fechou, mas não consegui abrir aqui. A conversa está salva. Para retomar no terminal: cd ${s.cwd} && claude --resume ${sid}`);
     });
   } finally { trazendo.delete(sid); }
 }

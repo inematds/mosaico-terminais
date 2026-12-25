@@ -9,6 +9,7 @@ case "${1:-}" in
     mkdir -p ~/.config/systemd/user && cp deploy/$S.service ~/.config/systemd/user/
     systemctl --user daemon-reload && systemctl --user enable $S && systemctl --user restart $S
     for _ in {1..30}; do curl -sf -o /dev/null "http://127.0.0.1:$PORTA/" && break; sleep .2; done
+    [[ "$(loginctl show-user "$USER" -p Linger --value)" == yes ]] || echo "Para voltar sozinho depois de reiniciar: sudo loginctl enable-linger $USER"
     "$0" endereco ;;
   codigo) cat .state/codigo ;;
   endereco)

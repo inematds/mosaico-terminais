@@ -1,5 +1,6 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-25 | WebSocket com caminho `//` derrubava o painel, sem login | `try` em volta do `new URL` e do `resize` | infra |
 | 2026-12-25 | com o RDP mudo, a tela inteira esperava 8 s | espera de no máximo 1,5 s; usa a última leitura e o leitor descansa 20 s | infra |
 | 2026-12-25 | terminal novo nascia sem DISPLAY: a busca pegava qualquer processo com "gnome-terminal-server" no comando | comparar o nome do programa, não o comando inteiro | infra |
 | 2026-12-24 | `Atspi.Cache.NONE` trava a leitura das abas (mais de 8 s) | `clear_cache()` a cada leitura (0,3 s) | infra |

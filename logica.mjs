@@ -6,13 +6,17 @@ export const limparTitulo = (t) => (t || '').replace(/^[^\p{L}\p{N}]+/u, '').tri
 const CAIXA = /─{10,}/;
 const PROMPT = /^\s*❯/;
 
+/** Onde começa a caixa de digitação do Claude; -1 quando não há (menu de escolha ou outro programa). */
+function caixaEm(linhas) {
+  for (let i = linhas.length - 1; i > 0; i--) if (PROMPT.test(linhas[i]) && CAIXA.test(linhas[i - 1])) return i - 1;
+  return -1;
+}
+const emLinhas = (texto) => (texto || '').replace(/\u00a0/g, ' ').split('\n').map((l) => l.trimEnd());
+
 /** Só a conversa: corta a caixa de digitação e a statusline do pé da tela do Claude. */
 export function miolo(texto) {
-  const linhas = (texto || '').replace(/\u00a0/g, ' ').split('\n').map((l) => l.trimEnd());
-  for (let i = linhas.length - 1; i > 0; i--) {
-    if (PROMPT.test(linhas[i]) && CAIXA.test(linhas[i - 1])) return linhas.slice(0, i - 1);
-  }
-  return linhas;
+  const linhas = emLinhas(texto), corte = caixaEm(linhas);
+  return corte < 0 ? linhas : linhas.slice(0, corte);
 }
 
 /** As últimas linhas com conteúdo, sem buracos em branco seguidos. */
@@ -44,8 +48,8 @@ export const pergunta = (texto) => trecho(texto, 'Sua resposta:') || trecho(text
 
 /** Só o que veio depois da última mensagem do usuário: pergunta antiga já respondida não conta. */
 function ultimaResposta(texto) {
-  const l = miolo(texto);
-  for (let i = l.length - 1; i >= 0; i--) if (PROMPT.test(l[i]) && !/^\s*❯\s*\d+\./.test(l[i])) return l.slice(i + 1).join('\n');
+  const l = miolo(texto), comCaixa = caixaEm(emLinhas(texto)) >= 0;   // com a caixa na tela, "❯ 1." é mensagem do usuário
+  for (let i = l.length - 1; i >= 0; i--) if (PROMPT.test(l[i]) && (comCaixa || !/^\s*❯\s*\d+\./.test(l[i]))) return l.slice(i + 1).join('\n');
   return l.join('\n');
 }
 
@@ -59,7 +63,7 @@ export function estadoDoTerminal({ status, titulo, texto, temSessao }) {
   if (!temSessao) return /^[◐◑◒◓⠀-⣿]/u.test(titulo || '') ? 'trabalhando' : 'livre';
   if (status === 'busy') return 'trabalhando';
   const resp = ultimaResposta(texto);
-  const escolha = /^\s*❯\s*\d+\.\s/m.test(texto || '');
+  const escolha = caixaEm(emLinhas(texto)) < 0 && /^\s*❯\s*\d+\.\s/m.test(texto || '');
   if (escolha || /Sua resposta:|🧠 precisa de você/.test(resp)) return 'esperando';
   if (status === 'shell') return 'fundo';
   if (status === 'idle') return 'parado';

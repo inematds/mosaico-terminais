@@ -20,6 +20,9 @@ test('trabalhando vence pergunta velha; menu de escolha espera; shell é fundo',
   assert.equal(estadoDoTerminal({ status: 'shell', texto: tela('ok'), temSessao: true }), 'fundo');
   assert.equal(estadoDoTerminal({ texto: '$ ', titulo: 'bash', temSessao: false }), 'livre');
 });
+test('resposta numerada do usuário não é menu', () => {
+  assert.equal(estadoDoTerminal({ status: 'idle', texto: tela('! Sua resposta: 1 ou 2?\n\n❯ 1. sim, publica\n\n⏺ Feito.'), temSessao: true }), 'parado');
+});
 test('pode fechar só com a frase e sem o "não feche"', () => {
   assert.ok(podeFechar(tela('+ Situação: terminei. Pode fechar o\n  terminal.'))); assert.ok(!podeFechar(tela('! Situação: NÃO feche o terminal.')));
   assert.equal(trecho(tela('+ Situação: terminei.'), 'Situação:'), 'terminei.');
