@@ -1,0 +1,256 @@
+// De onde vêm os dados: sessões do Claude, retrato da statusline, abas do GNOME Terminal e tmux.
+import { execFile, spawn } from 'node:child_process';
+import { existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { casar, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, podeFechar, resumoDaTela, trecho } from './logica.mjs';
+
+const aqui = path.dirname(fileURLToPath(import.meta.url));
+const casa = homedir();
+const roda = promisify(execFile);
+export const SOQUETE = process.env.MOSAICO_TMUX || 'inema';
+export const PROJETOS = process.env.MOSAICO_PROJETOS || path.join(casa, 'projetos');
+const RETRATOS = path.join(process.env.TERMINAIS_DIR || path.join(casa, '.local/share/inema/terminais'), 'estado');
+const LER_ABAS = process.env.MOSAICO_ABAS !== '0';
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+export class Aviso extends Error {}           // erro com texto feito para a tela
+
+const lerJson = async (f) => { try { return JSON.parse(await fs.readFile(f, 'utf8')); } catch { return null; } };
+
+// ── processos ──────────────────────────────────────────────────────────────
+/** Campos de /proc/<pid>/stat depois do nome: [1] = pai, [19] = início. */
+function stat(pid) {
+  try { const s = readFileSync(`/proc/${pid}/stat`, 'utf8'); return s.slice(s.lastIndexOf(')') + 2).split(' '); } catch { return null; }
+}
+/** Mesmo processo de quando o arquivo foi gravado (pid pode ser reaproveitado). */
+const vivo = (s) => { const c = stat(s.pid); return !!c && c[0] !== 'Z' && (!s.procStart || c[19] === String(s.procStart)); };
+
+function ambienteGrafico() {                    // DISPLAY do RDP atual, se houver
+  for (const p of readdirSync('/proc')) {
+    if (!/^\d+$/.test(p)) continue;
+    try {
+      if (!readFileSync(`/proc/${p}/cmdline`, 'utf8').includes('gnome-terminal-server')) continue;
+      const e = readFileSync(`/proc/${p}/environ`, 'utf8').split('\0');
+      return Object.fromEntries(e.filter((l) => /^(DISPLAY|XAUTHORITY)=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+    } catch { /* processo de outro usuário ou que já saiu */ }
+  }
+  return {};
+}
+
+// ── sessões do Claude (todas as contas) ────────────────────────────────────
+const contas = () => readdirSync(casa).filter((d) => d === '.claude' || /^\.claude-(?!empty)/.test(d)).map((d) => path.join(casa, d));
+
+async function sessoes() {
+  const out = [];
+  for (const conta of contas()) {
+    let nomes = [];
+    try { nomes = (await fs.readdir(path.join(conta, 'sessions'))).filter((f) => /^\d+\.json$/.test(f)); } catch { continue; }
+    for (const f of nomes) {
+      const s = await lerJson(path.join(conta, 'sessions', f));
+      if (!s?.sessionId || !vivo(s)) continue;
+      const retrato = /^[\w-]{8,64}$/.test(s.sessionId) ? await lerJson(path.join(RETRATOS, s.sessionId + '.json')) : null;
+      out.push({ ...s, conta, retrato, pastaAtual: retrato?.cwd });
+    }
+  }
+  return out;
+}
+
+// ── abas do GNOME Terminal ─────────────────────────────────────────────────
+let leitor = null, seq = 0;
+const pedidos = new Map();
+function pedirAoLeitor(corpo) {
+  if (!leitor) {
+    const p = spawn('/usr/bin/python3', [process.env.MOSAICO_LEITOR || path.join(aqui, 'leitor_abas.py')], { env: { ...process.env, ...ambienteGrafico() }, stdio: ['pipe', 'pipe', 'inherit'] });
+    leitor = p;
+    createInterface({ input: p.stdout }).on('line', (l) => { try { const r = JSON.parse(l); pedidos.get(r.id)?.(r); } catch { /* linha solta */ } });
+    const caiu = () => { if (leitor !== p) return; leitor = null; for (const f of [...pedidos.values()]) f({ ok: false, erro: 'O leitor das abas parou.' }); };
+    p.on('exit', caiu); p.on('error', caiu); p.stdin.on('error', () => {});
+  }
+  const id = ++seq;
+  return new Promise((ok) => {
+    const fim = (r) => { clearTimeout(t); pedidos.delete(id); ok(r); };
+    const t = setTimeout(() => { leitor?.kill('SIGKILL'); fim({ ok: false, erro: 'A tela do RDP demorou a responder.' }); }, 8000);
+    pedidos.set(id, fim);
+    leitor.stdin.write(JSON.stringify({ id, ...corpo }) + '\n');
+  });
+}
+export function pararLeitor() {
+  const p = leitor; leitor = null; p?.kill();
+  for (const f of [...pedidos.values()]) f({ ok: false, erro: 'Leitura interrompida.' });
+}
+
+/** Abas de agora; se uma leitura falhar, vale a última por até 30 s, com aviso. */
+let boas = { em: 0, abas: [] };
+async function lerAbas() {
+  if (!LER_ABAS) return { ok: true, abas: [] };
+  const r = await pedirAoLeitor({ cmd: 'ler' });
+  if (r.ok && r.abas.length) boas = { em: Date.now(), abas: r.abas };
+  else if (r.ok) pararLeitor();                 // sem abas: o RDP pode ter reiniciado, então religa na próxima
+  else if (Date.now() - boas.em < 30_000) return { ...r, abas: boas.abas };
+  return r;
+}
+
+// ── tmux ───────────────────────────────────────────────────────────────────
+export const ambienteTmux = { ...process.env, LANG: process.env.LANG || 'C.UTF-8', TERM: 'xterm-256color' };
+delete ambienteTmux.TMUX;
+export const tmux = async (...args) => (await roda('tmux', ['-u', '-L', SOQUETE, ...args], { env: ambienteTmux, timeout: 4000, maxBuffer: 4e6 })).stdout;
+
+async function paineis() {
+  let txt;
+  try { txt = await tmux('list-panes', '-a', '-f', '#{&&:#{window_active},#{pane_active}}', '-F', ['session_name', 'pane_pid', 'session_created', 'pane_current_command', 'pane_current_path', 'pane_title'].map((c) => `#{${c}}`).join('\t')); } catch { return []; }
+  return Promise.all(txt.split('\n').filter(Boolean).map(async (l) => {
+    const [nome, pid, criado, comando, pasta, titulo] = l.split('\t');
+    let texto = '';
+    try { texto = await tmux('capture-pane', '-p', '-t', `=${nome}:`); } catch { /* fechou agora */ }
+    return { nome, pid: Number(pid), criado: Number(criado) * 1000, comando, pasta, titulo, texto };
+  }));
+}
+
+/** A sessão do Claude que roda dentro deste painel do tmux (sobe pelos pais do processo). */
+function sessaoDoPainel(painel, lista) {
+  return lista.find((s) => {
+    for (let p = s.pid, i = 0; p > 1 && i < 8; i++) { if (p === painel.pid) return true; p = Number(stat(p)?.[1] || 0); }
+    return false;
+  }) ?? null;
+}
+
+// ── o mosaico ──────────────────────────────────────────────────────────────
+const curto = (p) => (p || '').replace(PROJETOS + '/', '').replace(casa, '~');
+
+function cartao({ id, tipo, titulo, texto, sessao, extra }) {
+  const r = sessao?.retrato;
+  return {
+    id, tipo,
+    nome: sessao?.name || limparTitulo(titulo) || 'Terminal',
+    estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao }),
+    projeto: curto(sessao?.cwd || extra?.pasta), ativo: r?.ativo ?? null,
+    pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
+    linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
+    pergunta: sessao && sessao.status !== 'busy' ? pergunta(texto) : null,
+    situacao: sessao && sessao.status !== 'busy' ? trecho(texto, 'Situação:') : null,
+    podeFechar: !!sessao && sessao.status === 'idle' && podeFechar(texto),
+    desde: sessao?.statusUpdatedAt ?? extra?.criado ?? null, aberto: sessao?.startedAt ?? extra?.criado ?? 0,
+    conta: sessao ? nomeDaConta(sessao) : null,
+    info: r ? { modelo: r.modelo, esforco: r.esforco, ctx: r.ctx_pct, ctxTokens: r.ctx_tokens, custo: r.custo_usd, mais: r.linhas_mais, menos: r.linhas_menos } : null,
+  };
+}
+const nomeDaConta = (s) => s.retrato?.contas?.match(/cc:(\S+)/)?.[1] ?? (path.basename(s.conta) === '.claude' ? 'principal' : path.basename(s.conta).replace('.claude-', ''));
+
+let ultimo = { porId: new Map() };
+export async function mosaico() {
+  const [lista, tm, abas] = await Promise.all([sessoes(), paineis(), lerAbas()]);
+  const cartoes = [], porId = new Map(), noTmux = new Set();
+  for (const p of tm) {
+    const sessao = sessaoDoPainel(p, lista);
+    if (sessao) noTmux.add(sessao.sessionId);
+    const c = cartao({ id: 't:' + p.nome, tipo: 'tmux', titulo: sessao ? p.titulo : p.nome, texto: p.texto, sessao, extra: p });
+    c.tmux = p.nome;
+    cartoes.push(c); porId.set(c.id, { cartao: c, sessao, painel: p });
+  }
+  const livres = lista.filter((s) => !noTmux.has(s.sessionId));
+  const pares = casar(abas.abas || [], livres);
+  const repetidos = new Map();
+  for (const { aba, sessao } of pares) {
+    if (!sessao && tm.some((p) => mesmaTela(aba.texto, p.texto))) continue;
+    const nome = limparTitulo(aba.titulo), n = repetidos.get(nome) || 0;
+    repetidos.set(nome, n + 1);
+    const c = cartao({ id: sessao ? 's:' + sessao.sessionId : `a:${nome}:${n}`, tipo: 'rdp', titulo: aba.titulo, texto: aba.texto, sessao });
+    c.visivel = aba.visivel;
+    cartoes.push(c); porId.set(c.id, { cartao: c, sessao, aba });
+  }
+  // cota por conta: vale o retrato mais novo de cada uma
+  const cotas = {};
+  for (const s of lista) {
+    const r = s.retrato, n = nomeDaConta(s);
+    if (r && (!cotas[n] || r.em > cotas[n].em)) cotas[n] = { conta: n, em: r.em, h5: r.cota_5h, h5Zera: r.cota_5h_reset, semana: r.cota_semana, semanaZera: r.cota_semana_reset, modelo: r.cota_modelo };
+  }
+  ultimo = { porId };
+  const mostradas = new Set([...noTmux, ...pares.filter((p) => p.sessao).map((p) => p.sessao.sessionId)]);
+  return {
+    cartoes: cartoes.sort((a, b) => a.aberto - b.aberto || a.id.localeCompare(b.id)),
+    cotas: Object.values(cotas).sort((a, b) => a.conta.localeCompare(b.conta)),
+    semTela: lista.filter((s) => !mostradas.has(s.sessionId)).length,
+    avisoRdp: abas.ok ? null : abas.erro,
+  };
+}
+
+const achar = async (id) => { if (!ultimo.porId.has(id)) await mosaico(); const x = ultimo.porId.get(id); if (!x) throw new Aviso('Este terminal não está mais aberto.'); return x; };
+
+// ── ações ──────────────────────────────────────────────────────────────────
+export async function projetos() {
+  const d = (await fs.readdir(PROJETOS, { withFileTypes: true })).filter((x) => x.isDirectory() && !x.name.startsWith('.'));
+  const com = await Promise.all(d.map(async (x) => ({ nome: x.name, em: (await fs.stat(path.join(PROJETOS, x.name)).catch(() => ({ mtimeMs: 0 }))).mtimeMs })));
+  return com.sort((a, b) => b.em - a.em).map((x) => x.nome);
+}
+
+const aspas = (s) => `'${String(s).replaceAll("'", `'\\''`)}'`;
+const COMANDOS = {
+  claude: () => `bash ${aspas(path.join(PROJETOS, 'cc.sh'))}`,
+  codex: () => `bash ${aspas(path.join(PROJETOS, 'cx.sh'))}`,
+  bash: () => '',
+};
+
+/** Abre no tmux, fora do cgroup deste serviço: reiniciar o Mosaico não derruba terminal nenhum. */
+async function abrirNoTmux({ base, pasta, comando, ambiente = {} }) {
+  const nome = `${base.replace(/[^\w-]/g, '-').slice(0, 40)}-${Date.now().toString(36).slice(-5)}`;
+  const conf = path.join(casa, '.config/inema/tmux-cc.conf');
+  const env = { ...ambienteGrafico(), ...ambiente };
+  // ao sair do programa, sobra um bash na mesma pasta em vez de a janela sumir
+  const linha = comando ? `bash -lic ${aspas(`${comando}; exec bash -i`)}` : 'bash -li';
+  await roda('systemd-run', ['--user', '--scope', '--quiet', '--collect', `--unit=mosaico-${nome}`,
+    'tmux', '-u', '-L', SOQUETE, ...(existsSync(conf) ? ['-f', conf] : []), 'new-session', '-d', '-s', nome, '-c', pasta, '-x', '160', '-y', '45',
+    ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), linha], { env: ambienteTmux, timeout: 10000 });
+  return { id: 't:' + nome };
+}
+
+export async function novo({ projeto, tipo }) {
+  if (!Object.hasOwn(COMANDOS, tipo)) throw new Aviso('Escolha Claude, Codex ou Bash.');
+  if (typeof projeto !== 'string' || !(await projetos()).includes(projeto)) throw new Aviso('Escolha um projeto da lista.');
+  return abrirNoTmux({ base: projeto, pasta: path.join(PROJETOS, projeto), comando: COMANDOS[tipo]() });
+}
+
+export async function focar(id) {
+  const { aba } = await achar(id);
+  if (!aba) throw new Aviso('Este terminal não é uma aba do RDP.');
+  const r = await pedirAoLeitor({ cmd: 'focar', titulo: aba.titulo });
+  if (!r.ok) throw new Aviso(r.erro);
+  return {};
+}
+
+export async function encerrar(id) {
+  const { painel } = await achar(id);
+  if (!painel) throw new Aviso('Só dá para encerrar por aqui os terminais do Mosaico. Feche esta aba no RDP.');
+  await tmux('kill-session', '-t', '=' + painel.nome);
+  return {};
+}
+
+/** Tira a conversa da aba do RDP e continua a mesma conversa no tmux (claude --resume). */
+const trazendo = new Set();
+export async function trazer(id) {
+  const { sessao: velha, aba } = await achar(id);
+  if (!aba || !velha) throw new Aviso('Só dá para trazer uma conversa do Claude que está numa aba do RDP.');
+  const sid = velha.sessionId;
+  if (trazendo.has(sid)) throw new Aviso('Esta conversa já está sendo trazida.');
+  trazendo.add(sid);
+  try {
+    const s = await lerJson(path.join(velha.conta, 'sessions', velha.pid + '.json'));
+    if (!s || s.sessionId !== sid || !vivo(s)) throw new Aviso('Esta conversa já fechou ou mudou. Atualize e tente de novo.');
+    if (s.status !== 'idle') throw new Aviso('Ela ainda está trabalhando ou tem comando rodando. Espere parar para trazer.');
+    const conversa = path.join(velha.conta, 'projects', pastaDoTranscript(s.cwd), sid + '.jsonl');
+    if (!existsSync(conversa)) throw new Aviso('Não achei a conversa salva em disco, então não fechei a aba.');
+    if (!existsSync(s.cwd)) throw new Aviso('A pasta desta conversa não existe mais, então não fechei a aba.');
+    process.kill(s.pid, 'SIGTERM');
+    for (let i = 0; i < 50 && vivo(s); i++) await espera(200);
+    if (vivo(s)) throw new Aviso('O Claude da aba não fechou em 10 segundos. Nada foi aberto aqui, para não duplicar.');
+    const padrao = path.basename(velha.conta) === '.claude';
+    return await abrirNoTmux({
+      base: limparTitulo(s.name) || path.basename(s.cwd), pasta: s.cwd,
+      comando: `${COMANDOS.claude()} --resume ${aspas(sid)}`,
+      // mesma conta de antes: as duas conhecidas pelo lançador; outra, pela pasta de login
+      ambiente: padrao ? { CC_CONTA_FORCE: 'nei' } : path.basename(velha.conta) === '.claude-inematds' ? { CC_CONTA_FORCE: 'inematds' } : { CLAUDE_CONFIG_DIR: velha.conta },
+    });
+  } finally { trazendo.delete(sid); }
+}

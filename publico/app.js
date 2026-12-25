@@ -1,0 +1,300 @@
+'use strict';
+const $ = (id) => document.getElementById(id);
+const ESTADOS = [['esperando', 'Esperando você'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['parado', 'Parado'], ['livre', 'Sem Claude']];
+const NOMES = Object.fromEntries(ESTADOS);
+let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
+
+// ── ferramentas ─────────────────────────────────────────────────────────────
+function el(tag, props = {}, ...filhos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (v == null) continue; if (k in n && k !== 'style') n[k] = v; else n.setAttribute(k, v); }
+  n.append(...filhos.filter((f) => f != null && f !== false));
+  return n;
+}
+function icone(estado) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  s.setAttribute('aria-hidden', 'true'); s.setAttribute('viewBox', '0 0 24 24'); u.setAttribute('href', '#i-' + estado); s.append(u);
+  return s;
+}
+const selo = (e) => el('span', { className: 'est e-' + e }, icone(e), NOMES[e]);
+async function api(rota, corpo) {
+  const r = await fetch(rota, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && rota !== '/entrar') mostrarEntrada();
+  if (!r.ok) throw new Error(j.erro || 'Sem resposta do Mosaico.');
+  return j;
+}
+function ha(ms) {
+  if (!ms) return '';
+  const m = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+  return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} d`;
+}
+const projetoDe = (c) => [c.projeto, c.ativo].filter(Boolean).join(' → ');
+function pintar(linhas) {
+  return linhas.map((l) => {
+    const t = l.replace(/^\s*(\d+\s+)?/, '');
+    return el('span', { className: /^!/.test(t) ? 'l-perg' : /^\+ /.test(t) ? 'l-mais' : /^- (Terminei|Falhou)/.test(t) ? 'l-menos' : '' }, l);
+  });
+}
+function ctx(c) {
+  const v = c.info?.ctx;
+  return v == null ? null : el('span', { className: 'ctx' + (v >= 70 ? ' cheio' : ''), title: 'Contexto usado', style: `--v:${Math.min(100, v)}%` }, el('i'), `ctx ${Math.round(v)}%`);
+}
+const modelo = (c) => (c.info?.modelo ? [c.info.modelo, c.info.esforco].filter(Boolean).join('/') : null);
+
+// ── entrada ─────────────────────────────────────────────────────────────────
+function mostrarEntrada() { fecharFoco(); $('painel').hidden = true; $('entrada').hidden = false; $('codigo').focus(); }
+$('form-entrada').onsubmit = async (e) => {
+  e.preventDefault(); $('erro-entrada').textContent = '';
+  try { await api('/entrar', { codigo: $('codigo').value }); $('codigo').value = ''; iniciar(); } catch (x) { $('erro-entrada').textContent = x.message; }
+};
+
+// ── estado ao vivo ──────────────────────────────────────────────────────────
+let canal = null, volta = null;
+const wsUrl = (r) => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${r}`;
+function ligar() {
+  clearTimeout(volta);
+  if (canal && canal.readyState < 2) return;
+  const ws = canal = new WebSocket(wsUrl('/ws/mosaico'));
+  ws.onmessage = (m) => { dados = JSON.parse(m.data); aviso(dados.avisoRdp); desenhar(); };
+  ws.onclose = async () => {
+    if (canal !== ws) return;
+    const r = await fetch('/api/projetos').catch(() => null);
+    if (r?.status === 401) return mostrarEntrada();
+    if (!r) aviso('Sem ligação com a máquina. Tentando de novo…');
+    volta = setTimeout(ligar, 2000);
+  };
+}
+function aviso(t) { $('aviso').hidden = !t; $('aviso').textContent = t || ''; }
+document.addEventListener('visibilitychange', () => {        // aba escondida não fica pedindo leitura
+  if ($('painel').hidden) return;
+  if (document.hidden) { const c = canal; canal = null; clearTimeout(volta); c?.close(); } else ligar();
+});
+
+// ── grade ───────────────────────────────────────────────────────────────────
+const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
+function cartao(c) {
+  let n = nos.get(c.id);
+  if (!n) { n = el('button', { type: 'button' }); n.onclick = () => abrir(c.id); nos.set(c.id, n); }
+  const marca = JSON.stringify([c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.podeFechar, c.info, c.conta, c.projeto, c.ativo, ha(c.desde)]);
+  if (n.marca === marca) return n;
+  n.marca = marca;
+  n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '');
+  const frase = c.pergunta || c.situacao;
+  n.replaceChildren(
+    el('span', { className: 'c-topo' },
+      el('span', { className: 'c-linha' }, selo(c.estado), el('span', {}, ha(c.desde))),
+      el('span', { className: 'c-nome' }, c.nome),
+      el('span', { className: 'c-proj' }, projetoDe(c))),
+    el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas))),
+    ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta ? '' : ' quieta') }, el('span', {}, frase))] : []),
+    el('span', { className: 'c-pe' }, ctx(c), modelo(c) && el('span', { className: 'c-modelo' }, modelo(c)), c.conta && el('span', { className: 'c-modelo' }, c.conta),
+      c.podeFechar ? el('span', { className: 'chip' }, 'pode fechar') : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
+  return n;
+}
+function desenhar() {
+  const conta = (e) => dados.cartoes.filter((c) => c.estado === e).length;
+  const esperando = conta('esperando');
+  document.title = (esperando ? `(${esperando}) ` : '') + 'Mosaico';
+  if ($('filtros').marca !== (filtro + ESTADOS.map(([e]) => conta(e)))) {
+    $('filtros').marca = filtro + ESTADOS.map(([e]) => conta(e));
+    $('filtros').replaceChildren(...ESTADOS.filter(([e]) => conta(e) || filtro === e).map(([e, nome]) => {
+      const b = el('button', { type: 'button', className: '' }, el('span', { className: 'est e-' + e }, icone(e)), nome, el('b', {}, String(conta(e))));
+      b.setAttribute('aria-pressed', filtro === e); b.onclick = () => { filtro = filtro === e ? null : e; desenhar(); };
+      return b;
+    }));
+  }
+  $('cotas').replaceChildren(...dados.cotas.map((q) => el('span', {}, el('b', {}, q.conta), ' ',
+    [q.h5 != null && `5 h: ${q.h5}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${q.semana}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota')),
+    ...(dados.semTela ? [el('span', {}, `${dados.semTela} ${dados.semTela > 1 ? 'sessões' : 'sessão'} do Claude sem tela (robôs)`)] : []));
+  const q = $('busca').value.trim().toLocaleLowerCase();
+  const lista = dados.cartoes.filter((c) => (!filtro || c.estado === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q)));
+  const foco = document.activeElement;
+  const secoes = ESTADOS.map(([e, nome]) => [nome, lista.filter((c) => c.estado === e)]).filter(([, l]) => l.length);
+  const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
+  const prontos = secoes.map(([nome, l]) => [nome, l.map(cartao)]);
+  if ($('grade').ordem !== ordem) {
+    $('grade').ordem = ordem;
+    $('grade').replaceChildren(...(prontos.length ? prontos.map(([nome, l]) => el('section', {}, el('h2', {}, nome, el('span', {}, String(l.length))), el('div', { className: 'cartoes' }, ...l)))
+      : [el('p', { className: 'vazio' }, dados.cartoes.length ? 'Nenhum terminal com esse filtro.' : 'Nenhum terminal aberto. Use Novo terminal para começar.')]));
+    if (foco?.classList?.contains('cartao') && foco.isConnected) foco.focus();
+  }
+  const vivos = new Set(dados.cartoes.map((c) => c.id));
+  for (const id of nos.keys()) if (!vivos.has(id)) nos.delete(id);
+  if (aberto) atualizarFoco();
+}
+$('busca').oninput = desenhar;
+function tamanho(t) {
+  document.body.className = 't-' + t; try { localStorage.mosaicoTam = t; } catch { /* sem armazenamento */ }
+  for (const b of document.querySelectorAll('[data-tam]')) b.setAttribute('aria-pressed', b.dataset.tam === t);
+}
+for (const b of document.querySelectorAll('[data-tam]')) b.onclick = () => tamanho(b.dataset.tam);
+let salvo = 'm'; try { salvo = localStorage.mosaicoTam || 'm'; } catch { /* sem armazenamento */ }
+tamanho(salvo);
+
+// ── tela cheia ──────────────────────────────────────────────────────────────
+const acharCartao = (id) => dados.cartoes.find((c) => c.id === id);
+function abrir(id) {
+  if (aberto === id) return;
+  fecharPalco(); aberto = id; $('cheio').hidden = false;
+  if (location.hash !== '#' + encodeURIComponent(id)) history[location.hash ? 'replaceState' : 'pushState'](null, '', '#' + encodeURIComponent(id));
+  atualizarFoco();
+}
+function fecharPalco() { palco?.fechar(); palco = null; $('palco').replaceChildren(); $('teclas').hidden = true; }
+function fecharFoco() {
+  if (!aberto) return;
+  const id = aberto; aberto = null; fecharPalco(); $('cheio').hidden = true;
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  nos.get(id)?.focus();
+}
+$('voltar').onclick = fecharFoco;
+window.onpopstate = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && acharCartao(id)) abrir(id); else fecharFoco(); };
+
+function ordemDoTrilho() { return ESTADOS.flatMap(([e]) => dados.cartoes.filter((c) => c.estado === e)); }
+function vizinho(passo) { const l = ordemDoTrilho(), i = l.findIndex((c) => c.id === aberto); if (l.length) abrir(l[(i + passo + l.length) % l.length].id); }
+document.addEventListener('keydown', (e) => {
+  if (!aberto || document.querySelector('dialog[open]')) return;
+  if (e.altKey && (e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); e.stopPropagation(); vizinho(e.key === 'PageDown' ? 1 : -1); }
+  else if (e.key === 'Escape' && palco?.tipo === 'espelho') fecharFoco();
+}, true);
+
+function atualizarFoco() {
+  const c = acharCartao(aberto);
+  const lista = ordemDoTrilho(), marca = JSON.stringify([aberto, lista.map((x) => [x.id, x.estado, x.nome, x.ativo, x.projeto])]);
+  if ($('trilho').marca !== marca) {
+    $('trilho').marca = marca;
+    $('trilho').replaceChildren(...lista.map((x) => {
+      const b = el('button', { type: 'button', className: 'mini', title: NOMES[x.estado] }, el('span', { className: 'e-' + x.estado, 'aria-label': NOMES[x.estado], role: 'img' }, icone(x.estado)), el('span', {}, x.nome), el('small', {}, x.ativo || x.projeto || ''));
+      if (x.id === aberto) b.setAttribute('aria-current', 'true');
+      b.onclick = () => abrir(x.id);
+      return b;
+    }));
+    $('trilho').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  }
+  if (!c) { if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
+  $('foco-estado').replaceChildren(selo(c.estado));
+  $('foco-nome').textContent = c.nome; $('foco-sub').textContent = projetoDe(c);
+  const i = c.info;
+  $('foco-info').replaceChildren(...[ctx(c), modelo(c), c.conta, i?.custo ? `US$ ${i.custo.toFixed(2)}` : null, i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null, ha(c.desde)].filter(Boolean).map((x) => (typeof x === 'string' ? el('span', {}, x) : x)));
+  // no terminal completo a pergunta já está na tela; no espelho ela ajuda, sobretudo no celular
+  $('foco-pergunta').hidden = !(c.pergunta && c.tipo === 'rdp');
+  if (c.pergunta) $('foco-pergunta').replaceChildren(el('b', {}, 'Pergunta:'), c.pergunta);
+  const chave = c.id + c.tipo + c.estado;
+  if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(...acoes(c)); }
+  if (!palco) { if (c.tipo === 'tmux') completo(c); else espelho(c); }
+  palco.atualizar?.(c);
+}
+function acoes(c) {
+  if (c.tipo === 'tmux') {
+    const b = el('button', { type: 'button' }, 'Encerrar');
+    b.onclick = () => confirmar('Encerrar este terminal?', `“${c.nome}” e tudo o que estiver rodando nele param. A conversa do Claude continua salva e pode ser retomada depois.`, 'Encerrar', async () => { await api('/api/encerrar', { id: c.id }); fecharFoco(); });
+    return [b];
+  }
+  const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
+  ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
+  if (!c.info && !c.conta) return [ver];
+  const pode = c.estado === 'parado' || c.estado === 'esperando';
+  const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
+  traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
+  return [ver, traz];
+}
+async function esperarCartao(id) {
+  for (let i = 0; i < 40 && !acharCartao(id); i++) await new Promise((r) => setTimeout(r, 200));
+  abrir(id);
+}
+
+/** Aba do RDP: a tela dela ao vivo, só leitura. */
+function espelho(c) {
+  const pre = el('pre', { className: 'm-tela', tabIndex: 0 });
+  $('palco').append(pre);
+  let ultima = null, colunas = 80;
+  const ajustar = () => { pre.style.fontSize = innerWidth <= 760 ? '12px' : Math.max(9, Math.min(16, (pre.clientWidth - 30) / (colunas * 0.6))) + 'px'; };
+  const obs = new ResizeObserver(ajustar); obs.observe($('palco'));
+  palco = { tipo: 'espelho', fechar: () => obs.disconnect(), atualizar(x) {
+    if (x.tela === ultima) return;
+    ultima = x.tela;
+    const noFim = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60, linhas = x.tela.split('\n');
+    colunas = Math.max(80, ...linhas.map((l) => l.length));
+    pre.replaceChildren(...pintar(linhas)); ajustar();
+    if (noFim) pre.scrollTop = pre.scrollHeight;
+  } };
+  if (!c) pre.textContent = 'Este terminal fechou.';
+}
+
+/** Terminal do tmux: completo, com teclado. */
+function completo(c) {
+  const caixa = el('div', { className: 'term' }); $('palco').append(caixa);
+  const toque = matchMedia('(pointer: coarse)').matches;
+  const term = new Terminal({ fontFamily: "'JetBrains Mono', 'DejaVu Sans Mono', monospace", fontSize: toque ? 12 : 14, cursorBlink: true, scrollback: 0, allowProposedApi: false,
+    theme: { background: '#08080b', foreground: '#e9e9ee', cursor: '#facc15', selectionBackground: '#4a4320' } });
+  const fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open(caixa);
+  let ws, fim = false, tentativa, falhas = 0;
+  const manda = (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
+  const medir = () => { if (!caixa.clientWidth) return; fit.fit(); manda({ c: term.cols, l: term.rows }); };
+  function conectar() {
+    try { fit.fit(); } catch { /* ainda sem tamanho */ }
+    ws = new WebSocket(wsUrl(`/ws/terminal?nome=${encodeURIComponent(c.tmux)}&c=${term.cols}&l=${term.rows}`));
+    ws.onopen = () => { falhas = 0; term.reset(); medir(); };
+    ws.onmessage = (m) => term.write(m.data);
+    ws.onclose = (e) => {
+      if (fim) return;
+      if (e.code === 4004) { term.write('\r\n\x1b[33mEste terminal fechou.\x1b[0m\r\n'); return; }
+      if (++falhas === 1) term.write('\r\n\x1b[33mCaiu a ligação. Religando…\x1b[0m\r\n');
+      tentativa = setTimeout(conectar, Math.min(10000, 800 * falhas));
+    };
+  }
+  term.onData((d) => manda({ d }));
+  term.attachCustomKeyEventHandler((e) => {
+    if (e.type !== 'keydown') return true;
+    if (e.altKey && (e.key === 'PageDown' || e.key === 'PageUp')) return false;
+    if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'v') return false;               // o navegador cola
+    if (e.ctrlKey && e.key.toLowerCase() === 'c' && (e.shiftKey || term.hasSelection()) && term.hasSelection()) { e.preventDefault(); copiar(term.getSelection()); term.clearSelection(); return false; }
+    return true;
+  });
+  const obs = new ResizeObserver(() => { clearTimeout(obs.t); obs.t = setTimeout(medir, 80); }); obs.observe($('palco'));
+  const TECLAS = [['Esc', '\x1b'], ['Enter', '\r'], ['↑', '\x1b[A'], ['↓', '\x1b[B'], ['Tab', '\t'], ['⇧Tab', '\x1b[Z'], ['Ctrl C', '\x03'], ['1', '1'], ['2', '2'], ['3', '3']];
+  if (toque) { $('teclas').hidden = false; $('teclas').replaceChildren(...TECLAS.map(([n, d]) => { const b = el('button', { type: 'button' }, n); b.onpointerdown = (e) => e.preventDefault(); b.onclick = () => manda({ d }); return b; })); }
+  palco = { tipo: 'completo', fechar() { fim = true; clearTimeout(tentativa); obs.disconnect(); ws?.close(); term.dispose(); } };
+  document.fonts.load("14px 'JetBrains Mono'").catch(() => {}).finally(() => { if (!fim) { conectar(); if (!toque) term.focus(); } });
+}
+function copiar(t) {
+  if (navigator.clipboard) return navigator.clipboard.writeText(t).catch(() => {});
+  const a = el('textarea', { value: t }), antes = document.activeElement; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); antes?.focus();   // http na rede Tailscale
+}
+
+// ── janelas ─────────────────────────────────────────────────────────────────
+for (const b of document.querySelectorAll('[data-fechar]')) b.onclick = () => b.closest('dialog').close();
+function confirmar(titulo, texto, sim, faz) {
+  $('confirma-titulo').textContent = titulo; $('confirma-texto').textContent = texto; $('confirma-erro').textContent = '';
+  const b = $('confirma-sim'); b.textContent = sim; b.disabled = false; b.hidden = false;
+  b.onclick = async () => { b.disabled = true; b.textContent = 'Um momento…'; try { await faz(); $('confirma').close(); } catch (e) { $('confirma-erro').textContent = e.message; b.textContent = sim; b.disabled = false; } };
+  $('confirma').showModal();
+}
+function alerta(t) { confirmar('Não deu certo', t, '', () => {}); $('confirma-sim').hidden = true; }
+
+function listarProjetos() {
+  const q = $('projeto').value.trim().toLocaleLowerCase();
+  const l = projetos.filter((p) => p.toLocaleLowerCase().includes(q)).slice(0, 60);
+  if (!l.includes(escolhido)) escolhido = q && l.length ? (l.find((p) => p.toLocaleLowerCase() === q) || l[0]) : null;
+  $('criar').disabled = !escolhido;
+  $('lista-projetos').replaceChildren(...l.map((p) => { const b = el('button', { type: 'button', role: 'option' }, p); b.setAttribute('aria-selected', p === escolhido); b.onclick = () => { escolhido = p; listarProjetos(); }; b.ondblclick = () => $('form-novo').requestSubmit(); return b; }));
+}
+$('abrir-novo').onclick = async () => {
+  $('erro-novo').textContent = ''; $('projeto').value = ''; escolhido = null; $('novo').showModal(); $('projeto').focus();
+  try { projetos = await api('/api/projetos'); listarProjetos(); } catch (e) { $('erro-novo').textContent = e.message; }
+};
+$('projeto').oninput = () => { escolhido = null; listarProjetos(); };
+$('form-novo').onsubmit = async (e) => {
+  e.preventDefault(); if (!escolhido) return;
+  $('criar').disabled = true; $('erro-novo').textContent = '';
+  try { const r = await api('/api/novo', { projeto: escolhido, tipo: new FormData($('form-novo')).get('tipo') }); $('novo').close(); await esperarCartao(r.id); } catch (x) { $('erro-novo').textContent = x.message; }
+  $('criar').disabled = false;
+};
+
+// ── início ──────────────────────────────────────────────────────────────────
+async function iniciar() {
+  try { dados = await api('/api/estado'); } catch (e) { if (!$('entrada').hidden) return; $('painel').hidden = false; aviso(e.message); volta = setTimeout(iniciar, 3000); return; }
+  $('entrada').hidden = true; $('painel').hidden = false; aviso(dados.avisoRdp); desenhar(); ligar();
+  const id = decodeURIComponent(location.hash.slice(1)); if (id && acharCartao(id)) abrir(id);
+}
+iniciar();

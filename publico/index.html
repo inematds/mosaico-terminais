@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0c0c10">
+<title>Mosaico</title>
+<link rel="icon" href="/icone.svg">
+<link rel="stylesheet" href="/v/xterm.css">
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="i-esperando" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/><path d="M10.5 9.5a2 2 0 1 1 2.6 2c-.7.3-1.1.7-1.1 1.4M12 15.6v.1"/></symbol>
+  <symbol id="i-trabalhando" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+  <symbol id="i-fundo" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-parado" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-livre" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
+</svg>
+
+<main id="entrada" hidden>
+  <form id="form-entrada">
+    <img src="/icone.svg" width="56" height="56" alt="">
+    <h1>Mosaico</h1>
+    <label for="codigo">Código de acesso</label>
+    <input id="codigo" type="password" autocomplete="current-password" required>
+    <button class="acao">Entrar</button>
+    <p class="erro" id="erro-entrada" role="alert"></p>
+    <p class="dica">O código está nesta máquina. Para ver: <code>~/projetos/mosaico-terminais/mosaico.sh codigo</code></p>
+  </form>
+</main>
+
+<div id="painel" hidden>
+  <header id="topo">
+    <h1><img src="/icone.svg" width="26" height="26" alt="">Mosaico</h1>
+    <nav id="filtros" aria-label="Filtrar por estado"></nav>
+    <input id="busca" type="search" placeholder="Buscar terminal ou projeto" aria-label="Buscar terminal ou projeto">
+    <div class="tamanho" role="group" aria-label="Tamanho dos cartões">
+      <button data-tam="p" aria-label="Cartões pequenos">P</button><button data-tam="m" aria-label="Cartões médios">M</button><button data-tam="g" aria-label="Cartões grandes">G</button>
+    </div>
+    <button class="acao" id="abrir-novo">Novo terminal</button>
+  </header>
+  <div id="cotas"></div>
+  <p id="aviso" role="status" hidden></p>
+  <div id="grade"></div>
+</div>
+
+<div id="cheio" hidden>
+  <aside id="trilho" aria-label="Todos os terminais"></aside>
+  <section id="foco">
+    <header id="foco-topo">
+      <button id="voltar">Todos</button>
+      <span id="foco-estado"></span>
+      <div class="foco-nome"><h2 id="foco-nome"></h2><p id="foco-sub"></p></div>
+      <div id="foco-info"></div>
+      <div id="foco-acoes"></div>
+    </header>
+    <p id="foco-pergunta" hidden></p>
+    <div id="palco"></div>
+    <div id="teclas" hidden></div>
+  </section>
+</div>
+
+<dialog id="novo">
+  <form id="form-novo">
+    <h2>Novo terminal</h2>
+    <fieldset class="tipos"><legend>O que abrir</legend>
+      <label><input type="radio" name="tipo" value="claude" checked><span>Claude</span></label>
+      <label><input type="radio" name="tipo" value="codex"><span>Codex</span></label>
+      <label><input type="radio" name="tipo" value="bash"><span>Bash</span></label>
+    </fieldset>
+    <label for="projeto">Projeto</label>
+    <input id="projeto" placeholder="Digite parte do nome" autocomplete="off">
+    <div id="lista-projetos" role="listbox" aria-label="Projetos"></div>
+    <p class="erro" id="erro-novo" role="alert"></p>
+    <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao" id="criar" disabled>Abrir</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirma">
+  <h2 id="confirma-titulo"></h2>
+  <p id="confirma-texto"></p>
+  <p class="erro" id="confirma-erro" role="alert"></p>
+  <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao" id="confirma-sim"></button></div>
+</dialog>
+
+<script src="/v/xterm.js"></script>
+<script src="/v/fit.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

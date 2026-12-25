@@ -1,0 +1,171 @@
+// Servidor do Mosaico: entrega a tela, empurra o estado dos terminais e liga o navegador ao tmux.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pty from 'node-pty';
+import { WebSocketServer } from 'ws';
+import { criarAcesso } from './acesso.mjs';
+import { Aviso, SOQUETE, ambienteTmux, encerrar, focar, mosaico, novo, pararLeitor, projetos, tmux, trazer } from './fontes.mjs';
+
+const aqui = path.dirname(fileURLToPath(import.meta.url));
+const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
+const RITMO = 2500;
+const acesso = criarAcesso(process.env.MOSAICO_ESTADO || path.join(aqui, '.state'));
+
+// ── endereços aceitos: esta máquina e a rede Tailscale. Nunca 0.0.0.0. ──────
+const hosts = new Set(['127.0.0.1', 'localhost', ...(process.env.MOSAICO_HOSTS || '').split(',').filter(Boolean)]);
+function enderecoTailscale() {
+  if (process.env.MOSAICO_REDE === 'local') return null;
+  try {
+    const eu = JSON.parse(execFileSync('tailscale', ['status', '--json', '--peers=false'], { timeout: 4000, stdio: ['ignore', 'pipe', 'ignore'] })).Self;
+    const ip = eu.TailscaleIPs?.find((i) => /^100\./.test(i));
+    if (ip) { const nome = eu.DNSName.replace(/\.$/, ''); hosts.add(ip); hosts.add(nome); hosts.add(nome.split('.')[0]); }
+    return ip ?? null;
+  } catch { return null; }
+}
+const hostDe = (v) => { try { return new URL('http://' + v).hostname; } catch { return ''; } };
+const hostOk = (req) => hosts.has(hostDe(req.headers.host || ''));
+const origemOk = (req) => { try { return new URL(req.headers.origin).host === req.headers.host; } catch { return false; } };
+
+// ── http ────────────────────────────────────────────────────────────────────
+const nm = 'node_modules/';
+const ARQUIVOS = {
+  '/': ['publico/index.html', 'text/html; charset=utf-8'],
+  '/app.js': ['publico/app.js', 'text/javascript; charset=utf-8'],
+  '/estilo.css': ['publico/estilo.css', 'text/css; charset=utf-8'],
+  '/icone.svg': ['publico/icone.svg', 'image/svg+xml'],
+  '/v/xterm.js': [nm + '@xterm/xterm/lib/xterm.js', 'text/javascript'],
+  '/v/fit.js': [nm + '@xterm/addon-fit/lib/addon-fit.js', 'text/javascript'],
+  '/v/xterm.css': [nm + '@xterm/xterm/css/xterm.css', 'text/css'],
+  '/v/sora.woff2': [nm + '@fontsource-variable/sora/files/sora-latin-wght-normal.woff2', 'font/woff2'],
+  '/v/inter.woff2': [nm + '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'font/woff2'],
+  '/v/mono.woff2': [nm + '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2', 'font/woff2'],
+};
+const json = (res, status, corpo, cab = {}) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cab }); res.end(JSON.stringify(corpo)); };
+async function corpoDe(req) { let t = ''; for await (const p of req) { t += p; if (t.length > 20000) throw new Aviso('Pedido grande demais.'); } try { return JSON.parse(t || '{}') ?? {}; } catch { throw new Aviso('Pedido inválido.'); } }
+
+const ACOES = {
+  '/api/novo': (b) => novo(b),
+  '/api/focar': (b) => focar(b.id),
+  '/api/trazer': (b) => trazer(b.id),
+  '/api/encerrar': (b) => encerrar(b.id),
+};
+
+async function atender(req, res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  try {
+    if (!hostOk(req)) return json(res, 403, { erro: 'Endereço não permitido.' });
+    const rota = new URL(req.url, 'http://x').pathname;
+    const arq = ARQUIVOS[rota];
+    if (req.method === 'GET' && arq) {
+      res.writeHead(200, { 'Content-Type': arq[1], 'Cache-Control': rota.startsWith('/v/') ? 'max-age=86400' : 'no-cache' });
+      return fs.createReadStream(path.join(aqui, arq[0])).pipe(res);
+    }
+    if (req.method === 'POST' && !origemOk(req)) return json(res, 403, { erro: 'Origem não permitida.' });
+    if (req.method === 'POST' && rota === '/entrar') {
+      const r = acesso.entrar((await corpoDe(req)).codigo);
+      if (r.erro === 'espere') return json(res, 429, { erro: 'Muitas tentativas. Espere um minuto.' });
+      if (r.erro) return json(res, 401, { erro: 'Código errado.' });
+      return json(res, 200, { ok: true }, { 'Set-Cookie': r.cookie });
+    }
+    const chave = acesso.chave(req);
+    if (!acesso.vale(chave)) return json(res, 401, { erro: 'Entre com o código.' });
+    if (req.method === 'GET' && rota === '/api/estado') return json(res, 200, await mosaico());
+    if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
+    if (req.method === 'POST' && rota === '/api/sair') {
+      acesso.sair(chave);
+      for (const c of wss.clients) if (c.chave === chave) c.close(1008);
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && Object.hasOwn(ACOES, rota)) {
+      const r = await ACOES[rota](await corpoDe(req));
+      agora();
+      return json(res, 200, { ok: true, ...r });
+    }
+    return json(res, 404, { erro: 'Não encontrado.' });
+  } catch (e) {
+    if (e instanceof Aviso) return json(res, 409, { erro: e.message });
+    console.error(e);
+    if (!res.headersSent) json(res, 500, { erro: 'Falhou aqui no servidor. Veja: journalctl --user -u mosaico-terminais' });
+  }
+}
+
+// ── ao vivo ─────────────────────────────────────────────────────────────────
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 20 });
+const vendo = new Set();                       // sem ninguém olhando, nada é lido
+let rodando = false, relogio = null, anterior = '';
+async function tique() {
+  if (rodando || !vendo.size) return;
+  rodando = true;
+  try {
+    const txt = JSON.stringify(await mosaico());
+    if (txt !== anterior) { anterior = txt; for (const ws of vendo) if (ws.readyState === 1) ws.send(txt); }
+  } catch (e) { console.error('leitura:', e.message); }
+  rodando = false;
+}
+const agora = () => setTimeout(tique, 150);
+
+function ligarMosaico(ws) {
+  vendo.add(ws);
+  if (anterior) ws.send(anterior);
+  relogio ??= setInterval(tique, RITMO);
+  tique();
+  ws.on('close', () => { vendo.delete(ws); if (!vendo.size) { clearInterval(relogio); relogio = null; anterior = ''; pararLeitor(); } });
+}
+
+const lim = (v, min, max, pad) => (Number.isInteger(v) ? Math.min(max, Math.max(min, v)) : pad);
+async function ligarTerminal(ws, nome, cols, rows) {
+  const fila = [];
+  let t = null, aberto = true;
+  const receber = (m) => {
+    if (typeof m.d === 'string') t.write(m.d);
+    else if (m.c) t.resize(lim(m.c, 20, 400, 120), lim(m.l, 5, 200, 32));
+  };
+  ws.on('message', (cru) => { let m; try { m = JSON.parse(cru); } catch { return; } if (!m) return; if (t) receber(m); else fila.push(m); });
+  ws.on('close', () => { aberto = false; try { t?.kill(); } catch { /* já saiu */ } });
+  try { await tmux('has-session', '-t', '=' + nome); } catch { return ws.close(4004, 'fechado'); }
+  if (!aberto) return;
+  t = pty.spawn('tmux', ['-u', '-L', SOQUETE, 'attach-session', '-t', '=' + nome], { name: 'xterm-256color', cols, rows, env: ambienteTmux });
+  t.onData((d) => {
+    if (ws.readyState !== 1) return;
+    if (ws.bufferedAmount > 4e6) return ws.close(1013, 'rede lenta');
+    ws.send(d);
+  });
+  t.onExit(() => { if (ws.readyState === 1) ws.close(4004, 'fechado'); });
+  fila.forEach(receber);
+}
+
+function subirWs(req, soq, cabeca) {
+  const u = new URL(req.url, 'http://x'), chave = acesso.chave(req);
+  const nome = u.searchParams.get('nome') || '';
+  const rota = u.pathname === '/ws/mosaico' || (u.pathname === '/ws/terminal' && /^[\w-]{1,80}$/.test(nome));
+  if (!hostOk(req) || !origemOk(req) || !acesso.vale(chave) || !rota) { soq.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return soq.destroy(); }
+  wss.handleUpgrade(req, soq, cabeca, (ws) => {
+    ws.chave = chave; ws.vivo = true;
+    ws.on('pong', () => { ws.vivo = true; }); ws.on('error', () => {});
+    if (u.pathname === '/ws/mosaico') ligarMosaico(ws);
+    else ligarTerminal(ws, nome, lim(Number(u.searchParams.get('c')), 20, 400, 120), lim(Number(u.searchParams.get('l')), 5, 200, 32)).catch((e) => { console.error(e); ws.close(1011); });
+  });
+}
+setInterval(() => { for (const ws of wss.clients) { if (!ws.vivo || !acesso.vale(ws.chave)) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); } }, 30_000).unref();
+
+// ── escuta ──────────────────────────────────────────────────────────────────
+function escutar(ip) {
+  const s = http.createServer(atender);
+  s.on('upgrade', subirWs);
+  return new Promise((ok) => {
+    s.once('error', (e) => { console.error(`não abri em ${ip}:${PORTA}: ${e.code}`); ok(false); });
+    s.listen(PORTA, ip, () => { console.log(`Mosaico em http://${ip}:${PORTA}`); ok(true); });
+  });
+}
+if (!(await escutar('127.0.0.1'))) process.exit(1);
+(async function rede() {                       // o Tailscale pode subir depois deste serviço
+  if (process.env.MOSAICO_REDE === 'local') return;
+  const ip = enderecoTailscale();
+  if (!ip || !(await escutar(ip))) setTimeout(rede, 30_000).unref();
+})();
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { pararLeitor(); process.exit(0); });

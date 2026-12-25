@@ -1,0 +1,107 @@
+// Regras puras: o que cada terminal está fazendo e qual sessão é qual aba. Sem disco e sem processo.
+
+/** Tira o símbolo que o Claude põe na frente do título ("✳ ", "◐ "). */
+export const limparTitulo = (t) => (t || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+
+const CAIXA = /─{10,}/;
+const PROMPT = /^\s*❯/;
+
+/** Só a conversa: corta a caixa de digitação e a statusline do pé da tela do Claude. */
+export function miolo(texto) {
+  const linhas = (texto || '').replace(/\u00a0/g, ' ').split('\n').map((l) => l.trimEnd());
+  for (let i = linhas.length - 1; i > 0; i--) {
+    if (PROMPT.test(linhas[i]) && CAIXA.test(linhas[i - 1])) return linhas.slice(0, i - 1);
+  }
+  return linhas;
+}
+
+/** As últimas linhas com conteúdo, sem buracos em branco seguidos. */
+export function resumoDaTela(texto, n = 14) {
+  const out = [];
+  for (const l of miolo(texto)) if (l.trim() || (out.length && out.at(-1).trim())) out.push(l);
+  while (out.length && !out.at(-1).trim()) out.pop();
+  return out.slice(-n);
+}
+
+/** Texto depois de um rótulo ("Situação:"), juntando a quebra de linha da tela. Vale o último. */
+export function trecho(texto, rotulo) {
+  const linhas = ultimaResposta(texto).split('\n');
+  for (let i = linhas.length - 1; i >= 0; i--) {
+    const p = linhas[i].indexOf(rotulo);
+    if (p < 0) continue;
+    const partes = [linhas[i].slice(p + rotulo.length)];
+    for (let j = i + 1; j < linhas.length && j < i + 4; j++) {
+      const l = linhas[j].replace(/^\s*\d*\s*/, '');
+      if (!l || /^[-+!✻⏺●]/.test(l)) break;
+      partes.push(l);
+    }
+    return partes.join(' ').replace(/\s+/g, ' ').trim().slice(0, 260);
+  }
+  return null;
+}
+
+export const pergunta = (texto) => trecho(texto, 'Sua resposta:') || trecho(texto, '🧠 precisa de você:');
+
+/** Só o que veio depois da última mensagem do usuário: pergunta antiga já respondida não conta. */
+function ultimaResposta(texto) {
+  const l = miolo(texto);
+  for (let i = l.length - 1; i >= 0; i--) if (PROMPT.test(l[i]) && !/^\s*❯\s*\d+\./.test(l[i])) return l.slice(i + 1).join('\n');
+  return l.join('\n');
+}
+
+/**
+ * esperando  = parou e tem pergunta ou escolha na tela
+ * trabalhando = o Claude está respondendo
+ * fundo      = o Claude parou, mas um comando dele segue rodando
+ * parado     = terminou; livre = bash ou programa sem sessão do Claude
+ */
+export function estadoDoTerminal({ status, titulo, texto, temSessao }) {
+  if (!temSessao) return /^[◐◑◒◓⠀-⣿]/u.test(titulo || '') ? 'trabalhando' : 'livre';
+  if (status === 'busy') return 'trabalhando';
+  const resp = ultimaResposta(texto);
+  const escolha = /^\s*❯\s*\d+\.\s/m.test(texto || '');
+  if (escolha || /Sua resposta:|🧠 precisa de você/.test(resp)) return 'esperando';
+  if (status === 'shell') return 'fundo';
+  if (status === 'idle') return 'parado';
+  return 'esperando';
+}
+
+export const podeFechar = (texto) => {
+  const s = ultimaResposta(texto).replace(/\s+/g, ' ');
+  return /pode fechar (o|este) terminal/i.test(s) && !/não feche/i.test(s);
+};
+
+/** Pasta que aparece na statusline da própria tela: "usuario@maquina:/pasta → outro". */
+const pastaNaTela = (texto) => [...(texto || '').matchAll(/\S+@\S+?:(\/\S+)/g)].at(-1)?.[1] ?? null;
+
+/**
+ * Liga cada aba à sua sessão pelo nome. Nome repetido desempata pela pasta que está na tela;
+ * se ainda sobrar dúvida, a aba fica sem sessão: melhor não dizer do que mostrar o dado errado.
+ */
+export function casar(abas, sessoes) {
+  const usadas = new Set();
+  const nomes = new Map();
+  for (const a of abas) { const n = limparTitulo(a.titulo); nomes.set(n, (nomes.get(n) || 0) + 1); }
+  return abas.map((aba) => {
+    const nome = limparTitulo(aba.titulo);
+    let c = nome ? sessoes.filter((s) => limparTitulo(s.name) === nome && !usadas.has(s.sessionId)) : [];
+    if (c.length > 1 || nomes.get(nome) > 1) {
+      const pasta = pastaNaTela(aba.texto);
+      c = c.filter((s) => pasta && (pasta === s.cwd || pasta === s.pastaAtual));
+      const gemeas = abas.filter((b) => limparTitulo(b.titulo) === nome && pastaNaTela(b.texto) === pasta);
+      if (gemeas.length > 1) c = [];
+    }
+    if (c.length !== 1) return { aba, sessao: null };
+    usadas.add(c[0].sessionId);
+    return { aba, sessao: c[0] };
+  });
+}
+
+/** Duas telas iguais: a aba do RDP que só está mostrando um tmux que já tem cartão próprio. */
+export function mesmaTela(a, b) {
+  const f = (t) => (t || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(-12);
+  const x = f(a), y = new Set(f(b));
+  return x.length >= 3 && x.filter((l) => y.has(l)).length >= x.length * 0.8;
+}
+
+export const pastaDoTranscript = (cwd) => cwd.replace(/[^A-Za-z0-9]/g, '-');
