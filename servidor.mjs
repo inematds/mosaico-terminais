@@ -148,7 +148,7 @@ function subirWs(req, soq, cabeca) {
     ws.chave = chave; ws.vivo = true;
     ws.on('pong', () => { ws.vivo = true; }); ws.on('error', () => {});
     if (u.pathname === '/ws/mosaico') ligarMosaico(ws);
-    else ligarTerminal(ws, nome, lim(Number(u.searchParams.get('c')), 20, 400, 120), lim(Number(u.searchParams.get('l')), 5, 200, 32)).catch((e) => { console.error(e); ws.close(1011); });
+    else ligarTerminal(ws, nome, lim(Number(u.searchParams.get('c') ?? NaN), 20, 400, 120), lim(Number(u.searchParams.get('l') ?? NaN), 5, 200, 32)).catch((e) => { console.error(e); ws.close(1011); });
   });
 }
 setInterval(() => { for (const ws of wss.clients) { if (!ws.vivo || !acesso.vale(ws.chave)) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); } }, 30_000).unref();

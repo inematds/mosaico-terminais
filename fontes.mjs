@@ -32,7 +32,7 @@ function ambienteGrafico() {                    // DISPLAY do RDP atual, se houv
   for (const p of readdirSync('/proc')) {
     if (!/^\d+$/.test(p)) continue;
     try {
-      if (!readFileSync(`/proc/${p}/cmdline`, 'utf8').includes('gnome-terminal-server')) continue;
+      if (path.basename(readFileSync(`/proc/${p}/cmdline`, 'utf8').split('\0')[0]) !== 'gnome-terminal-server') continue;
       const e = readFileSync(`/proc/${p}/environ`, 'utf8').split('\0');
       return Object.fromEntries(e.filter((l) => /^(DISPLAY|XAUTHORITY)=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
     } catch { /* processo de outro usuário ou que já saiu */ }
@@ -82,15 +82,21 @@ export function pararLeitor() {
   for (const f of [...pedidos.values()]) f({ ok: false, erro: 'Leitura interrompida.' });
 }
 
-/** Abas de agora; se uma leitura falhar, vale a última por até 30 s, com aviso. */
-let boas = { em: 0, abas: [] };
+/**
+ * Abas de agora. O RDP nunca segura o resto: passou de 1,5 s, vale a última leitura (até 30 s atrás)
+ * e a resposta fica para a próxima volta. Leitor que falhou descansa antes de tentar de novo.
+ */
+let boas = { em: 0, abas: [] }, emCurso = null, descanso = { ate: 0, r: null };
 async function lerAbas() {
   if (!LER_ABAS) return { ok: true, abas: [] };
-  const r = await pedirAoLeitor({ cmd: 'ler' });
-  if (r.ok && r.abas.length) boas = { em: Date.now(), abas: r.abas };
-  else if (r.ok) pararLeitor();                 // sem abas: o RDP pode ter reiniciado, então religa na próxima
-  else if (Date.now() - boas.em < 30_000) return { ...r, abas: boas.abas };
-  return r;
+  const guardadas = (erro) => ({ ok: false, erro, abas: Date.now() - boas.em < 30_000 ? boas.abas : [] });
+  if (Date.now() < descanso.ate) return descanso.r.ok ? descanso.r : guardadas(descanso.r.erro);
+  emCurso ??= pedirAoLeitor({ cmd: 'ler' }).then((r) => {
+    if (r.ok && r.abas.length) boas = { em: Date.now(), abas: r.abas };
+    else { descanso = { ate: Date.now() + (r.ok ? 10_000 : 20_000), r }; if (r.ok) { boas.em = 0; pararLeitor(); } }   // sem abas: o RDP pode ter reiniciado
+    return r.ok ? r : guardadas(r.erro);
+  }).finally(() => { emCurso = null; });
+  return Promise.race([emCurso, espera(1500).then(() => guardadas('Lendo as abas do RDP…'))]);
 }
 
 // ── tmux ───────────────────────────────────────────────────────────────────
