@@ -247,9 +247,9 @@ function desenhar() {
       return b;
     }));
   }
-  $('cotas').replaceChildren(...dados.cotas.map((q) => el('span', { title: q.em ? `Lido ${ha(q.em * 1000)}` : null }, el('b', {}, [q.servico, q.conta].filter(Boolean).join(' ')), ' ',
-    q.semCredito ? 'sem créditos' : q.semUso ? 'sem uso nos últimos 7 dias' : [q.h5 != null && `5 h: ${q.h5}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${q.semana}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota')),
-    ...(dados.semTela ? [el('span', {}, `${dados.semTela} ${dados.semTela > 1 ? 'sessões' : 'sessão'} do Claude sem tela (robôs)`)] : []));
+  $('lista-cotas').replaceChildren(...dados.cotas.map((q) => el('span', { title: q.em ? `Lido ${ha(q.em * 1000)}` : null }, el('b', {}, [q.servico, q.conta].filter(Boolean).join(' ')), ' ',
+    q.semCredito ? 'sem créditos' : q.semUso ? 'sem uso nos últimos 7 dias' : [q.h5 != null && `5 h: ${q.h5}%${q.h5Zera ? ` (zera ${q.h5Zera})` : ''}`, q.semana != null && `semana: ${q.semana}%${q.semanaZera ? ` (zera ${q.semanaZera})` : ''}`].filter(Boolean).join(' · ') || 'sem dados de cota')));
+  $('abrir-fundo').textContent = ['Robôs e vigias', dados.semTela && `${dados.semTela} ${dados.semTela > 1 ? 'robôs' : 'robô'}`, dados.vigias && `${dados.vigias.rodando + dados.vigias.esperando} vigias`].filter(Boolean).join(' · ');
   const q = $('busca').value.trim().toLocaleLowerCase();
   const n = Number(q.match(/^#?(\d+)$/)?.[1]), porNumero = dados.cartoes.some((c) => c.numero === n);   // número que existe vence texto e filtro
   const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || c.estado === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
@@ -477,6 +477,77 @@ $('esquecer').onclick = async () => {
   if ($('esquecer').dataset.certeza !== '1') { $('esquecer').dataset.certeza = '1'; $('esquecer').textContent = 'Esquecer mesmo?'; setTimeout(() => { $('esquecer').dataset.certeza = ''; $('esquecer').textContent = 'Esquecer a lista'; }, 4000); return; }
   try { await api('/api/esquecer', {}); $('caidas').close(); } catch (e) { $('caidas-estado').textContent = e.message; }
 };
+
+// ── robôs e vigias: o que roda sem tela ─────────────────────────────────────
+const ABAS = {
+  robos: ['Robôs', 'Claude e Codex chamados por programas, trabalhando agora. Clique para ver o pedido e as últimas ações.'],
+  vigias: ['Vigias', 'Esperam algo ficar pronto e abrem uma sessão nova. Aqui estão os abertos e os que terminaram nas últimas 24 horas.'],
+  horarios: ['Agendados', 'Rodam sozinhos em horário marcado.'],
+  servicos: ['Serviços', 'Ficam ligados direto, ou são um trabalho avulso em andamento.'],
+};
+const GRUPOS = { rodando: 'Rodando', falhou: 'Falharam nas últimas 24 horas', parado: 'Pararam nas últimas 24 horas', esperando: 'Esperando', feito: 'Terminaram nas últimas 24 horas' };
+let fundo = null, aba = 'robos', relogioFundo = null, abertosFundo = new Map();   // linha aberta → seus detalhes
+function daqui(ms) { const m = Math.round((ms - Date.now()) / 60000); return m < 1 ? 'agora' : m < 60 ? `em ${m} min` : m < 1440 ? `em ${Math.floor(m / 60)} h` : `em ${Math.floor(m / 1440)} d`; }
+const semCasa = (p) => (p || '').replace(/^\/home\/[^/]+\/(projetos\/)?/, '');
+const vigiaDe = (r) => (r.unidade?.startsWith('continua-') ? fundo.vigias?.find((v) => v.id.replace(/[^\p{L}\p{N}-]/gu, '-').slice(0, 80) === r.unidade.slice(9)) : null);
+function quemDisparou(r) {
+  const c = r.sid && dados.cartoes.find((x) => x.sid === r.sid), v = vigiaDe(r), mae = r.sid && !c && fundo.robos.find((x) => x.id === r.sid);
+  return c ? `pelo terminal ${c.numero}, ${c.nome}` : v ? `pelo vigia ${v.id}` : r.unidade ? `pelo serviço ${r.unidade}` : mae ? 'por outro robô' : null;
+}
+const LINHAS = {
+  robos: () => fundo.robos.map((r) => { const v = vigiaDe(r); return { id: r.id, tipo: 'robo', vigia: v?.id, estado: r.estado === 'busy' ? 'trabalhando' : r.estado === 'shell' ? 'fundo' : 'parado', titulo: v && !r.resumo ? `Vigia ${v.id}` : [r.programa || r.nome || r.servico, quemDisparou(r)].filter(Boolean).join(', '), texto: r.resumo, sub: [semCasa(r.pasta), [r.servico, r.conta].filter(Boolean).join(' '), r.modelo], lado: r.desde ? `começou ${ha(r.desde)}` : '' }; }),
+  vigias: () => Object.keys(GRUPOS).flatMap((g) => (fundo.vigias || []).filter((v) => v.estado === g).sort((a, b) => (b.fim || b.inicio || b.desde || 0) - (a.fim || a.inicio || a.desde || 0)).map((v) => ({ id: v.id, tipo: 'vigia', grupo: GRUPOS[g], estado: { rodando: 'trabalhando', esperando: 'depois', feito: 'parado' }[g] || 'erro', titulo: v.id,
+    sub: [v.resultado, v.pausa && (v.pausa.ate ? `sem cota, volta ${daqui(v.pausa.ate)}` : 'guardado até o HeyGen voltar'), v.fila && `fila ${v.fila}`, v.tentativa > 1 && `tentativa ${v.tentativa}`, v.desiste && `desiste ${daqui(v.desiste)}`],
+    lado: v.fim ? `acabou ${ha(v.fim)}` : v.inicio && g === 'rodando' ? `começou ${ha(v.inicio)}` : `entrou ${ha(v.desde)}` }))),
+  horarios: () => [...fundo.horarios].sort((a, b) => b.falhou - a.falhou || b.rodando - a.rodando || (a.proximo ?? 9e15) - (b.proximo ?? 9e15)).map((h) => ({ id: h.id, estado: h.falhou ? 'erro' : h.rodando ? 'trabalhando' : 'depois', titulo: h.nome, sub: [h.falhou && 'a última vez falhou', h.oque], lado: [h.rodando ? 'rodando agora' : h.proximo && `próxima ${daqui(h.proximo)}`, h.ultimo && `última ${ha(h.ultimo)}`].filter(Boolean).join(' · ') })),
+  servicos: () => [...fundo.servicos].sort((a, b) => b.falhou - a.falhou || b.avulso - a.avulso || a.nome.localeCompare(b.nome)).map((s) => ({ id: s.id, grupo: s.falhou ? 'Falharam' : s.avulso ? 'Trabalhos avulsos' : 'Sempre ligados', estado: s.falhou ? 'erro' : s.avulso ? 'trabalhando' : 'parado', titulo: s.nome, sub: [s.oque], lado: s.desde && !s.falhou ? `desde ${ha(s.desde)}` : '' })),
+};
+const bloco = (nome, ...x) => el('div', { className: 'f-bloco' }, el('b', {}, nome), ...x);
+function detalhesDe(d) {
+  if (!d) return [el('p', { className: 'dica' }, 'Lendo…')];
+  if (d.erro) return [el('p', { className: 'erro' }, d.erro)];
+  const lista = (l) => el('ul', {}, ...l.map((x) => el('li', {}, x)));
+  return [d.agora?.length && bloco('Rodando agora', lista(d.agora)),
+    d.acoes?.length && bloco('Últimas ações, a mais nova em cima', lista(d.acoes.map((a) => [a.em && ha(a.em), a.fala || [a.usa, a.com].filter(Boolean).join(': ')].filter(Boolean).join(' · ')))),
+    d.resultado && bloco('Como terminou', el('pre', {}, d.resultado)), d.pedido && bloco('O que recebeu para fazer', el('pre', {}, d.pedido)), d.bilhete && bloco('Bilhete: o que falta fazer', el('pre', {}, d.bilhete)),
+    d.confere && bloco('Como sabe que ficou pronto', el('pre', {}, d.confere)), d.pasta && bloco('Pasta', el('pre', {}, d.pasta)), d.comando && !d.acoes?.length && bloco('Comando', el('pre', {}, d.comando))].filter(Boolean);
+}
+async function lerDetalhe(l) {
+  try {
+    const pede = (tipo, id) => api(`/api/fundo?tipo=${tipo}&id=${encodeURIComponent(id)}`), d = await pede(l.tipo, l.id);
+    if (l.vigia && !d.pedido) d.bilhete = (await pede('vigia', l.vigia).catch(() => ({}))).bilhete;   // robô de vigia: o pedido dele é o bilhete
+    if (abertosFundo.has(l.id)) abertosFundo.set(l.id, d);
+  } catch (e) { if (abertosFundo.has(l.id)) abertosFundo.set(l.id, { erro: e.message }); }
+}
+function desenharFundo() {
+  const q = $('fundo-busca').value.trim().toLocaleLowerCase(), linhas = fundo ? LINHAS[aba]() : [];
+  $('fundo-abas').replaceChildren(...Object.entries(ABAS).filter(([k]) => k !== 'vigias' || !fundo || fundo.vigias).map(([k, [nome]]) => { const b = el('button', { type: 'button' }, nome, el('b', {}, fundo ? String((fundo[k] || []).length) : '')); b.setAttribute('aria-pressed', k === aba); b.onclick = () => { aba = k; abertosFundo.clear(); desenharFundo(); $('fundo-lista').scrollTop = 0; }; return b; }));
+  $('fundo-dica').textContent = ABAS[aba][1];
+  const vistas = linhas.filter((l) => !q || [l.titulo, l.texto, ...l.sub].filter(Boolean).join(' ').toLocaleLowerCase().includes(q));
+  const marca = JSON.stringify([aba, vistas, [...abertosFundo]]);
+  if ($('fundo-lista').marca === marca) return;
+  if (getSelection()?.toString() && $('fundo-lista').contains(getSelection().anchorNode)) return;   // não apaga o texto que está sendo marcado
+  const rolagem = $('fundo-lista').scrollTop, foco = document.activeElement?.dataset?.linha; $('fundo-lista').marca = marca;
+  let grupo = null; const nos = [];
+  for (const l of vistas) {
+    if (l.grupo && l.grupo !== grupo) { grupo = l.grupo; nos.push(el('h3', {}, grupo, el('span', {}, String(vistas.filter((x) => x.grupo === grupo).length)))); }
+    const aberta = abertosFundo.has(l.id), cab = [el('span', { className: 'e-' + l.estado }, icone(l.estado === 'erro' ? 'erro' : l.estado)), el('span', { className: 'f-texto' }, el('b', {}, l.titulo), l.texto && el('span', { className: 'f-pedido' }, l.texto), el('small', {}, l.sub.filter(Boolean).join(' · '))), el('span', { className: 'f-lado' }, l.lado)];
+    const b = l.tipo ? el('button', { type: 'button', className: 'f-linha' }, ...cab) : el('div', { className: 'f-linha' }, ...cab);
+    if (l.tipo) { b.dataset.linha = l.id; b.setAttribute('aria-expanded', aberta); b.onclick = () => { if (abertosFundo.delete(l.id)) return desenharFundo(); abertosFundo.set(l.id, null); desenharFundo(); lerDetalhe(l).then(desenharFundo); }; }
+    nos.push(b); if (aberta) nos.push(el('div', { className: 'f-detalhe' }, ...detalhesDe(abertosFundo.get(l.id))));
+  }
+  $('fundo-lista').replaceChildren(...(nos.length ? nos : [el('p', { className: 'vazio' }, !fundo ? 'Lendo…' : q ? 'Nada com essa busca.' : aba === 'robos' ? 'Nenhum robô trabalhando agora.' : 'Nada por aqui.')]));
+  $('fundo-lista').scrollTop = rolagem;
+  if (foco) $('fundo-lista').querySelector(`[data-linha="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+}
+async function lerFundo() {
+  clearTimeout(relogioFundo);
+  try { fundo = await api('/api/fundo'); if (aba === 'robos') await Promise.all(LINHAS.robos().filter((l) => abertosFundo.has(l.id)).map(lerDetalhe)); if ($('fundo').open) desenharFundo(); } catch (e) { if (!fundo) $('fundo-dica').textContent = e.message; }
+  if ($('fundo').open) relogioFundo = setTimeout(lerFundo, document.hidden ? 20000 : 4000);
+}
+$('abrir-fundo').onclick = () => { $('fundo-busca').value = ''; abertosFundo.clear(); $('fundo').showModal(); desenharFundo(); lerFundo(); };
+$('fundo').onclose = () => clearTimeout(relogioFundo);
+$('fundo-busca').oninput = desenharFundo;
 
 let nomeando = null;
 function nomear(c) {

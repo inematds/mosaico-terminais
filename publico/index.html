@@ -15,6 +15,7 @@
   <symbol id="i-trabalhando" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
   <symbol id="i-fundo" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
   <symbol id="i-depois" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></symbol>
+  <symbol id="i-erro" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
   <symbol id="i-parado" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-fechar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.5 2.5 4.7-5"/></symbol>
   <symbol id="i-livre" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
@@ -46,7 +47,7 @@
     <button id="abrir-ajustes">Personalizar</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
-  <div id="cotas"></div>
+  <div id="cotas"><span id="lista-cotas"></span><button type="button" id="abrir-fundo"></button></div>
   <p id="aviso" role="status" hidden></p>
   <div id="grade"></div>
 </div>
@@ -82,6 +83,13 @@
     <p class="erro" id="erro-novo" role="alert"></p>
     <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao" id="criar" disabled>Abrir</button></div>
   </form>
+</dialog>
+
+<dialog id="fundo">
+  <div class="fundo-topo"><h2>Robôs e vigias</h2><input id="fundo-busca" type="search" placeholder="Buscar" aria-label="Buscar em robôs, vigias, agendados e serviços"><button type="button" data-fechar>Fechar</button></div>
+  <nav id="fundo-abas" aria-label="O que mostrar"></nav>
+  <p class="dica" id="fundo-dica"></p>
+  <div id="fundo-lista" tabindex="0"></div>
 </dialog>
 
 <dialog id="ajustes">
@@ -136,6 +144,13 @@
       <dt class="est e-parado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-parado"/></svg>Parado</dt><dd>Parou, sem perguntar nada nem dizer que pode fechar.</dd>
       <dt class="est e-fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fechar"/></svg>Pode fechar</dt><dd>Terminou, não tem pergunta e avisou que pode fechar.</dd>
       <dt class="est e-livre"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-livre"/></svg>Sem Claude</dt><dd>Terminal comum, Codex ou Claude já fechado.</dd>
+    </dl>
+    <h3>O que roda sem tela</h3>
+    <dl>
+      <dt>Robôs e vigias</dt><dd>O botão fica na linha das cotas. Clique numa linha para ver os detalhes.</dd>
+      <dt>Robôs</dt><dd>Claude ou Codex chamado por um programa: o que recebeu para fazer, o que fez por último e quem disparou.</dd>
+      <dt>Vigias</dt><dd>Trabalhos que esperam algo ficar pronto para abrir uma sessão nova, e como terminaram os do último dia.</dd>
+      <dt>Agendados e serviços</dt><dd>O que roda por horário, com a próxima vez e a última, e o que fica ligado direto.</dd>
     </dl>
     <h3>Dentro do terminal</h3>
     <dl>

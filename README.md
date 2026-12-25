@@ -14,6 +14,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
 - **Cota de cada conta:** no topo, quanto já foi usado do Claude e do Codex, nas 5 horas e na semana, e quando zera.
+- **Robôs e vigias:** o que roda sem tela. Cada Claude ou Codex chamado por um programa, com o pedido que recebeu, o que fez por último e quem disparou; e os horários e serviços da máquina.
 - **Ver depois:** um botão separa a pergunta que você não quer responder agora. Se a conversa andar e perguntar de novo, ela volta sozinha para Esperando você.
 - **Um número para cada terminal:** fixo, igual em todos os aparelhos. Digite o número na busca e dê `Enter` para abrir.
 - **Lista para achar rápido:** uma linha por terminal, com busca por número, nome, projeto ou pasta.
@@ -60,11 +61,12 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` no RDP. De fora, com o Tailscale ligado no aparelho, o endereço que `./mosaico.sh endereco` mostra.
 4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Esperando você, Trabalhando, Rodando no fundo, Ver depois, Parado, Pode fechar e Sem Claude.
 5. 🧠 **Separar** o que fica para mais tarde: **Ver depois**, no cartão ou na tela cheia. **Voltar à fila** desfaz.
-6. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
-7. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
-8. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
-9. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
-10. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
+6. 🧠 **Ver o que roda sem tela**: o botão **Robôs e vigias**, na linha das cotas. Clique numa linha para os detalhes.
+7. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
+8. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
+9. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
+10. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
+11. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos.
 
 ## Dois tipos de terminal
 
@@ -97,6 +99,7 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `leitor_abas.py`: lê o texto das abas do GNOME Terminal pela acessibilidade do sistema.
 - `fontes.mjs`: junta abas, tmux (`tmux -L inema`), `~/.claude*/sessions` e o retrato que a statusline grava em `~/.local/share/inema/terminais/estado`.
 - `codex.mjs`: lê a cota de cada conta do Codex no fim dos registros que ele grava em `~/.codex*/sessions`, no máximo uma vez por minuto. É a cota da última vez em que a conta foi usada nesta máquina.
+- `fundo.mjs`: a janela **Robôs e vigias**. Lê os processos, o histórico das conversas, os timers e serviços do systemd do usuário e o cron. Só leitura, e só enquanto a janela está aberta.
 - `logica.mjs`: decide o estado de cada terminal e qual sessão é qual aba. Na dúvida, mostra sem os dados.
 - `numeros.mjs`: dá a cada terminal o menor número livre e guarda em `.state/numeros.json`. O número acompanha a conversa em **Trazer para cá** e em **Recuperar o que caiu**; quem fecha solta o número depois de uma hora.
 - `projeto.mjs`: descobre o projeto pelos arquivos das últimas 150 ações de cada conversa do Claude, lendo só o fim do histórico, nesta máquina. É uma estimativa: conversa curta ou que mexe em vários pode sair com o nome errado. Para corrigir, abra o terminal e use **Projeto**, ou rode `./mosaico.sh projeto 12 nome-certo` (12 é o número do terminal; dentro de um terminal do Mosaico, dispensa o número). `auto` volta ao automático. A correção vale para a conversa; depois de `/clear` começa outra.
@@ -107,6 +110,6 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 
 Não usa IA nem API. Testes: `npm test` (tmux e pasta próprios, não toca nos seus terminais).
 
-Variáveis: `MOSAICO_SAIDAS` (`output`, pastas de resultados: nelas vale o projeto do nome da subpasta), `MOSAICO_PROJETOS` (`~/projetos`, a pasta que aparece em Novo terminal), `MOSAICO_CLAUDE` e `MOSAICO_CODEX` (comando que abre cada agente; sem isso, usa `cc.sh`/`cx.sh` da pasta dos projetos ou o comando puro), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desliga o Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nomes extras aceitos), `MOSAICO_ABAS=0` (não lê o RDP).
+Variáveis: `MOSAICO_SAIDAS` (`output`, pastas de resultados: nelas vale o projeto do nome da subpasta), `MOSAICO_PROJETOS` (`~/projetos`, a pasta que aparece em Novo terminal), `MOSAICO_CLAUDE` e `MOSAICO_CODEX` (comando que abre cada agente; sem isso, usa `cc.sh`/`cx.sh` da pasta dos projetos ou o comando puro), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desliga o Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nomes extras aceitos), `MOSAICO_ABAS=0` (não lê o RDP), `MOSAICO_VIGIAS` (arquivo JSON com trabalhos em espera, que liga a aba Vigias: `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; o `CONTINUAR.md` da pasta aparece nos detalhes).
 
 Projeto do [INEMA.CLUB](https://inema.club). Licença MIT.

@@ -1,3 +1,6 @@
+## 1.11.4 (25/12/2026)
+Janela Robôs e vigias, na linha das cotas: Claude e Codex chamados por programas (pedido, últimas ações e quem disparou), vigias, agendados e serviços, com busca e detalhes.
+
 ## 1.10.4 (25/12/2026)
 A linha das cotas mostra também as contas do Codex, com o nome do serviço na frente de cada conta.
 

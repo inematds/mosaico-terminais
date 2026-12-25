@@ -14,7 +14,8 @@ import { criarNumeros } from './numeros.mjs';
 import { criarDepois } from './depois.mjs';
 import { criarCotasCodex } from './codex.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
-import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, trazer } from './fontes.mjs';
+import { criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
+import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -29,7 +30,7 @@ const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileS
 const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
 anotar(); setInterval(anotar, 20_000).unref();
 
-const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), cotasCodex = criarCotasCodex(homedir()), chaveDe = (c) => c.sid ?? c.id;
+const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), cotasCodex = criarCotasCodex(homedir()), vigias = criarVigias(process.env.MOSAICO_VIGIAS), sistema = criarSistema(), chaveDe = (c) => c.sid ?? c.id;
 async function retrato() {
   const { vivas, ...m } = await mosaico();
   numerar(m.cartoes, new Set(caiu.ver().map((c) => c.id)));
@@ -38,7 +39,15 @@ async function retrato() {
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
-  return { ...m, cotas, versao: VERSAO, caidas, prefs: prefs.ver() };
+  return { ...m, cotas, vigias: await vigias.conta(), versao: VERSAO, caidas, prefs: prefs.ver() };
+}
+
+/** Tudo o que roda sem tela; com `tipo` e `id`, os detalhes de um só. */
+async function fundo(tipo, id) {
+  if (tipo === 'vigia') { const v = await vigias.detalhe(id); if (!v) throw new Aviso('Este vigia não está mais na lista.'); return v; }
+  const r = await robos(await todasAsSessoes());
+  if (tipo === 'robo') { const x = r.find((y) => y.id === id); if (!x) throw new Aviso('Este robô já terminou.'); return detalheRobo(x); }
+  return { robos: r.map(paraLista), vigias: await vigias.lista(), ...await sistema() };
 }
 
 // ── endereços aceitos: esta máquina, a rede Tailscale e os que o dono puser em MOSAICO_ENDERECOS. Nunca 0.0.0.0. ──
@@ -120,7 +129,7 @@ async function atender(req, res) {
   res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   try {
     if (!hostOk(req)) return json(res, 403, { erro: 'Endereço não permitido.' });
-    const rota = new URL(req.url, 'http://x').pathname;
+    const { pathname: rota, searchParams: busca } = new URL(req.url, 'http://x');
     const arq = ARQUIVOS[rota];
     if (req.method === 'GET' && arq) {
       res.writeHead(200, { 'Content-Type': arq[1], 'Cache-Control': rota.startsWith('/v/') ? 'max-age=86400' : 'no-cache' });
@@ -136,6 +145,7 @@ async function atender(req, res) {
     const chave = acesso.chave(req);
     if (!acesso.vale(chave)) return json(res, 401, { erro: 'Entre com o código.' });
     if (req.method === 'GET' && rota === '/api/estado') return json(res, 200, await retrato());
+    if (req.method === 'GET' && rota === '/api/fundo') return json(res, 200, await fundo(busca.get('tipo'), busca.get('id')));
     if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
     if (req.method === 'POST' && rota === '/api/sair') {
       acesso.sair(chave);

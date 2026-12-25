@@ -169,7 +169,13 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra }) {
 }
 const nomeDaConta = (s) => s.retrato?.contas?.match(/cc:(\S+)/)?.[1] ?? (path.basename(s.conta) === '.claude' ? 'principal' : path.basename(s.conta).replace('.claude-', ''));
 
-let ultimo = { porId: new Map() };
+let ultimo = { porId: new Map(), em: 0, lista: [], mostradas: new Set() };
+/** Todas as sessões do Claude abertas, com quem não tem cartão marcado, para a janela Robôs e vigias. */
+export async function todasAsSessoes() {
+  if (Date.now() - ultimo.em > 4000) await mosaico();
+  const nomes = new Map(ultimo.lista.filter((s) => s.retrato?.contas).map((s) => [s.conta, nomeDaConta(s)]));   // robô não tem retrato: o nome vem de outra conversa da mesma conta
+  return ultimo.lista.map((s) => ({ sid: s.sessionId, pid: s.pid, nome: s.name ?? null, pasta: s.cwd, conta: nomes.get(s.conta) ?? nomeDaConta(s), status: s.status, inicio: s.startedAt ?? null, modelo: s.retrato?.modelo ?? null, arq: temHistorico(s.conta, s.cwd, s.sessionId) ? historico(s.conta, s.cwd, s.sessionId) : null, semTela: !ultimo.mostradas.has(s.sessionId) }));
+}
 export async function mosaico() {
   const [lista, tm, abas] = await Promise.all([sessoes(), paineis(), lerAbas()]);
   const emQue = await projetosDe(lista.map((s) => historico(s.conta, s.cwd, s.sessionId)));
@@ -199,8 +205,8 @@ export async function mosaico() {
     const r = s.retrato, n = nomeDaConta(s);
     if (r && (!cotas[n] || r.em > cotas[n].em)) cotas[n] = { conta: n, em: r.em, h5: r.cota_5h, h5Zera: r.cota_5h_reset, semana: r.cota_semana, semanaZera: r.cota_semana_reset, modelo: r.cota_modelo };
   }
-  ultimo = { porId };
   const mostradas = new Set([...noTmux, ...pares.filter((p) => p.sessao).map((p) => p.sessao.sessionId)]);
+  ultimo = { porId, em: Date.now(), lista, mostradas };
   return {
     cartoes: cartoes.sort((a, b) => a.aberto - b.aberto || a.id.localeCompare(b.id)),
     cotas: Object.values(cotas).sort((a, b) => a.conta.localeCompare(b.conta)),
