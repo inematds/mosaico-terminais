@@ -1,3 +1,6 @@
+## 1.16.9 (26/12/2026)
+Botão **Todos** (volta para a grade) agora em azul, para achar rápido na tela do terminal.
+
 ## 1.16.8 (26/12/2026)
 Selo **sem commit** / **sem push** no cartão. **Fechar abas vazias** limpa as abas do RDP sem nada rodando. Encerrar um terminal aberto numa aba fecha a aba junto.
 

@@ -18,6 +18,8 @@ button { background: var(--card); border: 1px solid var(--line2); border-radius:
 button:hover { border-color: var(--mut); }
 button.acao { background: var(--amb); border-color: var(--amb); color: var(--tinta); font-weight: 600; }
 button.acao:hover { background: #ffdb4d; }
+#voltar { background: #17324a; border-color: var(--azul); color: #cfe8ff; font-weight: 600; }
+#voltar:hover { background: #1f4260; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
 input[type=search], input[type=password], #projeto, #nome-projeto { background: var(--bg2); border: 1px solid var(--line2); border-radius: 10px; padding: 9px 12px; min-width: 0; font-family: Inter, sans-serif; }
