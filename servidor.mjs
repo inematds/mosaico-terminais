@@ -16,7 +16,7 @@ import { criarDepois } from './depois.mjs';
 import { criarCotasCodex } from './codex.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
-import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
+import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, fecharVazias, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -113,6 +113,7 @@ const ACOES = {
     return {};
   },
   '/api/encerrar': (b) => encerrar(b.id),
+  '/api/abas-vazias': () => fecharVazias(),
   // uma por pedido: a página chama em sequência, e cada erro fica na sua linha
   '/api/recuperar': async (b) => {
     const c = caiu.achar(b.id);

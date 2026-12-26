@@ -74,7 +74,7 @@ To make your launcher open in both places, put this at the top of it:
 . /caminho/mosaico-terminais/extras/no-tmux.sh && no_tmux cc "$0" "$@"
 ```
 
-Only conversations go to tmux; `-p`, subcommands, robots and sessions with an API key go straight through. Closing the tab doesn't end the terminal: use **Encerrar** (End); `/exit` closes only Claude and leaves a bash open. A card in "Pode fechar" has the button right on the grid, for RDP tabs too. To skip it once, `NO_TMUX=1`.
+Only conversations go to tmux; `-p`, subcommands, robots and sessions with an API key go straight through. Closing the tab doesn't end the terminal: use **Encerrar** (End); `/exit` closes only Claude and leaves a bash open. A card in "Pode fechar" has the button right on the grid, for RDP tabs too. To skip it once, `NO_TMUX=1`. The "sem commit" / "sem push" badge warns that the project folder is not up to date; "Fechar abas vazias" (Close empty tabs) clears RDP tabs with nothing running.
 
 ## The process, from start to finish
 

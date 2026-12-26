@@ -214,8 +214,8 @@ async function separar(id) {
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
-  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c)]);
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git]);
   if (n.marca === marca) return n;
   n.marca = marca;
   n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
@@ -223,7 +223,7 @@ function cartao(c) {
   const mudou = i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null;
   n.replaceChildren(
     el('span', { className: 'c-topo' },
-      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
+      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado), c.git && el('span', { className: 'c-git', title: 'A pasta do projeto não está atualizada no GitHub' }, c.git)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
       el('span', { className: 'c-nome' }, c.nome),
       mostra('ativo') && c.ativo && el('span', { className: 'c-ativo', title: 'Projeto em que mais mexe' }, c.ativo),
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
@@ -231,6 +231,7 @@ function cartao(c) {
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
     ...(DEPOIS[c.estado] ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]))] : []),
     ...(c.estado === 'fechar' ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-encerrar', title: 'Fecha o Claude e o terminal' }, 'Encerrar'))] : []),
+    ...(c.tipo === 'rdp' && c.estado === 'livre' ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-vazias', title: 'Fecha todas as abas do RDP que não têm nada rodando' }, 'Fechar abas vazias'))] : []),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
       ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
@@ -324,7 +325,7 @@ function atualizarFoco() {
   $('foco-estado').replaceChildren(selo(c.estado));
   $('foco-nome').textContent = `${c.numero} · ${c.nome}`; $('foco-sub').textContent = projetoDe(c);
   const i = c.info;
-  $('foco-info').replaceChildren(...[ctx(c), modelo(c), c.conta, i?.custo ? `US$ ${i.custo.toFixed(2)}` : null, i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null, ha(c.desde)].filter(Boolean).map((x) => (typeof x === 'string' ? el('span', {}, x) : x)));
+  $('foco-info').replaceChildren(...[ctx(c), modelo(c), c.conta, c.git, i?.custo ? `US$ ${i.custo.toFixed(2)}` : null, i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null, ha(c.desde)].filter(Boolean).map((x) => (typeof x === 'string' ? el('span', {}, x) : x)));
   // no terminal completo a pergunta já está na tela; no espelho ela ajuda, sobretudo no celular
   $('foco-pergunta').hidden = !(c.pergunta && c.tipo === 'rdp');
   if (c.pergunta) $('foco-pergunta').replaceChildren(el('b', {}, 'Pergunta:'), c.pergunta);
@@ -344,6 +345,9 @@ function pedirEncerrar(c) {
     : `O Claude e o terminal de “${c.nome}” fecham, e a aba do RDP some. A conversa continua salva. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.`;
   confirmar('Encerrar este terminal?', texto, 'Encerrar', async () => { await api('/api/encerrar', { id: c.id }); if (aberto === c.id) fecharFoco(); });
 }
+function pedirVazias() {
+  confirmar('Fechar todas as abas vazias?', 'Fecham as abas do RDP que não têm Claude nem comando rodando. O que ficou escrito na tela delas se perde.', 'Fechar', async () => { await api('/api/abas-vazias', {}); fecharFoco(); });
+}
 function acoesDe(c) {
   const cor = el('button', { type: 'button' }, 'Cor'); cor.onclick = () => escolherCor(acharCartao(c.id) || c);
   const nome = el('button', { type: 'button' }, 'Projeto'); nome.onclick = () => nomear(acharCartao(c.id) || c);
@@ -354,6 +358,7 @@ function acoesDe(c) {
   }
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
+  if (c.estado === 'livre') { const v = el('button', { type: 'button' }, 'Fechar abas vazias'); v.onclick = pedirVazias; return [nome, cor, ver, v]; }
   if (!c.info && !c.conta) return [nome, cor, ver];
   const pode = ['parado', 'fechar', 'esperando', 'depois'].includes(c.estado);
   const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');

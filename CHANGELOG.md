@@ -1,3 +1,6 @@
+## 1.16.8 (26/12/2026)
+Selo **sem commit** / **sem push** no cartão. **Fechar abas vazias** limpa as abas do RDP sem nada rodando. Encerrar um terminal aberto numa aba fecha a aba junto.
+
 ## 1.15.8 (26/12/2026)
 Cartão em **Pode fechar** ganha o botão **Encerrar** direto na grade: fecha o Claude e o terminal. Vale também para abas do RDP (a aba some).
 

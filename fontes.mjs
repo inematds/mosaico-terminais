@@ -1,4 +1,5 @@
 // De onde vêm os dados: sessões do Claude, retrato da statusline, abas do GNOME Terminal e tmux.
+import { pendenciaGit } from './git.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -199,6 +200,11 @@ export async function mosaico() {
     c.visivel = aba.visivel;
     cartoes.push(c); porId.set(c.id, { cartao: c, sessao, aba });
   }
+  // a pasta em que cada conversa mais mexe está no git?
+  await Promise.all(cartoes.filter((c) => c.sid).map(async (c) => {
+    const emUso = c.ativo && path.join(PROJETOS, c.ativo);
+    c.git = await pendenciaGit(emUso && existsSync(emUso) ? emUso : c.pasta);
+  }));
   // cota por conta: vale o retrato mais novo de cada uma; conversa que ainda não recebeu a cota não apaga a de outra
   const cotas = {}, comCota = (h5, semana) => h5 != null || semana != null;
   for (const s of lista) {
@@ -279,7 +285,13 @@ export async function focar(id) {
 
 export async function encerrar(id) {
   const { painel, sessao, aba } = await achar(id);
-  if (painel) await tmux('kill-session', '-t', '=' + painel.nome);
+  if (painel) {
+    // aba do RDP que só mostra este terminal: sem isto ela ficaria para trás, vazia
+    const abas = (await tmux('list-clients', '-t', '=' + painel.nome, '-F', '#{client_pid}')).split('\n').filter(Boolean).map((p) => shellDaAba(Number(p))).filter(Boolean);
+    await tmux('kill-session', '-t', '=' + painel.nome);
+    for (let i = 0; i < 25 && abas.some((p) => !vazio(p) && stat(p)); i++) await espera(200);
+    for (const p of abas.filter(vazio)) fecharShell(p);
+  }
   else if (aba && sessao) await encerrarAba(sessao);
   else throw new Aviso('Sem Claude nesta aba, não dá para saber qual terminal é. Feche a aba no RDP.');
   return {};
@@ -295,6 +307,24 @@ export function shellDaAba(pid) {
   return null;
 }
 
+const filhos = (p) => { try { return readFileSync(`/proc/${p}/task/${p}/children`, 'utf8').trim(); } catch { return null; } };
+const vazio = (p) => filhos(p) === '';
+const fecharShell = (p) => { try { process.kill(p, 'SIGHUP'); } catch (e) { if (e.code !== 'ESRCH') throw e; } };
+
+/** Abas do RDP sem nada rodando: o shell é filho direto do gnome-terminal-server e não tem filho nenhum. */
+export async function fecharVazias() {
+  let n = 0;
+  for (const d of readdirSync('/proc')) {
+    const p = Number(d);
+    if (!p || shellDaAba(p) !== p || !vazio(p)) continue;
+    let nome = '';
+    try { nome = readFileSync(`/proc/${p}/comm`, 'utf8').trim(); } catch { continue; }
+    if (!['bash', 'zsh', 'fish'].includes(nome)) continue;
+    fecharShell(p); n++;
+  }
+  return { fechadas: n };
+}
+
 /** Fecha o Claude e depois o shell da aba, e a aba some. Só com a conversa parada. */
 async function encerrarAba(velha) {
   const s = await lerJson(path.join(velha.conta, 'sessions', velha.pid + '.json'));
@@ -306,7 +336,7 @@ async function encerrarAba(velha) {
   for (let i = 0; i < 50 && vivo(s); i++) await espera(200);
   if (vivo(s)) throw new Aviso('O Claude da aba não fechou em 10 segundos. Feche a aba no RDP.');
   // bash interativo ignora SIGTERM; o SIGHUP é o mesmo aviso de quando a janela fecha
-  if (shell !== s.pid) try { process.kill(shell, 'SIGHUP'); } catch (e) { if (e.code !== 'ESRCH') throw e; }
+  if (shell !== s.pid) fecharShell(shell);
 }
 
 /** Tira a conversa da aba do RDP e continua a mesma conversa no tmux (claude --resume). */

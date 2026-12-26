@@ -74,7 +74,7 @@ Para que tu lanzador abra en los dos lugares, pon al comienzo de él:
 . /caminho/mosaico-terminais/extras/no-tmux.sh && no_tmux cc "$0" "$@"
 ```
 
-Solo las conversaciones van al tmux; `-p`, subcomandos, robots y sesiones con clave de API siguen directo. Cerrar la pestaña no finaliza la terminal: usa **Encerrar** (Finalizar); `/exit` cierra solo Claude y deja un bash abierto. La tarjeta en "Pode fechar" tiene el botón en la propia cuadrícula, también para pestañas del RDP. Para saltarlo una vez, `NO_TMUX=1`.
+Solo las conversaciones van al tmux; `-p`, subcomandos, robots y sesiones con clave de API siguen directo. Cerrar la pestaña no finaliza la terminal: usa **Encerrar** (Finalizar); `/exit` cierra solo Claude y deja un bash abierto. La tarjeta en "Pode fechar" tiene el botón en la propia cuadrícula, también para pestañas del RDP. Para saltarlo una vez, `NO_TMUX=1`. La etiqueta "sem commit" / "sem push" avisa que la carpeta del proyecto no está actualizada; "Fechar abas vazias" (Cerrar pestañas vacías) limpia las pestañas del RDP sin nada en ejecución.
 
 ## El proceso, de principio a fin
 

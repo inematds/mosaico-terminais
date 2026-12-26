@@ -74,7 +74,7 @@ Para o seu lançador abrir nos dois lugares, ponha no começo dele:
 . /caminho/mosaico-terminais/extras/no-tmux.sh && no_tmux cc "$0" "$@"
 ```
 
-Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de API seguem direto. Fechar a aba não encerra o terminal: use **Encerrar** (o `/exit` fecha só o Claude e deixa um bash aberto). O cartão em "Pode fechar" tem o botão na própria grade, também para abas do RDP. Para pular uma vez, `NO_TMUX=1`.
+Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de API seguem direto. Fechar a aba não encerra o terminal: use **Encerrar** (o `/exit` fecha só o Claude e deixa um bash aberto). O cartão em "Pode fechar" tem o botão na própria grade, também para abas do RDP. Para pular uma vez, `NO_TMUX=1`. O selo "sem commit" ou "sem push" avisa que a pasta do projeto não está atualizada; "Fechar abas vazias" limpa as abas do RDP sem nada rodando.
 
 ## O processo, do início ao fim
 

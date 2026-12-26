@@ -1,5 +1,6 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-26 | abas vazias do RDP sem como fechar, e encerrar um terminal deixava a aba para trás | botão "Fechar abas vazias" e SIGHUP no shell da aba ao encerrar | infra |
 | 2026-12-25 | "Novo terminal": com muitos projetos a lista saía esmagada e não dava para escolher; os testes só usavam poucos | `grid-auto-rows: max-content` na lista | infra |
 | 2026-12-25 | botão "Robôs e vigias" não batia com as abas (aba somava vigias terminados; botão não contava robôs do Codex) | aba conta só os abertos; botão soma o Codex | prompt \| infra |
 | 2026-12-25 | cota do Claude vazia para quem usa só o kit: `extras/statusline.sh` não gravava os campos que o painel lê | gravar `rate_limits` da entrada da statusline, com teste | infra |
