@@ -57,6 +57,7 @@
   <section id="foco">
     <header id="foco-topo">
       <button id="voltar">Todos</button>
+      <button type="button" id="ver-trilho" aria-controls="trilho" aria-pressed="false" title="Mostrar ou esconder o menu da esquerda">☰ Menu</button>
       <span id="foco-estado"></span>
       <div class="foco-nome"><h2 id="foco-nome"></h2><p id="foco-sub"></p></div>
       <div id="foco-info"></div>
@@ -158,6 +159,7 @@
       <dt>Trocar</dt><dd><kbd>Alt</kbd>+<kbd>PageDown</kbd> vai para o próximo e <kbd>Alt</kbd>+<kbd>PageUp</kbd> para o anterior.</dd>
       <dt>Marcar</dt><dd>Segure <kbd>Shift</kbd> e arraste o mouse.</dd>
       <dt>Copiar e colar</dt><dd><kbd>Ctrl</kbd>+<kbd>C</kbd> copia o que está marcado; <kbd>Ctrl</kbd>+<kbd>V</kbd> cola. Sem nada marcado, <kbd>Ctrl</kbd>+<kbd>C</kbd> interrompe o que está rodando.</dd>
+      <dt>PDF e imagem</dt><dd>Cole com <kbd>Ctrl</kbd>+<kbd>V</kbd> ou arraste para o terminal (até 25 MB): o Mosaico guarda uma cópia e escreve o endereço dela.</dd>
       <dt>Ver mais acima</dt><dd>Role com a roda do mouse ou com o dedo.</dd>
       <dt>No celular</dt><dd>Os botões de baixo fazem Esc, Enter, setas e <kbd>Ctrl</kbd>+<kbd>C</kbd>.</dd>
       <dt>Só leitura?</dt><dd>É uma aba do computador. <b>Trazer para cá</b> passa a conversa para o Mosaico, com teclado.</dd>
@@ -170,9 +172,9 @@
     </dl>
     <h3>Abrir, fechar e recuperar</h3>
     <dl>
-      <dt>Novo terminal</dt><dd>Abre Claude, Codex ou Bash na pasta que você escolher.</dd>
+      <dt>Novo terminal</dt><dd>Abre Claude, Codex ou Bash na pasta que você escolher. Para uma pasta nova, digite o nome e clique em Criar a pasta.</dd>
       <dt>Fechar o navegador</dt><dd>Não para nada: os terminais do Mosaico continuam rodando.</dd>
-      <dt>Encerrar</dt><dd>Para o terminal de verdade. A conversa do Claude fica salva.</dd>
+      <dt>Encerrar</dt><dd>Para o terminal de verdade. A conversa do Claude fica salva. No cartão em Pode fechar o botão aparece direto na grade, também nas abas do RDP.</dd>
       <dt>A máquina reiniciou</dt><dd>Aparece o botão <b>Recuperar o que caiu</b>. As conversas do Claude voltam paradas; escreva “continua” nas que pararam no meio.</dd>
     </dl>
   </div>

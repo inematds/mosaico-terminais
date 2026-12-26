@@ -813,6 +813,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <li><div><strong>Adivinhar toda pergunta.</strong><span>Ele reconhece menu de escolha e a frase "Sua resposta:". O pedido deste guia ensina a sua IA a escrever assim.</span></div></li>
 <li><div><strong>Os mesmos estados para o Codex.</strong><span>O terminal do Codex aparece e funciona, mas sem o aviso Esperando você.</span></div></li>
 <li><div><strong>Funcionar em todo celular.</strong><span>A tela pequena foi conferida num navegador que imita celular. No seu aparelho, faça o teste.</span></div></li>
+<li><div><strong>Limpar os arquivos enviados.</strong><span>PDF e imagem colados (Ctrl+V) ou arrastados para o terminal ficam guardados em .state/anexos e não são apagados sozinhos. Se quiser, crie um agendamento (cron) com <code>crontab -e</code>; esta linha apaga todo sábado, às 6h, o que tem mais de 7 dias (troque a pasta se instalou em outro lugar): <code style="display:block;overflow-wrap:anywhere;margin-top:8px">0 6 * * 6 [ -d &quot;$HOME/mosaico-terminais/.state/anexos&quot; ] &amp;&amp; find &quot;$HOME/mosaico-terminais/.state/anexos&quot; -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} +</code></span></div></li>
 </ul>
 </div>
 </div>

@@ -256,9 +256,16 @@ const retomar = ({ base, pasta, conta, sid }) => abrirNoTmux({
   base, pasta, comando: `unset CC_CONTA_FORCE CLAUDE_CONFIG_DIR; export CLAUDE_CONTA_AUTO=mosaico${path.basename(conta) === '.claude' ? '' : ` CLAUDE_CONFIG_DIR=${aspas(conta)}`}; ${COMANDOS.claude()} --resume ${aspas(sid)}`,
 });
 
-export async function novo({ projeto, tipo }) {
+/** Pasta nova direto na pasta de projetos: um nome só, sem caminho nem ponto na frente. */
+async function criarPasta(nome) {
+  if (typeof nome !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N}._-]{0,79}$/u.test(nome)) throw new Aviso('Nome de pasta: letras, números, ponto, traço ou sublinhado, sem espaço.');
+  try { await fs.mkdir(path.join(PROJETOS, nome)); } catch (e) { throw new Aviso(e.code === 'EEXIST' ? 'Já existe algo com esse nome.' : `Não consegui criar a pasta (${e.code}).`); }
+}
+
+export async function novo({ projeto, tipo, criar }) {
   if (!Object.hasOwn(COMANDOS, tipo)) throw new Aviso('Escolha Claude, Codex ou Bash.');
-  if (typeof projeto !== 'string' || !(await projetos()).includes(projeto)) throw new Aviso('Escolha um projeto da lista.');
+  if (criar === true) await criarPasta(projeto);
+  else if (typeof projeto !== 'string' || !(await projetos()).includes(projeto)) throw new Aviso('Escolha um projeto da lista.');
   return abrirNoTmux({ base: projeto, pasta: path.join(PROJETOS, projeto), comando: COMANDOS[tipo]() });
 }
 
@@ -271,10 +278,35 @@ export async function focar(id) {
 }
 
 export async function encerrar(id) {
-  const { painel } = await achar(id);
-  if (!painel) throw new Aviso('Só dá para encerrar por aqui os terminais do Mosaico. Feche esta aba no RDP.');
-  await tmux('kill-session', '-t', '=' + painel.nome);
+  const { painel, sessao, aba } = await achar(id);
+  if (painel) await tmux('kill-session', '-t', '=' + painel.nome);
+  else if (aba && sessao) await encerrarAba(sessao);
+  else throw new Aviso('Sem Claude nesta aba, não dá para saber qual terminal é. Feche a aba no RDP.');
   return {};
+}
+
+/** O shell de uma aba do GNOME Terminal: o antepassado do processo que é filho direto do gnome-terminal-server. */
+export function shellDaAba(pid) {
+  for (let p = pid, i = 0; p > 1 && i < 12; i++) {
+    const pai = Number(stat(p)?.[1] || 0);
+    try { if (path.basename(readFileSync(`/proc/${pai}/cmdline`, 'utf8').split('\0')[0]) === 'gnome-terminal-server') return p; } catch { return null; }
+    p = pai;
+  }
+  return null;
+}
+
+/** Fecha o Claude e depois o shell da aba, e a aba some. Só com a conversa parada. */
+async function encerrarAba(velha) {
+  const s = await lerJson(path.join(velha.conta, 'sessions', velha.pid + '.json'));
+  if (!s || s.sessionId !== velha.sessionId || !vivo(s)) throw new Aviso('Esta conversa já fechou ou mudou. Atualize e tente de novo.');
+  if (s.status !== 'idle') throw new Aviso('Ela ainda está trabalhando ou tem comando rodando. Espere parar para encerrar.');
+  const shell = shellDaAba(s.pid);
+  if (!shell) throw new Aviso('Não achei o shell desta aba, então não fechei nada. Feche a aba no RDP.');
+  process.kill(s.pid, 'SIGTERM');
+  for (let i = 0; i < 50 && vivo(s); i++) await espera(200);
+  if (vivo(s)) throw new Aviso('O Claude da aba não fechou em 10 segundos. Feche a aba no RDP.');
+  // bash interativo ignora SIGTERM; o SIGHUP é o mesmo aviso de quando a janela fecha
+  if (shell !== s.pid) try { process.kill(shell, 'SIGHUP'); } catch (e) { if (e.code !== 'ESRCH') throw e; }
 }
 
 /** Tira a conversa da aba do RDP e continua a mesma conversa no tmux (claude --resume). */

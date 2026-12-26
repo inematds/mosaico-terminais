@@ -9,12 +9,13 @@ import { fileURLToPath } from 'node:url';
 import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
+import { guardar } from './anexo.mjs';
 import { criarPreferencias } from './preferencias.mjs';
 import { criarNumeros } from './numeros.mjs';
 import { criarDepois } from './depois.mjs';
 import { criarCotasCodex } from './codex.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
-import { criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
+import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
 import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -39,7 +40,7 @@ async function retrato() {
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
-  return { ...m, cotas, vigias: await vigias.conta(), versao: VERSAO, caidas, prefs: prefs.ver() };
+  return { ...m, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, caidas, prefs: prefs.ver() };
 }
 
 /** Tudo o que roda sem tela; com `tipo` e `id`, os detalhes de um só. */
@@ -152,6 +153,7 @@ async function atender(req, res) {
       for (const c of wss.clients) if (c.chave === chave) c.close(1008);
       return json(res, 200, { ok: true });
     }
+    if (req.method === 'POST' && rota === '/api/anexo') return json(res, 200, { ok: true, caminho: await guardar(ESTADO, busca.get('nome'), req, (m) => { throw new Aviso(m); }) });
     if (req.method === 'POST' && Object.hasOwn(ACOES, rota)) {
       const r = await ACOES[rota](await corpoDe(req));
       agora();

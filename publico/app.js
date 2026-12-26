@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const ESTADOS = [['esperando', 'Esperando você'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
 const NOMES = Object.fromEntries(ESTADOS);
 let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
+let criando = null;   // nome da pasta a criar
 
 // ── ferramentas ─────────────────────────────────────────────────────────────
 function el(tag, props = {}, ...filhos) {
@@ -213,7 +214,7 @@ async function separar(id) {
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
   const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c)]);
   if (n.marca === marca) return n;
   n.marca = marca;
@@ -229,6 +230,7 @@ function cartao(c) {
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
     ...(DEPOIS[c.estado] ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]))] : []),
+    ...(c.estado === 'fechar' ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-encerrar', title: 'Fecha o Claude e o terminal' }, 'Encerrar'))] : []),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
       ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
@@ -336,12 +338,18 @@ function acoes(c) {
   const b = el('button', { type: 'button', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]); b.onclick = () => separar(c.id);
   return [b, ...acoesDe(c)];
 }
+function pedirEncerrar(c) {
+  if (!c) return;
+  const texto = c.tipo === 'tmux' ? `“${c.nome}” e tudo o que estiver rodando nele param. A conversa do Claude continua salva e pode ser retomada depois.`
+    : `O Claude e o terminal de “${c.nome}” fecham, e a aba do RDP some. A conversa continua salva. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.`;
+  confirmar('Encerrar este terminal?', texto, 'Encerrar', async () => { await api('/api/encerrar', { id: c.id }); if (aberto === c.id) fecharFoco(); });
+}
 function acoesDe(c) {
   const cor = el('button', { type: 'button' }, 'Cor'); cor.onclick = () => escolherCor(acharCartao(c.id) || c);
   const nome = el('button', { type: 'button' }, 'Projeto'); nome.onclick = () => nomear(acharCartao(c.id) || c);
   if (c.tipo === 'tmux') {
     const b = el('button', { type: 'button' }, 'Encerrar');
-    b.onclick = () => confirmar('Encerrar este terminal?', `“${c.nome}” e tudo o que estiver rodando nele param. A conversa do Claude continua salva e pode ser retomada depois.`, 'Encerrar', async () => { await api('/api/encerrar', { id: c.id }); fecharFoco(); });
+    b.onclick = () => pedirEncerrar(c);
     return [nome, cor, b];
   }
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
@@ -350,7 +358,9 @@ function acoesDe(c) {
   const pode = ['parado', 'fechar', 'esperando', 'depois'].includes(c.estado);
   const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
   traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
-  return [nome, cor, ver, traz];
+  if (c.estado !== 'fechar') return [nome, cor, ver, traz];
+  const fim = el('button', { type: 'button' }, 'Encerrar'); fim.onclick = () => pedirEncerrar(c);
+  return [nome, cor, ver, traz, fim];
 }
 async function esperarCartao(id) {
   for (let i = 0; i < 40 && !acharCartao(id); i++) await new Promise((r) => setTimeout(r, 200));
@@ -398,6 +408,30 @@ function completo(c) {
     };
   }
   term.onData((d) => manda({ d }));
+  // PDF e imagem colados ou arrastados: o navegador não sabe o endereço deles, então o Mosaico guarda uma cópia e escreve o dela
+  const anexar = async (arquivos) => {
+    try {
+      for (const a of arquivos) {
+        aviso(`Enviando ${a.name}…`);
+        const r = await fetch(`/api/anexo?nome=${encodeURIComponent(a.name)}`, { method: 'POST', body: a });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 401) return mostrarEntrada();
+        if (!r.ok) throw new Error(j.erro || 'Sem resposta do Mosaico.');
+        if (fim) return;
+        term.paste(j.caminho + ' ');
+      }
+      term.focus();
+    } catch (e) { alerta(e.message); } finally { aviso(dados.avisoRdp); }
+  };
+  const temArquivo = (e) => [...e.dataTransfer.types].includes('Files');
+  caixa.addEventListener('paste', (e) => {
+    const l = [...e.clipboardData.files];
+    // texto copiado de um documento pode vir junto com um retrato dele (image.png): aí vale o texto
+    if (!l.length || (e.clipboardData.getData('text/plain').trim() && l.every((a) => a.name === 'image.png'))) return;
+    e.preventDefault(); e.stopPropagation(); anexar(l);
+  }, true);
+  caixa.addEventListener('dragover', (e) => { if (temArquivo(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  caixa.addEventListener('drop', (e) => { if (!temArquivo(e)) return; e.preventDefault(); anexar([...e.dataTransfer.files]); });
   term.attachCustomKeyEventHandler((e) => {
     if (e.type !== 'keydown') return true;
     if (e.altKey && (e.key === 'PageDown' || e.key === 'PageUp')) return false;
@@ -422,6 +456,11 @@ function copiar(t) {
   if (navigator.clipboard) return navigator.clipboard.writeText(t).catch(() => {});
   const a = el('textarea', { value: t }), antes = document.activeElement; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); antes?.focus();   // http na rede Tailscale
 }
+
+// menu da esquerda na tela cheia: começa sempre escondido; o botão mostra até recarregar a página
+const trilho = (ver) => { $('cheio').classList.toggle('sem-trilho', !ver); $('ver-trilho').setAttribute('aria-pressed', ver); };
+trilho(false);
+$('ver-trilho').onclick = () => trilho($('cheio').classList.contains('sem-trilho'));
 
 // ── janelas ─────────────────────────────────────────────────────────────────
 for (const b of document.querySelectorAll('[data-fechar]')) b.onclick = () => b.closest('dialog').close();
@@ -522,7 +561,7 @@ async function lerDetalhe(l) {
 }
 function desenharFundo() {
   const q = $('fundo-busca').value.trim().toLocaleLowerCase(), linhas = fundo ? LINHAS[aba]() : [];
-  $('fundo-abas').replaceChildren(...Object.entries(ABAS).filter(([k]) => k !== 'vigias' || !fundo || fundo.vigias).map(([k, [nome]]) => { const b = el('button', { type: 'button' }, nome, el('b', {}, fundo ? String((fundo[k] || []).length) : '')); b.setAttribute('aria-pressed', k === aba); b.onclick = () => { aba = k; abertosFundo.clear(); desenharFundo(); $('fundo-lista').scrollTop = 0; }; return b; }));
+  $('fundo-abas').replaceChildren(...Object.entries(ABAS).filter(([k]) => k !== 'vigias' || !fundo || fundo.vigias).map(([k, [nome]]) => { const b = el('button', { type: 'button' }, nome, el('b', {}, fundo ? String((fundo[k] || []).filter((x) => k !== 'vigias' || x.estado === 'rodando' || x.estado === 'esperando').length) : '')); b.setAttribute('aria-pressed', k === aba); b.onclick = () => { aba = k; abertosFundo.clear(); desenharFundo(); $('fundo-lista').scrollTop = 0; }; return b; }));
   $('fundo-dica').textContent = ABAS[aba][1];
   const vistas = linhas.filter((l) => !q || [l.titulo, l.texto, ...l.sub].filter(Boolean).join(' ').toLocaleLowerCase().includes(q));
   const marca = JSON.stringify([aba, vistas, [...abertosFundo]]);
@@ -565,18 +604,24 @@ function listarProjetos() {
   const q = $('projeto').value.trim().toLocaleLowerCase();
   const l = projetos.filter((p) => p.toLocaleLowerCase().includes(q)).slice(0, 60);
   if (!l.includes(escolhido)) escolhido = q && l.length ? (l.find((p) => p.toLocaleLowerCase() === q) || l[0]) : null;
-  $('criar').disabled = !escolhido;
-  $('lista-projetos').replaceChildren(...l.map((p) => { const b = el('button', { type: 'button', role: 'option' }, p); b.setAttribute('aria-selected', p === escolhido); b.onclick = () => { escolhido = p; listarProjetos(); }; b.ondblclick = () => $('form-novo').requestSubmit(); return b; }));
+  // nome que ainda não existe vira pasta nova; só com clique, para um erro de digitação não criar pasta
+  const nova = nomeNovo();
+  if (criando !== nova) criando = null;
+  $('criar').disabled = !escolhido && !criando;
+  const criarB = nova && el('button', { type: 'button', role: 'option', className: 'nova' }, `+ Criar a pasta ${nova}`);
+  if (criarB) { criarB.setAttribute('aria-selected', nova === criando); criarB.onclick = () => { criando = nova; escolhido = null; listarProjetos(); }; }
+  $('lista-projetos').replaceChildren(...(criarB && !l.length ? [criarB] : []), ...l.map((p) => { const b = el('button', { type: 'button', role: 'option' }, p); b.setAttribute('aria-selected', p === escolhido); b.onclick = () => { escolhido = p; criando = null; listarProjetos(); }; b.ondblclick = () => $('form-novo').requestSubmit(); return b; }), ...(criarB && l.length ? [criarB] : []));
 }
+const nomeNovo = () => { const n = $('projeto').value.trim().replace(/\s+/g, '-'); return n && !projetos.includes(n) ? n : null; };
 $('abrir-novo').onclick = async () => {
-  $('erro-novo').textContent = ''; $('projeto').value = ''; escolhido = null; $('novo').showModal(); $('projeto').focus();
+  $('erro-novo').textContent = ''; $('projeto').value = ''; escolhido = criando = null; $('novo').showModal(); $('projeto').focus();
   try { projetos = await api('/api/projetos'); listarProjetos(); } catch (e) { $('erro-novo').textContent = e.message; }
 };
 $('projeto').oninput = () => { escolhido = null; listarProjetos(); };
 $('form-novo').onsubmit = async (e) => {
-  e.preventDefault(); if (!escolhido) return;
+  e.preventDefault(); if (!escolhido && !criando) return;
   $('criar').disabled = true; $('erro-novo').textContent = '';
-  try { const r = await api('/api/novo', { projeto: escolhido, tipo: new FormData($('form-novo')).get('tipo') }); $('novo').close(); await esperarCartao(r.id); } catch (x) { $('erro-novo').textContent = x.message; }
+  try { const r = await api('/api/novo', { projeto: criando || escolhido, criar: !!criando, tipo: new FormData($('form-novo')).get('tipo') }); $('novo').close(); await esperarCartao(r.id); } catch (x) { $('erro-novo').textContent = x.message; }
   $('criar').disabled = false;
 };
 

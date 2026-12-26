@@ -1,3 +1,21 @@
+## 1.15.8 (26/12/2026)
+Cartão em **Pode fechar** ganha o botão **Encerrar** direto na grade: fecha o Claude e o terminal. Vale também para abas do RDP (a aba some).
+
+## 1.14.8 (26/12/2026)
+O menu da esquerda passa a começar sempre escondido. Guias e READMEs: a limpeza sugerida dos anexos é semanal (sábado, 6h) e apaga o que tem mais de 7 dias.
+
+## 1.14.7 (25/12/2026)
+Tela do terminal: botão ☰ Menu, ao lado de Todos, mostra e esconde o menu da esquerda, que começa escondido.
+
+## 1.13.7 (25/12/2026)
+PDF e imagem colados (Ctrl+V) ou arrastados para o terminal: o Mosaico guarda uma cópia em `.state/anexos` e escreve o endereço dela.
+
+## 1.12.7 (25/12/2026)
+Novo terminal: digite um nome que ainda não existe e crie a pasta ali mesmo.
+
+## 1.11.7 (25/12/2026)
+Novo terminal: a lista de projetos saía esmagada quando havia muitos projetos, e não dava para escolher um. Robôs e vigias: os números do botão e das abas agora batem (o botão passa a contar os robôs do Codex; a aba Vigias conta só os abertos).
+
 ## 1.11.6 (25/12/2026)
 A statusline do kit grava também a cota do Claude (5 horas e semana); antes, quem usava só o kit via a linha vazia. Conversa recém-aberta, ainda sem cota, não apaga mais a cota já lida de outra. Guia em três idiomas, READMEs em inglês e espanhol e playbook.
 

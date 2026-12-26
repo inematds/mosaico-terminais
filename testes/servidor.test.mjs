@@ -74,6 +74,13 @@ test('nome do projeto: corrige pela página e pelo comando, e volta ao automáti
   assert.equal((await roda(['auto'], dentro))[0], 0); assert.equal((await acha()).ativo, null); assert.equal((await acha()).corrigido, false);
   assert.equal((await roda(['nome'])).at(0), 1); await pede('/api/encerrar', { corpo: { id: j.id } });
 });
+test('pasta nova: cria na pasta de projetos; nome com caminho ou repetido é recusado', async () => {
+  for (const projeto of ['../fora', '.oculta', 'a b', 'projeto-a']) assert.equal((await pede('/api/novo', { corpo: { projeto, tipo: 'bash', criar: true } })).status, 409, projeto);
+  const { j } = await pede('/api/novo', { corpo: { projeto: 'pasta-nova', tipo: 'bash', criar: true } }); assert.match(j.id ?? j.erro, /^t:pasta-nova-/);
+  assert.ok((await pede('/api/projetos')).j.includes('pasta-nova'));
+  await pede('/api/encerrar', { corpo: { id: j.id } });
+});
+
 test('abre, digita, sobrevive ao servidor e encerra', async () => {
   assert.equal((await pede('/api/novo', { corpo: { projeto: '../..', tipo: 'bash' } })).status, 409);
   assert.equal((await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'constructor' } })).status, 409);
@@ -89,4 +96,13 @@ test('abre, digita, sobrevive ao servidor e encerra', async () => {
   const e = (await pede('/api/estado')).j; assert.ok(e.cartoes.some((c) => c.id === j.id && c.tipo === 'tmux'));
   assert.equal((await pede('/api/trazer', { corpo: { id: j.id } })).status, 409);
   assert.equal((await pede('/api/encerrar', { corpo: { id: j.id } })).status, 200); assert.throws(() => tmux('has-session', '-t', '=' + nome));
+});
+test('anexo: PDF é guardado com nome limpo; outro tipo, grande demais, sem login ou de fora são recusados', async () => {
+  const manda = (nome, body, cab = {}) => fetch(`${U}/api/anexo?nome=${encodeURIComponent(nome)}`, { method: 'POST', body, headers: { Origin: U, Cookie: cookie, ...cab } }).then(async (r) => ({ status: r.status, j: await r.json() }));
+  const r = await manda('../../meu arquivo; rm $(x).pdf', 'conteudo'); assert.equal(r.status, 200);
+  assert.ok(r.j.caminho.startsWith(path.join(tmp, 'e/anexos') + path.sep)); assert.match(path.basename(r.j.caminho), /^[\w.-]+\.pdf$/);
+  assert.equal(fs.readFileSync(r.j.caminho, 'utf8'), 'conteudo'); assert.equal(fs.statSync(r.j.caminho).mode & 0o777, 0o600);
+  assert.equal((await manda('a.sh', 'x')).status, 409); assert.equal((await manda('a.png', '')).status, 409);
+  assert.equal((await manda('a.png', Buffer.alloc(25 * 1024 * 1024 + 1))).status, 409);
+  assert.equal((await manda('a.pdf', 'x', { Cookie: '' })).status, 401); assert.equal((await manda('a.pdf', 'x', { Origin: 'http://mal.com' })).status, 403);
 });

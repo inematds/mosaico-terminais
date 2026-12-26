@@ -827,6 +827,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <li><div><strong>To catch every question.</strong><span>It recognizes multiple-choice menus and the phrase "Sua resposta:" (“Your answer:”). The prompt in this guide teaches your AI to write that way.</span></div></li>
 <li><div><strong>The same statuses for Codex.</strong><span>The Codex terminal shows up and works, but without the “Esperando você” (Waiting for you) alert.</span></div></li>
 <li><div><strong>To work on every phone.</strong><span>The small screen was checked in a browser that imitates a phone. Test it on your own device.</span></div></li>
+<li><div><strong>To clean up the files you send.</strong><span>PDFs and images pasted (Ctrl+V) or dragged into the terminal are kept in .state/anexos and are not deleted automatically. If you want, schedule it (cron) with <code>crontab -e</code>; this line deletes, every Saturday at 6 a.m., anything older than 7 days (change the folder if you installed it elsewhere): <code style="display:block;overflow-wrap:anywhere;margin-top:8px">0 6 * * 6 [ -d &quot;$HOME/mosaico-terminais/.state/anexos&quot; ] &amp;&amp; find &quot;$HOME/mosaico-terminais/.state/anexos&quot; -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} +</code></span></div></li>
 </ul>
 </div>
 </div>

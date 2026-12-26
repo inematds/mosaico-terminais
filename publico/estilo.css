@@ -181,6 +181,7 @@ button.f-linha:hover { background: var(--bg2); } .f-linha > span:first-child { p
 #foco-pergunta { padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--bg2); max-height: 25vh; overflow: auto; } #foco-pergunta b { color: var(--amb); font-family: Sora, sans-serif; margin-right: 6px; }
 #palco { flex: 1; min-height: 0; position: relative; background: #08080b; }
 #palco .term { position: absolute; inset: 8px 4px 4px 10px; }
+#cheio.sem-trilho #trilho { display: none; }
 .m-tela { position: absolute; inset: 0; margin: 0; padding: 10px 14px; overflow: auto; font-family: var(--mono); line-height: 1.38; color: #d5d5dd; }
 .m-tela span { min-height: 1.38em; overflow: visible; }
 .xterm .xterm-viewport { background: transparent !important; }
@@ -198,8 +199,9 @@ dialog h2 { font-size: 18px; margin-bottom: 14px; }
 .tipos input:checked + span { border-color: var(--amb); color: var(--amb); } .tipos input:focus-visible + span { outline: 2px solid var(--amb); outline-offset: 2px; }
 #projeto, #nome-projeto { font-size: 16px; }
 #form-nomear { display: grid; gap: 10px; } #form-nomear h2 { margin: 0; }
-#lista-projetos { height: 232px; overflow-y: auto; display: grid; align-content: start; }
+#lista-projetos { height: 232px; overflow-y: auto; display: grid; grid-auto-rows: max-content; align-content: start; }
 #lista-projetos button { text-align: left; border-color: transparent; background: none; font-family: Inter, sans-serif; padding: 7px 10px; overflow: hidden; text-overflow: ellipsis; }
+#lista-projetos button.nova { color: var(--amb); }
 #lista-projetos button:hover { background: var(--bg2); } #lista-projetos button[aria-selected=true] { background: var(--line); }
 .linha-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 
@@ -211,7 +213,7 @@ dialog h2 { font-size: 18px; margin-bottom: 14px; }
   .t-l .cartao { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 1px 10px; padding: 9px 10px; } .t-l .cartao .est { font-size: 0; gap: 0; } .t-l .c-nome { grid-area: 1 / 2; }
   .t-l .c-ativo { grid-area: 2 / 2; } .t-l .c-quando { grid-area: 1 / 3; } .t-l .c-sep { grid-area: 2 / 3; justify-self: end; } .t-l .c-proj, .t-l .ctx { display: none; }
   #grade { padding: 0 14px 32px; } #cotas { padding: 10px 14px 0; }
-  #trilho, #foco-estado { display: none; } #foco-topo { flex-wrap: wrap; gap: 8px 10px; padding: 8px 10px; } #foco-acoes { width: 100%; overflow-x: auto; order: 2; }
+  #trilho, #foco-estado, #ver-trilho { display: none; } #foco-topo { flex-wrap: wrap; gap: 8px 10px; padding: 8px 10px; } #foco-acoes { width: 100%; overflow-x: auto; order: 2; }
   .ajuda-texto dl { grid-template-columns: 1fr; gap: 2px; } .ajuda-texto dd { margin-bottom: 10px; }
   #campos { grid-template-columns: 1fr; } .cor-linha { flex-direction: column; align-items: flex-start; }
   #fundo { padding: 14px; } .fundo-topo { flex-wrap: wrap; } .fundo-topo input { order: 3; width: 100%; } .f-linha { grid-template-columns: 16px minmax(0, 1fr); } .f-lado { grid-column: 2; white-space: normal; } .f-detalhe { padding-left: 8px; }

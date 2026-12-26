@@ -72,6 +72,9 @@ async function pedidoEm(arq) {
 }
 
 /** Processos "codex exec". O registro da conversa é o arquivo que ele mantém aberto. */
+// vai no retrato de todo aparelho: guarda por 4 s para não varrer o /proc a cada pedido
+let codex = { em: 0, n: 0 };
+export const contaCodex = () => (Date.now() - codex.em > 4000 ? (codex = { em: Date.now(), n: codexSemTela().length }) : codex).n;
 function codexSemTela() {
   const achados = new Map();
   for (const p of readdirSync('/proc')) {
