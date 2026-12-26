@@ -1,3 +1,6 @@
+## 1.18.10 (26/12/2026)
+O serviço roda de uma cópia em `~/.local/lib/mosaico-terminais`, feita pelo `./mosaico.sh instalar`. Mexer na pasta do projeto não muda mais o que está no ar. A versão anterior fica em `mosaico-terminais.antes`.
+
 ## 1.18.9 (26/12/2026)
 **Abrir app** agora tem quatro opções. **Navegador**; **Apps**, com os programas instalados na máquina; **Arquivos**, para ver, baixar e enviar o que está na pasta de projetos; e **Desktop**, que mostra o que você já usa pelo RDP. No terminal, sites e arquivos ficam clicáveis: `.html` abre no navegador, o resto abre ali mesmo. Cada terminal ganhou o botão **Arquivos**, que abre a pasta do projeto dele.
 

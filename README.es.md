@@ -93,7 +93,7 @@ Solo las conversaciones van al tmux; `-p`, subcomandos, robots y sesiones con cl
 10. 🧠 **Abrir app** (Abrir app): elige **Navegador** (Navegador), **Apps**, **Arquivos** (Archivos) o **Desktop**. En la terminal, haz clic en un archivo o sitio escrito en la pantalla para abrirlo. **Fechar** (Cerrar), en la tarjeta, libera el espacio. El máximo (5) se cambia en **Personalizar** (Personalizar).
 11. 🧠 **Después de una caída**: abre Mosaico y haz clic en **Recuperar o que caiu**. Solo aparece cuando hay algo que recuperar.
 12. ⚙️ **Quitar**: `./mosaico.sh parar`. Antes, cierra las terminales abiertas en él; después, quita de Claude Code la línea `statusLine`, si la activaste, y borra la carpeta del kit.
-13. ⚙️ **Actualizar**: después de cambiar el código, `npm test` y `./mosaico.sh instalar`. Las terminales abiertas siguen vivas.
+13. ⚙️ **Actualizar**: después de cambiar el código, `npm test` y `./mosaico.sh instalar`. Las terminales abiertas siguen vivas. El servicio funciona desde una copia en `~/.local/lib/mosaico-terminais`: lo que cambies en esta carpeta solo entra en uso con `instalar`.
 
 ## Dos tipos de terminal
 

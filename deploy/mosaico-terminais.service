@@ -10,6 +10,7 @@ RestartSec=3
 # só o painel; os terminais ficam fora daqui (systemd-run --scope) e não morrem com ele
 MemoryMax=700M
 Environment=LANG=C.UTF-8
+Environment="MOSAICO_ESTADO=@ESTADO@"
 
 [Install]
 WantedBy=default.target

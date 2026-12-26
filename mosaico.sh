@@ -3,10 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 PORTA="${MOSAICO_PORTA:-8796}"; S=mosaico-terminais
+NO_AR="${MOSAICO_NO_AR:-$HOME/.local/lib/$S}"   # a cópia que o serviço usa: mexer nesta pasta não muda o que está no ar
 case "${1:-}" in
   instalar)
     [[ -d node_modules ]] || npm ci --no-audit --no-fund
-    mkdir -p ~/.config/systemd/user && sed -e "s|@PASTA@|$PWD|" -e "s|@NODE@|$(command -v node)|" deploy/$S.service > ~/.config/systemd/user/$S.service
+    rm -rf "$NO_AR.novo"; mkdir -p "$NO_AR.novo" .state; chmod 700 .state
+    cp -a ./*.mjs ./*.py package.json publico deploy node_modules "$NO_AR.novo/"
+    for f in "$NO_AR.novo"/*.mjs "$NO_AR.novo"/publico/*.js; do node --check "$f"; done   # código quebrado não troca o que está no ar
+    rm -rf "$NO_AR.antes"; [[ ! -d "$NO_AR" ]] || mv "$NO_AR" "$NO_AR.antes"; mv "$NO_AR.novo" "$NO_AR"
+    mkdir -p ~/.config/systemd/user && sed -e "s|@PASTA@|$NO_AR|" -e "s|@ESTADO@|$PWD/.state|" -e "s|@NODE@|$(command -v node)|" deploy/$S.service > ~/.config/systemd/user/$S.service
     systemctl --user daemon-reload && systemctl --user enable $S && systemctl --user restart $S
     for _ in {1..30}; do curl -sf -o /dev/null "http://127.0.0.1:$PORTA/" && break; sleep .2; done
     [[ "$(loginctl show-user "$USER" -p Linger --value)" == yes ]] || echo "Para voltar sozinho depois de reiniciar: sudo loginctl enable-linger $USER"

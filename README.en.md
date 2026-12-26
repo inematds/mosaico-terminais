@@ -93,7 +93,7 @@ Only conversations go to tmux; `-p`, subcommands, robots and sessions with an AP
 10. 🧠 **Abrir app** (Open app): choose **Navegador** (Browser), **Apps**, **Arquivos** (Files) or **Desktop**. In the terminal, click a file or website written on the screen to open it. **Fechar** (Close), on the card, frees the slot. The maximum (5) can be changed in **Personalizar** (Customize).
 11. 🧠 **After a crash**: open Mosaico and click **Recuperar o que caiu**. It only appears when there is something to recover.
 12. ⚙️ **Remove**: `./mosaico.sh parar`. First end the terminals open in it; then remove the `statusLine` entry from Claude Code, if you turned it on, and delete the kit folder.
-13. ⚙️ **Update**: after changing the code, `npm test` and `./mosaico.sh instalar`. Open terminals stay alive.
+13. ⚙️ **Update**: after changing the code, `npm test` and `./mosaico.sh instalar`. Open terminals stay alive. The service runs from a copy in `~/.local/lib/mosaico-terminais`: what you change in this folder only goes live with `instalar`.
 
 ## Two kinds of terminal
 

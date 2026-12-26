@@ -1,5 +1,6 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-26 | terminal abria todo escuro: a página editada ia ao ar na hora, com o serviço ainda antigo (sem a rota de `arquivos.js`) | `instalar` copia para `~/.local/lib/mosaico-terminais` e o serviço roda de lá | infra |
 | 2026-12-26 | `x11vnc` morto à força deixava 47 pedaços de memória compartilhada por app; depois de 86 apps de teste, bateu no limite da máquina (4096) e nenhum app abria | encerrar o `x11vnc` antes da tela, `-onetile`, e teste que conta os pedaços | infra |
 | 2026-12-26 | Apps: programas do GNOME ficavam sem janela num D-Bus novo, esperando serviços do desktop | D-Bus do app só com dconf e gvfs (`deploy/dbus-app.conf`) | infra |
 | 2026-12-26 | clicar em `arquivo.md:12` no terminal não fazia nada: parecia um endereço `algo:` | não tratar como endereço quando vem número depois dos dois-pontos | infra |
