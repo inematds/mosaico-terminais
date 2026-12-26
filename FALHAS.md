@@ -1,5 +1,8 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-26 | `x11vnc` morto à força deixava 47 pedaços de memória compartilhada por app; depois de 86 apps de teste, bateu no limite da máquina (4096) e nenhum app abria | encerrar o `x11vnc` antes da tela, `-onetile`, e teste que conta os pedaços | infra |
+| 2026-12-26 | Apps: programas do GNOME ficavam sem janela num D-Bus novo, esperando serviços do desktop | D-Bus do app só com dconf e gvfs (`deploy/dbus-app.conf`) | infra |
+| 2026-12-26 | clicar em `arquivo.md:12` no terminal não fazia nada: parecia um endereço `algo:` | não tratar como endereço quando vem número depois dos dois-pontos | infra |
 | 2026-12-26 | Abrir app: a janela de escolher arquivo do Chromium abria no desktop do RDP, e não dentro do app | cortar o D-Bus da sessão só dentro do snap (`snap run --shell`) | infra |
 | 2026-12-26 | Abrir app: o `x11vnc` não levava o texto copiado nem colado | `xclip` pelo servidor, conferindo o texto antes de mandar a tecla | infra |
 | 2026-12-26 | abas vazias do RDP sem como fechar, e encerrar um terminal deixava a aba para trás | botão "Fechar abas vazias" e SIGHUP no shell da aba ao encerrar | infra |

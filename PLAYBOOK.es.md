@@ -43,6 +43,9 @@ mosaico/
 ├── leitor_abas.py      lee el texto de las pestañas de GNOME Terminal
 ├── fontes.mjs          junta pestañas, tmux y registros
 ├── acesso.mjs          código de acceso e inicio de sesión
+├── apps.mjs            abre navegador, apps y el espejo del escritorio
+├── programas.mjs       lee los programas instalados y sabe abrir cada uno
+├── arquivos.mjs        ver, descargar y subir, solo en la carpeta de proyectos
 ├── servidor.mjs        página, inicio de sesión y conexión en vivo
 ├── comando.mjs         corrige el nombre del proyecto desde la terminal
 ├── mosaico.sh          instala, muestra el código y la dirección
@@ -127,7 +130,7 @@ abierta, envía la foto del estado de las terminales. En /ws/terminal, conecta e
 testes/servidor.test.mjs como especificación.
 ```
 
-Verificación: `npm test` → `pass 33` y `fail 0`
+Verificación: `npm test` → `fail 0`. Las pruebas `apps` y `arquivos` solo pasan después del Paso 7.
 
 ### Paso 6 · Mirar con tus propios ojos
 
@@ -138,6 +141,16 @@ MOSAICO_PORTA=8899 MOSAICO_REDE=local MOSAICO_ABAS=0 MOSAICO_TMUX=mosaico-teste 
 ```
 
 Verificación: aparece `Mosaico em http://127.0.0.1:8899`. Abre la página, entra con el código que el programa grabó en `~/mosaico-teste`, crea una terminal y escribe `date`. Detén el servidor con `Ctrl+C`: la terminal sigue en la lista de `tmux -L mosaico-teste ls`.
+
+### Paso 7 · Abrir apps y archivos (opcional)
+
+🤖 Quién lo hace: Claude Code o Codex. Instala antes: `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg dbus`, además de Chromium o Google Chrome.
+
+```
+Escribe arquivos.mjs, programas.mjs, apps.mjs y deploy/app.sh. Cada app corre en un servicio de systemd solo para ella, con pantalla virtual (Xvfb), y llega a la página por noVNC, mediante un archivo de socket, sin abrir ningún puerto de red. Pon un límite de 5 apps, con el máximo modificable. La pantalla de archivos muestra solo la carpeta de proyectos, sin los ocultos, y no borra ni reemplaza nada. Una página .html del usuario nunca puede ejecutarse en la dirección de Mosaico, porque tendría control sobre las terminales. Al cerrar, termina x11vnc antes que la pantalla. Usa testes/apps.test.mjs y testes/arquivos.test.mjs como especificación.
+```
+
+Verificación: `npm test` sin ningún fallo. Después abre una app desde la página, ciérrala y mira si la tarjeta desaparece.
 
 ## 5. Dejarlo encendido y darle seguimiento
 
@@ -156,6 +169,8 @@ Copia de la referencia el archivo de servicio de `deploy/`. Después:
 | Con la pantalla remota sin responder, la página esperaba 8 segundos | esperar como máximo 1,5 s y usar la última lectura |
 | Una terminal nueva nacía sin pantalla gráfica | comparar el nombre del programa, no el comando completo |
 | La lectura de las pestañas se bloqueaba | limpiar la caché de la accesibilidad en cada lectura, en vez de desactivarla |
+| Después de abrir y cerrar muchas apps, ya no se abría ninguna | terminar `x11vnc` por las buenas: si se le fuerza el cierre, deja memoria compartida ocupada |
+| Las apps de GNOME se quedaban sin ventana | darle a cada app su propio D-Bus, solo con lo mínimo |
 
 ## 7. Próximos pasos
 

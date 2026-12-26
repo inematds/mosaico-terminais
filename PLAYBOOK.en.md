@@ -43,6 +43,9 @@ mosaico/
 ├── leitor_abas.py      reads the text of the GNOME Terminal tabs
 ├── fontes.mjs          brings together tabs, tmux and logs
 ├── acesso.mjs          access code and login
+├── apps.mjs            opens browser, apps and the desktop mirror
+├── programas.mjs       reads the installed programs and knows how to open each one
+├── arquivos.mjs        view, download and upload, only in the projects folder
 ├── servidor.mjs        page, login and live connection
 ├── comando.mjs         fixes the project name from the terminal
 ├── mosaico.sh          installs, shows the code and the address
@@ -127,7 +130,7 @@ send the snapshot of the terminals. On /ws/terminal, connect the browser to tmux
 as the specification.
 ```
 
-Check: `npm test` → `pass 33` and `fail 0`
+Check: `npm test` → `fail 0`. The `apps` and `arquivos` tests only pass after Step 7.
 
 ### Step 6 · Seeing it with your own eyes
 
@@ -138,6 +141,16 @@ MOSAICO_PORTA=8899 MOSAICO_REDE=local MOSAICO_ABAS=0 MOSAICO_TMUX=mosaico-teste 
 ```
 
 Check: `Mosaico em http://127.0.0.1:8899` appears. Open the page, sign in with the code the program saved in `~/mosaico-teste`, create a terminal and type `date`. Stop the server with `Ctrl+C`: the terminal is still in the list from `tmux -L mosaico-teste ls`.
+
+### Step 7 · Open apps and files (optional)
+
+🤖 Who does it: Claude Code or Codex. Install first: `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg dbus`, plus Chromium or Google Chrome.
+
+```
+Write arquivos.mjs, programas.mjs, apps.mjs and deploy/app.sh. Each app runs in its own systemd service, with a virtual screen (Xvfb), and reaches the page through noVNC, over a socket file, without opening a network port. Limit it to 5 apps, with a changeable maximum. The files screen shows only the projects folder, without hidden files, and does not delete or replace anything. A user's .html page must never run at the Mosaico address, because it would be able to control the terminals. When closing, shut down x11vnc before the screen. Use testes/apps.test.mjs and testes/arquivos.test.mjs as the specification.
+```
+
+Check: `npm test` with no failures. Then open an app from the page, close it and see if the card disappears.
 
 ## 5. Keeping it running and keeping an eye on it
 
@@ -156,6 +169,8 @@ Copy the service file in `deploy/` from the answer key. Then:
 | With the remote screen silent, the page waited 8 seconds | wait at most 1.5 s and use the last read |
 | A new terminal started without a graphical display | compare the program name, not the whole command |
 | Reading the tabs froze | clear the accessibility cache on every read, instead of turning it off |
+| After many apps were opened and closed, no more would open | shut down `x11vnc` gently: if it is force-killed, it leaves shared memory stuck |
+| GNOME apps had no window | give each app its own D-Bus, with only the minimum |
 
 ## 7. Next steps
 

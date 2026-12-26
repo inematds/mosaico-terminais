@@ -1,3 +1,6 @@
+## 1.18.9 (26/12/2026)
+**Abrir app** agora tem quatro opções. **Navegador**; **Apps**, com os programas instalados na máquina; **Arquivos**, para ver, baixar e enviar o que está na pasta de projetos; e **Desktop**, que mostra o que você já usa pelo RDP. No terminal, sites e arquivos ficam clicáveis: `.html` abre no navegador, o resto abre ali mesmo. Cada terminal ganhou o botão **Arquivos**, que abre a pasta do projeto dele.
+
 ## 1.17.9 (26/12/2026)
 **Abrir app**: um navegador que roda na máquina, usado de dentro do Mosaico, no computador ou no celular. Tem mouse, teclado, copiar e colar, e continua aberto com a página fechada. São no máximo 5 ao mesmo tempo; o número muda em **Personalizar** (de 1 a 20). Sem som e sem placa de vídeo.
 

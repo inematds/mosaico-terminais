@@ -357,23 +357,24 @@ function pedirVazias() {
   confirmar('Fechar todas as abas vazias?', 'Fecham as abas do RDP que não têm Claude nem comando rodando. O que ficou escrito na tela delas se perde.', 'Fechar', async () => { await api('/api/abas-vazias', {}); fecharFoco(); });
 }
 function acoesDe(c) {
+  const arq = el('button', { type: 'button', title: 'Os arquivos do projeto deste terminal' }, 'Arquivos'); arq.onclick = () => arquivosDoTerminal(acharCartao(c.id) || c);
   const cor = el('button', { type: 'button' }, 'Cor'); cor.onclick = () => escolherCor(acharCartao(c.id) || c);
   const nome = el('button', { type: 'button' }, 'Projeto'); nome.onclick = () => nomear(acharCartao(c.id) || c);
   if (c.tipo === 'tmux') {
     const b = el('button', { type: 'button' }, 'Encerrar');
     b.onclick = () => pedirEncerrar(c);
-    return [nome, cor, b];
+    return [arq, nome, cor, b];
   }
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
-  if (c.estado === 'livre') { const v = el('button', { type: 'button' }, 'Fechar abas vazias'); v.onclick = pedirVazias; return [nome, cor, ver, v]; }
-  if (!c.info && !c.conta) return [nome, cor, ver];
+  if (c.estado === 'livre') { const v = el('button', { type: 'button' }, 'Fechar abas vazias'); v.onclick = pedirVazias; return [arq, nome, cor, ver, v]; }
+  if (!c.info && !c.conta) return [arq, nome, cor, ver];
   const pode = ['parado', 'fechar', 'esperando', 'depois'].includes(c.estado);
   const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
   traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
-  if (c.estado !== 'fechar') return [nome, cor, ver, traz];
+  if (c.estado !== 'fechar') return [arq, nome, cor, ver, traz];
   const fim = el('button', { type: 'button' }, 'Encerrar'); fim.onclick = () => pedirEncerrar(c);
-  return [nome, cor, ver, traz, fim];
+  return [arq, nome, cor, ver, traz, fim];
 }
 async function esperarCartao(id) {
   for (let i = 0; i < 40 && !acharCartao(id); i++) await new Promise((r) => setTimeout(r, 200));
@@ -404,7 +405,7 @@ function completo(c) {
   const toque = matchMedia('(pointer: coarse)').matches;
   const term = new Terminal({ fontFamily: "'JetBrains Mono', 'DejaVu Sans Mono', monospace", fontSize: toque ? 12 : 14, cursorBlink: true, scrollback: 0, allowProposedApi: false,
     theme: { background: '#08080b', foreground: '#e9e9ee', cursor: '#facc15', selectionBackground: '#4a4320' } });
-  const fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open(caixa);
+  const fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open(caixa); ligarLinks(term, c);
   let ws, fim = false, tentativa, falhas = 0;
   const manda = (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
   const medir = () => { if (!caixa.clientWidth) return; fit.fit(); manda({ c: term.cols, l: term.rows }); };
@@ -479,7 +480,7 @@ function desenharApps() {
     let n = nosApps.get(a.id);
     if (!n) {
       const foto = el('img', { alt: '' }); foto.onerror = () => { foto.style.visibility = 'hidden'; }; foto.onload = () => { foto.style.visibility = ''; };
-      n = el('div', { className: 'cartao app' }, el('button', { type: 'button', className: 'app-abrir' }, el('span', { className: 'app-nome' }), foto), el('button', { type: 'button', className: 'app-fechar' }, 'Fechar'));
+      n = el('div', { className: 'cartao app' }, el('button', { type: 'button', className: 'app-abrir' }, el('span', { className: 'app-nome' }), foto), el('button', { type: 'button', className: 'app-fechar' }, a.id === 'd:1' ? 'Parar' : 'Fechar'));
       n.foto = foto; n.focus = (o) => n.firstChild.focus(o);
       n.firstChild.onclick = () => abrir(a.id); n.lastChild.onclick = () => fecharApp(a.id);
       nosApps.set(a.id, n); fotografar(n, a.id);
@@ -501,14 +502,15 @@ function fotografar(n, id) {
 setInterval(() => fotografar(), 10_000);
 function fecharApp(id) {
   const a = acharCartao(id); if (!a) return;
-  confirmar('Fechar este app?', `“${a.nome}” fecha com todas as abas dele. Os logins continuam guardados; o que você digitou e não enviou se perde.`, 'Fechar', async () => { await api('/api/app-encerrar', { id }); if (aberto === id) fecharFoco(); });
+  const espelhado = id === 'd:1', nav = a.app === 'Navegador';
+  confirmar(espelhado ? 'Parar de mostrar o desktop?' : 'Fechar este app?', espelhado ? 'O desktop continua como está, com tudo aberto. Só sai daqui.' : `“${a.nome}” fecha. ${nav ? 'Os logins continuam guardados; o' : 'O'} que não foi salvo se perde.`, espelhado ? 'Parar' : 'Fechar', async () => { await api('/api/app-encerrar', { id }); if (aberto === id) fecharFoco(); });
 }
 function focoApp(a) {
   $('foco-estado').replaceChildren(el('span', { className: 'est' }, icone('app'), 'App'));
-  $('foco-nome').textContent = a.nome; $('foco-sub').textContent = `${a.app} nesta máquina, sem som`;
+  $('foco-nome').textContent = a.nome; $('foco-sub').textContent = a.id === 'd:1' ? 'O mesmo do RDP, ao vivo' : `${a.app} nesta máquina, sem som`;
   $('foco-info').replaceChildren(ha(a.desde)); $('foco-pergunta').hidden = true;
   if ($('foco-acoes').chave !== a.id || !$('foco-acoes').children.length) {
-    const b = el('button', { type: 'button' }, 'Fechar app'); b.onclick = () => fecharApp(a.id);
+    const b = el('button', { type: 'button' }, a.id === 'd:1' ? 'Parar de mostrar' : 'Fechar app'); b.onclick = () => fecharApp(a.id);
     const copia = el('button', { type: 'button', title: 'Traz para o seu aparelho o último texto copiado dentro do app' }, 'Trazer texto copiado');
     copia.onclick = async () => { try { copia.textContent = await copiarDoApp(a.id) ? 'Copiado' : 'Nada copiado lá'; } catch (e) { alerta(e.message); } setTimeout(() => { copia.textContent = 'Trazer texto copiado'; }, 2500); };
     $('foco-acoes').chave = a.id; $('foco-acoes').replaceChildren(copia, b);
@@ -565,16 +567,6 @@ function telaApp(a) {
   palco = { tipo: 'app', fechar() { fim = true; clearTimeout(tentativa); document.removeEventListener('paste', colar); rfb?.disconnect(); } };
   conectar();
 }
-$('abrir-app').onclick = () => {
-  const n = dados.apps?.length || 0, max = prefs().maximoApps ?? 5;
-  $('erro-app').textContent = ''; $('endereco').value = ''; $('app-vagas').textContent = `Abertos agora: ${n} de ${max}.`; $('novo-app').showModal(); $('endereco').focus();
-};
-$('form-app').onsubmit = async (e) => {
-  e.preventDefault(); $('criar-app').disabled = true; $('criar-app').textContent = 'Abrindo…'; $('erro-app').textContent = '';
-  try { const r = await api('/api/app', { endereco: $('endereco').value }); $('novo-app').close(); await esperarCartao(r.id); } catch (x) { $('erro-app').textContent = x.message; }
-  $('criar-app').disabled = false; $('criar-app').textContent = 'Abrir';
-};
-
 // menu da esquerda na tela cheia: começa sempre escondido; o botão mostra até recarregar a página
 const trilho = (ver) => { $('cheio').classList.toggle('sem-trilho', !ver); $('ver-trilho').setAttribute('aria-pressed', ver); };
 trilho(false);
@@ -749,4 +741,4 @@ async function iniciar() {
   $('entrada').hidden = true; $('painel').hidden = false; aviso(dados.avisoRdp); desenhar(); ligar();
   const id = decodeURIComponent(location.hash.slice(1)); if (id && acharCartao(id)) abrir(id);
 }
-iniciar();
+addEventListener('DOMContentLoaded', iniciar);   // depois do arquivos.js

@@ -44,7 +44,7 @@ This kit lets you follow and control several terminals without hunting for tabs.
 - **Your way:** drag the cards, sort them, choose what appears on them and give each project or terminal a color.
 - **Full terminal in the browser:** with keyboard, colors, touch and buttons for mobile.
 - **Trazer para cá (Bring here):** moves a Claude conversation from an ordinary tab into Mosaico, without losing the history.
-- **A browser inside Mosaico:** a Chromium that runs on your machine, to use from here or from your phone. Up to 5 open, and you can change the maximum.
+- **Browser, apps, files and desktop:** open Chromium or another program on the machine, view and download the project files and use the RDP desktop, all on the same page, on your phone too. Up to 5 apps open, and you can change the maximum.
 - **Recuperar o que caiu (Recover what went down):** did the machine restart? A button shows the Claude conversations that were open and reopens the ones you select.
 - **Access from outside:** through Tailscale, with a code.
 - `mosaico.sh`: installs, shows the code and the address.
@@ -65,7 +65,7 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 ./mosaico.sh instalar
 ```
 
-For **Abrir app** (Open app): `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg` plus Chromium or Google Chrome. Without them, everything else still works.
+For **Abrir app** (Open app): `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg dbus` and Chromium or Google Chrome. Without them, everything else works the same.
 
 Tested on Ubuntu with GNOME Terminal, on X11 and over RDP. In another graphical terminal, the terminals opened by Mosaico itself work the same; outside tabs don't show up.
 
@@ -90,7 +90,7 @@ Only conversations go to tmux; `-p`, subcommands, robots and sessions with an AP
 7. 🧠 **Tidy up** the grid: drag the cards (on mobile, by the ⠿ handle; on the keyboard, `Alt`+arrows), choose under **Ordenar** (Sort) and use **Personalizar** (Customize) for information and colors. **Lista** (List) swaps the cards for one line each; in the search box, `Enter` opens the first match.
 8. 🧠 **Click** a card to open it full screen. `Alt+PageDown` and `Alt+PageUp` move to the next and the previous one.
 9. 🧠 **Work**: open the next ones with **Novo terminal** (New terminal). The old ones move over with **Trazer para cá**.
-10. 🧠 **Open a browser** on the machine: **Abrir app** (Open app), with or without an address. **Fechar** (Close), on the card, frees the slot. Change the maximum (5) in **Personalizar** (Customize).
+10. 🧠 **Abrir app** (Open app): choose **Navegador** (Browser), **Apps**, **Arquivos** (Files) or **Desktop**. In the terminal, click a file or website written on the screen to open it. **Fechar** (Close), on the card, frees the slot. The maximum (5) can be changed in **Personalizar** (Customize).
 11. 🧠 **After a crash**: open Mosaico and click **Recuperar o que caiu**. It only appears when there is something to recover.
 12. ⚙️ **Remove**: `./mosaico.sh parar`. First end the terminals open in it; then remove the `statusLine` entry from Claude Code, if you turned it on, and delete the kit folder.
 13. ⚙️ **Update**: after changing the code, `npm test` and `./mosaico.sh instalar`. Open terminals stay alive.
@@ -124,7 +124,7 @@ Anyone who gets into Mosaico types into terminals that run Claude without asking
 
 - Out of the box, it listens only on `127.0.0.1` and on the Tailscale address. Don't publish it on the internet or through an open tunnel.
 - Local network only if you turn it on: `./mosaico.sh rede 192.168.x.x` (this machine's IP); `./mosaico.sh rede nao` turns it off. There the traffic is unencrypted `http`: anyone who captures your network traffic sees the code and controls the machine. Use it only on a network you trust.
-- **Abrir app** keeps the logins made in that browser. Anyone with the code can use those accounts too. Its screen opens no network port: it only goes through Mosaico, behind the login.
+- **Abrir app** (Open app) keeps the logins made in the browser. Anyone who has the code also uses those accounts, sees the desktop and reads the project files. The screens don't open a network port: they only go through Mosaico, with login. The file screen shows only the projects folder, without hidden files (`.env`, `.git`), and doesn't delete or replace anything.
 - It requires the code; 8 wrong attempts lock it for one minute. To change the code: delete `.state/codigo` and reinstall (this drops all logins).
 - Traffic over Tailscale is already encrypted, which is why the address is `http`.
 
@@ -140,11 +140,12 @@ Anyone who gets into Mosaico types into terminals that run Claude without asking
 - `depois.mjs`: stores in `.state/depois.json` the conversations set aside with **Ver depois**, the same on every device. The set-aside ends when the conversation goes back to work or another question appears.
 - `preferencias.mjs`: stores order, information and colors in `.state/preferencias.json`.
 - `servidor.mjs` and `acesso.mjs`: page, login and live connection. With nobody keeping the screen open, only the list of conversations is recorded.
-- `apps.mjs` and `deploy/app.sh`: **Abrir app**. Each browser runs in its own systemd service, with a virtual screen (Xvfb), up to 4 GB of memory and one profile per slot; noVNC shows the screen on the page. Restarting Mosaico does not close it; restarting the machine does, but the logins stay.
+- `apps.mjs`, `programas.mjs` and `deploy/app.sh`: **Abrir app** (Open app). Each app runs in its own systemd service, with a virtual screen (Xvfb) and up to 4 GB of memory; noVNC shows the screen on the page. The browser has one profile per slot. Restarting Mosaico doesn't close them; restarting the machine does, but the logins remain. The list comes from the machine's menu, without system settings, sound and video. **Desktop** is a mirror (`x11vnc`) of the session open in RDP and doesn't take up a slot.
+- `arquivos.mjs`: the file screen and the paths clicked in the terminal. `.html` pages and SVG never run inside Mosaico: the page opens in the machine's browser.
 - `recuperar.mjs`: every 20 seconds it records in `.state/abertas.json` the name, folder and account of the open conversations (never the content). If the service comes back in a different boot, that list becomes what went down.
 
 It uses no AI and no API. Tests: `npm test` (its own tmux and folder, it doesn't touch your terminals).
 
-Variables: `MOSAICO_SAIDAS` (`output`, results folders: inside them, the project is taken from the subfolder's name), `MOSAICO_PROJETOS` (`~/projetos`, the folder that appears in Novo terminal), `MOSAICO_CLAUDE` and `MOSAICO_CODEX` (command that opens each agent; without it, uses `cc.sh`/`cx.sh` from the projects folder or the bare command), `MOSAICO_NAVEGADOR` (program used by Abrir app), `MOSAICO_APP_MEMORIA` (4G, limit for each one), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (turns off Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (extra accepted names), `MOSAICO_ABAS=0` (doesn't read RDP), `MOSAICO_VIGIAS` (JSON file with jobs on hold, which turns on the Vigias (Watchers) tab: `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; the folder's `CONTINUAR.md` appears in the details).
+Variables: `MOSAICO_SAIDAS` (`output`, results folders: inside them, the project is taken from the subfolder's name), `MOSAICO_PROJETOS` (`~/projetos`, the folder that appears in Novo terminal), `MOSAICO_CLAUDE` and `MOSAICO_CODEX` (command that opens each agent; without it, uses `cc.sh`/`cx.sh` from the projects folder or the bare command), `MOSAICO_NAVEGADOR` (program used by Abrir app), `MOSAICO_APP_MEMORIA` (4G, limit for each one), `MOSAICO_DESKTOP` (`:10`, which desktop to show when there is more than one), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (turns off Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (extra accepted names), `MOSAICO_ABAS=0` (doesn't read RDP), `MOSAICO_VIGIAS` (JSON file with jobs on hold, which turns on the Vigias (Watchers) tab: `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; the folder's `CONTINUAR.md` appears in the details).
 
 A project by [INEMA.CLUB](https://inema.club). MIT License.

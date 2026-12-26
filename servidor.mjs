@@ -11,13 +11,14 @@ import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
 import { guardar } from './anexo.mjs';
 import { criarApps, ehApp } from './apps.mjs';
+import { criarArquivos } from './arquivos.mjs';
 import { criarPreferencias } from './preferencias.mjs';
 import { criarNumeros } from './numeros.mjs';
 import { criarDepois } from './depois.mjs';
 import { criarCotasCodex } from './codex.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
-import { Aviso, SOQUETE, ambienteTmux, conversas, encerrar, fecharVazias, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
+import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, conversas, encerrar, fecharVazias, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -27,7 +28,11 @@ const ESTADO = process.env.MOSAICO_ESTADO || path.join(aqui, '.state');
 const acesso = criarAcesso(ESTADO);
 
 const prefs = criarPreferencias(ESTADO, (m) => { throw new Aviso(m); });
-const apps = criarApps(ESTADO, (m) => { throw new Aviso(m); });
+// o desktop em uso: o do programa que fica aberto enquanto a sessão existe (MOSAICO_DESKTOP=:10|/caminho/.Xauthority aponta outro)
+const SESSOES = ['gnome-shell', 'xfce4-session', 'mate-session', 'cinnamon', 'plasmashell', 'lxqt-session', 'lxsession', 'gnome-terminal-server'];
+const desktop = () => { if (process.env.MOSAICO_DESKTOP === 'nenhum') return null; if (process.env.MOSAICO_DESKTOP) { const [DISPLAY, XAUTHORITY] = process.env.MOSAICO_DESKTOP.split('|'); return { DISPLAY, XAUTHORITY }; } const e = ambienteGrafico(SESSOES, true); return e.DISPLAY ? e : null; };
+const apps = criarApps(ESTADO, (m) => { throw new Aviso(m); }, desktop);
+const arquivos = criarArquivos(PROJETOS, (m) => { throw new Aviso(m); });
 // identidade deste boot: mudou, a máquina reiniciou (MOSAICO_INICIO é só para os testes)
 const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim());
 const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
@@ -79,10 +84,12 @@ const nm = 'node_modules/';
 const ARQUIVOS = {
   '/': ['publico/index.html', 'text/html; charset=utf-8'],
   '/app.js': ['publico/app.js', 'text/javascript; charset=utf-8'],
+  '/arquivos.js': ['publico/arquivos.js', 'text/javascript; charset=utf-8'],
   '/estilo.css': ['publico/estilo.css', 'text/css; charset=utf-8'],
   '/icone.svg': ['publico/icone.svg', 'image/svg+xml'],
   '/v/xterm.js': [nm + '@xterm/xterm/lib/xterm.js', 'text/javascript'],
   '/v/fit.js': [nm + '@xterm/addon-fit/lib/addon-fit.js', 'text/javascript'],
+  '/v/md.js': [nm + 'markdown-it/dist/markdown-it.min.js', 'text/javascript; charset=utf-8'],
   '/v/xterm.css': [nm + '@xterm/xterm/css/xterm.css', 'text/css'],
   '/v/sora.woff2': [nm + '@fontsource-variable/sora/files/sora-latin-wght-normal.woff2', 'font/woff2'],
   '/v/inter.woff2': [nm + '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'font/woff2'],
@@ -98,10 +105,18 @@ function arquivoDe(rota) {
 const json = (res, status, corpo, cab = {}) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cab }); res.end(JSON.stringify(corpo)); };
 async function corpoDe(req, max = 20000) { req.setEncoding('utf8'); let t = ''; for await (const p of req) { t += p; if (t.length > max) throw new Aviso('Pedido grande demais.'); } try { return JSON.parse(t || '{}') ?? {}; } catch { throw new Aviso('Pedido inválido.'); } }
 
+function paginaDe(rel) { const f = arquivos.dentro(rel); if (!/\.html?$/i.test(f)) throw new Aviso('Só página .html abre no navegador.'); return f; }
 const reabrindo = new Set();
 const ACOES = {
   '/api/novo': (b) => novo(b),
-  '/api/app': (b) => apps.novo(b, prefs.ver().maximoApps),
+  '/api/app': (b) => apps.novo({ endereco: b.endereco, programa: b.programa, arquivo: b.arquivo === undefined ? undefined : paginaDe(b.arquivo) }, prefs.ver().maximoApps),
+  '/api/desktop': () => apps.espelhar(),
+  // caminho clicado num terminal: vale a pasta em que ele está, o projeto em que mexe e onde abriu
+  '/api/caminho': async (b) => {
+    const c = (await retrato()).cartoes.find((x) => x.id === b.id);
+    const agora = c?.tmux && await tmux('display-message', '-p', '-t', `=${c.tmux}:`, '#{pane_current_path}').then((t) => t.trim(), () => null);
+    return arquivos.achar(b.texto, [agora, c?.pasta, c?.ativo && path.join(PROJETOS, c.ativo)]);
+  },
   '/api/app-encerrar': (b) => apps.encerrar(b.id),
   '/api/app-colar': (b) => apps.colar(b),
   '/api/app-copiado': (b) => apps.copiado(b),
@@ -167,6 +182,16 @@ async function atender(req, res) {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
       return res.end(f);
     }
+    if (req.method === 'GET' && rota === '/api/menu') return json(res, 200, apps.menu());
+    if (req.method === 'GET' && rota === '/api/icone') {
+      const f = apps.iconeDe(busca.get('id')); if (!f) return json(res, 404, { erro: 'Sem ícone.' });
+      res.writeHead(200, { 'Content-Type': f.endsWith('.svg') ? 'image/svg+xml' : 'image/png', 'Cache-Control': 'max-age=86400', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
+      return fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
+    }
+    if (req.method === 'GET' && rota === '/api/arquivos') return json(res, 200, busca.get('q') ? await arquivos.buscar(busca.get('em'), busca.get('q')) : arquivos.listar(busca.get('em')));
+    if (req.method === 'GET' && rota === '/api/arquivo-ver') return json(res, 200, arquivos.ver(busca.get('em')));
+    if (req.method === 'GET' && rota === '/api/arquivo') return await arquivos.entregar(req, res, busca.get('em'), busca.get('baixar') === '1');
+    if (req.method === 'POST' && rota === '/api/arquivo-enviar') return json(res, 200, { ok: true, ...await arquivos.receber(req, busca.get('em'), busca.get('nome')) });
     if (req.method === 'GET' && rota === '/api/fundo') return json(res, 200, await fundo(busca.get('tipo'), busca.get('id')));
     if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
     if (req.method === 'POST' && rota === '/api/sair') {

@@ -44,7 +44,7 @@ Este kit sirve para seguir y manejar varias terminales sin andar cazando pestañ
 - **A tu manera:** arrastra las tarjetas, ordénalas, elige qué aparece en ellas y dale color a cada proyecto o terminal.
 - **Terminal completa en el navegador:** con teclado, colores, toque y botones para celular.
 - **Trazer para cá (Traer aquí):** pasa una conversación de Claude de una pestaña común a Mosaico, sin perder el historial.
-- **Navegador dentro del Mosaico:** un Chromium que corre en tu máquina, para usar desde aquí o desde el celular. Hasta 5 abiertos, y puedes cambiar el máximo.
+- **Navegador, apps, archivos y escritorio:** abre Chromium u otro programa de la máquina, ve y descarga los archivos de los proyectos y usa el escritorio del RDP, todo en la misma página, también en el celular. Hasta 5 apps abiertas, y tú cambias el máximo.
 - **Recuperar o que caiu (Recuperar lo que se cayó):** ¿la máquina se reinició? Un botón muestra las conversaciones de Claude que estaban abiertas y reabre las que marques.
 - **Acceso desde afuera:** por Tailscale, con código.
 - `mosaico.sh`: instala, muestra el código y la dirección.
@@ -65,7 +65,7 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 ./mosaico.sh instalar
 ```
 
-Para **Abrir app** (Abrir aplicación): `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg` y Chromium o Google Chrome. Sin ellos, lo demás funciona igual.
+Para **Abrir app** (Abrir app): `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg dbus` y Chromium o Google Chrome. Sin ellos, el resto funciona igual.
 
 Probado en Ubuntu con GNOME Terminal, en X11 y por RDP. En otra terminal gráfica, las terminales abiertas por el propio Mosaico funcionan igual; las pestañas de afuera no aparecen.
 
@@ -90,7 +90,7 @@ Solo las conversaciones van al tmux; `-p`, subcomandos, robots y sesiones con cl
 7. 🧠 **Acomodar** la cuadrícula: arrastra las tarjetas (en el celular, por el asa ⠿; en el teclado, `Alt`+flechas), elige en **Ordenar** y usa **Personalizar** para información y colores. **Lista** cambia las tarjetas por una línea cada una; en la búsqueda, `Enter` abre el primer resultado.
 8. 🧠 **Hacer clic** en una tarjeta la abre en pantalla completa. `Alt+PageDown` y `Alt+PageUp` pasan a la siguiente y a la anterior.
 9. 🧠 **Trabajar**: abre las siguientes con **Novo terminal** (Nueva terminal). Las antiguas pasan para acá con **Trazer para cá**.
-10. 🧠 **Abrir un navegador** de la máquina: **Abrir app** (Abrir aplicación), con o sin dirección. **Fechar** (Cerrar), en la tarjeta, libera el lugar. El máximo (5) se cambia en **Personalizar**.
+10. 🧠 **Abrir app** (Abrir app): elige **Navegador** (Navegador), **Apps**, **Arquivos** (Archivos) o **Desktop**. En la terminal, haz clic en un archivo o sitio escrito en la pantalla para abrirlo. **Fechar** (Cerrar), en la tarjeta, libera el espacio. El máximo (5) se cambia en **Personalizar** (Personalizar).
 11. 🧠 **Después de una caída**: abre Mosaico y haz clic en **Recuperar o que caiu**. Solo aparece cuando hay algo que recuperar.
 12. ⚙️ **Quitar**: `./mosaico.sh parar`. Antes, cierra las terminales abiertas en él; después, quita de Claude Code la línea `statusLine`, si la activaste, y borra la carpeta del kit.
 13. ⚙️ **Actualizar**: después de cambiar el código, `npm test` y `./mosaico.sh instalar`. Las terminales abiertas siguen vivas.
@@ -124,7 +124,7 @@ Quien entra a Mosaico escribe en terminales que ejecutan Claude sin pedir permis
 
 - De fábrica, escucha solo en `127.0.0.1` y en la dirección de Tailscale. No publicar en internet ni por túnel abierto.
 - Red local solo si tú la activas: `./mosaico.sh rede 192.168.x.x` (la IP de esta máquina); `./mosaico.sh rede nao` la desactiva. Ahí el tráfico es `http` sin cifrado: quien capture tu red ve el código y controla la máquina. Úsalo solo en una red en la que confíes.
-- **Abrir app** guarda los inicios de sesión hechos en ese navegador. Quien tenga el código también usa esas cuentas. Su pantalla no abre ningún puerto de red: pasa solo por el Mosaico, con código.
+- **Abrir app** (Abrir app) guarda los inicios de sesión hechos en el navegador. Quien tiene el código también usa esas cuentas, ve el escritorio y lee los archivos de los proyectos. Las pantallas no abren ningún puerto de red: pasan solo por Mosaico, con inicio de sesión. La pantalla de archivos muestra solo la carpeta de proyectos, sin los ocultos (`.env`, `.git`), y no borra ni reemplaza nada.
 - Exige el código; 8 errores bloquean por un minuto. Cambiar el código: borrar `.state/codigo` y reinstalar (cierra todos los inicios de sesión).
 - El tráfico por Tailscale ya va cifrado, por eso la dirección es `http`.
 
@@ -140,11 +140,12 @@ Quien entra a Mosaico escribe en terminales que ejecutan Claude sin pedir permis
 - `depois.mjs`: guarda en `.state/depois.json` las conversaciones apartadas en **Ver depois**, iguales en todos los dispositivos. La separación termina cuando la conversación vuelve a trabajar o aparece otra pregunta.
 - `preferencias.mjs`: guarda orden, información y colores en `.state/preferencias.json`.
 - `servidor.mjs` y `acesso.mjs`: página, inicio de sesión y conexión en vivo. Sin nadie con la pantalla abierta, solo se anota la lista de las conversaciones.
-- `apps.mjs` y `deploy/app.sh`: **Abrir app**. Cada navegador corre en su propio servicio de systemd, con pantalla virtual (Xvfb), hasta 4 GB de memoria y un perfil por lugar; noVNC muestra la pantalla en la página. Reiniciar el Mosaico no lo cierra; reiniciar la máquina sí, pero los inicios de sesión quedan.
+- `apps.mjs`, `programas.mjs` y `deploy/app.sh`: **Abrir app** (Abrir app). Cada app corre en un servicio propio de systemd, con pantalla virtual (Xvfb) y hasta 4 GB de memoria; noVNC muestra la pantalla en la página. El navegador tiene un perfil por espacio. Reiniciar Mosaico no las cierra; reiniciar la máquina sí las cierra, pero los inicios de sesión se conservan. La lista viene del menú de la máquina, sin ajustes del sistema, sonido ni video. **Desktop** es un espejo (`x11vnc`) de la sesión abierta en el RDP y no ocupa ningún espacio.
+- `arquivos.mjs`: la pantalla de archivos y las rutas en las que se hace clic en la terminal. Las páginas `.html` y los SVG nunca se ejecutan dentro de Mosaico: la página se abre en el navegador de la máquina.
 - `recuperar.mjs`: cada 20 segundos anota en `.state/abertas.json` nombre, carpeta y cuenta de las conversaciones abiertas (nunca el contenido). Si el servicio vuelve en otro arranque, esa lista pasa a ser lo que se cayó.
 
 No usa IA ni API. Pruebas: `npm test` (tmux y carpeta propios, no toca tus terminales).
 
-Variables: `MOSAICO_SAIDAS` (`output`, carpetas de resultados: en ellas vale el proyecto del nombre de la subcarpeta), `MOSAICO_PROJETOS` (`~/projetos`, la carpeta que aparece en Novo terminal), `MOSAICO_CLAUDE` y `MOSAICO_CODEX` (comando que abre cada agente; sin eso, usa `cc.sh`/`cx.sh` de la carpeta de los proyectos o el comando puro), `MOSAICO_NAVEGADOR` (programa de Abrir app), `MOSAICO_APP_MEMORIA` (4G, límite de cada uno), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desactiva Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nombres extra aceptados), `MOSAICO_ABAS=0` (no lee el RDP), `MOSAICO_VIGIAS` (archivo JSON con trabajos en espera, que activa la pestaña Vigias (Vigías): `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; el `CONTINUAR.md` de la carpeta aparece en los detalles).
+Variables: `MOSAICO_SAIDAS` (`output`, carpetas de resultados: en ellas vale el proyecto del nombre de la subcarpeta), `MOSAICO_PROJETOS` (`~/projetos`, la carpeta que aparece en Novo terminal), `MOSAICO_CLAUDE` y `MOSAICO_CODEX` (comando que abre cada agente; sin eso, usa `cc.sh`/`cx.sh` de la carpeta de los proyectos o el comando puro), `MOSAICO_NAVEGADOR` (programa de Abrir app), `MOSAICO_APP_MEMORIA` (4G, límite de cada uno), `MOSAICO_DESKTOP` (`:10`, qué escritorio mostrar cuando hay más de uno), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desactiva Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nombres extra aceptados), `MOSAICO_ABAS=0` (no lee el RDP), `MOSAICO_VIGIAS` (archivo JSON con trabajos en espera, que activa la pestaña Vigias (Vigías): `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; el `CONTINUAR.md` de la carpeta aparece en los detalles).
 
 Proyecto de [INEMA.CLUB](https://inema.club). Licencia MIT.

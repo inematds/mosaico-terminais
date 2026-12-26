@@ -30,16 +30,22 @@ function stat(pid) {
 /** Mesmo processo de quando o arquivo foi gravado (pid pode ser reaproveitado). */
 const vivo = (s) => { const c = stat(s.pid); return !!c && c[0] !== 'Z' && (!s.procStart || c[19] === String(s.procStart)); };
 
-function ambienteGrafico() {                    // DISPLAY do RDP atual, se houver
+/** DISPLAY do RDP atual, se houver: o do programa pedido. Com `soUma`, havendo mais de uma, dá nada em vez de adivinhar. */
+export function ambienteGrafico(programas = ['gnome-terminal-server'], soUma = false) {
+  const achados = new Map(), rdp = new Map();
   for (const p of readdirSync('/proc')) {
     if (!/^\d+$/.test(p)) continue;
     try {
-      if (path.basename(readFileSync(`/proc/${p}/cmdline`, 'utf8').split('\0')[0]) !== 'gnome-terminal-server') continue;
+      if (!programas.includes(path.basename(readFileSync(`/proc/${p}/cmdline`, 'utf8').split('\0')[0]))) continue;
       const e = readFileSync(`/proc/${p}/environ`, 'utf8').split('\0');
-      return Object.fromEntries(e.filter((l) => /^(DISPLAY|XAUTHORITY)=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+      if (!e.some((l) => /^DISPLAY=./.test(l))) continue;
+      const amb = Object.fromEntries(e.filter((l) => /^(DISPLAY|XAUTHORITY)=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+      const m = e.some((l) => /^XRDP_(SESSION|SOCKET_PATH)=./.test(l)) ? rdp : achados;        // a do RDP vence a do monitor
+      if (!m.has(amb.DISPLAY)) m.set(amb.DISPLAY, amb);
     } catch { /* processo de outro usuário ou que já saiu */ }
   }
-  return {};
+  const vale = rdp.size ? rdp : achados;
+  return vale.size > 1 && soUma ? {} : vale.values().next().value ?? {};
 }
 
 // ── sessões do Claude (todas as contas) ────────────────────────────────────
