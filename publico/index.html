@@ -18,7 +18,8 @@
   <symbol id="i-erro" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
   <symbol id="i-parado" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-fechar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.5 2.5 4.7-5"/></symbol>
-  <symbol id="i-livre" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
+  <symbol id="i-app" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.6v.1M9.5 6.6v.1"/></symbol>
+  <symbol id="i-livre"viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
 </svg>
 
 <main id="entrada" hidden>
@@ -45,10 +46,12 @@
     <button id="abrir-caidas" hidden></button>
     <button data-ajuda>Ajuda</button>
     <button id="abrir-ajustes">Personalizar</button>
+    <button id="abrir-app">Abrir app</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
   <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button></div>
   <p id="aviso" role="status" hidden></p>
+  <section id="apps" aria-label="Apps abertos" hidden></section>
   <div id="grade"></div>
 </div>
 
@@ -86,6 +89,17 @@
   </form>
 </dialog>
 
+<dialog id="novo-app">
+  <form id="form-app">
+    <h2>Abrir navegador</h2>
+    <label for="endereco">Endereço do site (pode deixar vazio)</label>
+    <input id="endereco" type="text" inputmode="url" placeholder="inema.club" maxlength="2000" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <p class="dica">Abre um Chromium nesta máquina, sem som. Os logins feitos nele ficam guardados. <span id="app-vagas"></span></p>
+    <p class="erro" id="erro-app" role="alert"></p>
+    <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao" id="criar-app">Abrir</button></div>
+  </form>
+</dialog>
+
 <dialog id="fundo">
   <div class="fundo-topo"><h2>Robôs e vigias</h2><input id="fundo-busca" type="search" placeholder="Buscar" aria-label="Buscar em robôs, vigias, agendados e serviços"><button type="button" data-fechar>Fechar</button></div>
   <nav id="fundo-abas" aria-label="O que mostrar"></nav>
@@ -101,6 +115,9 @@
   <label class="marca"><input type="checkbox" id="usar-cores"> Usar cores nos cartões</label>
   <div id="cores-projetos"></div>
   <p class="dica">Para dar cor a um terminal só, abra ele e use o botão Cor.</p>
+  <h3>Apps</h3>
+  <label class="marca" for="maximo-apps">Máximo de apps abertos ao mesmo tempo <input type="number" id="maximo-apps" min="1" max="20" step="1" inputmode="numeric"></label>
+  <p class="dica">De 1 a 20. Cada navegador pode usar até 4 GB de memória. Diminuir não fecha os que já estão abertos.</p>
   <p class="erro" id="ajustes-erro" role="alert"></p>
   <div class="linha-botoes"><button type="button" class="acao" data-fechar>Pronto</button></div>
 </dialog>
@@ -163,6 +180,14 @@
       <dt>Ver mais acima</dt><dd>Role com a roda do mouse ou com o dedo.</dd>
       <dt>No celular</dt><dd>Os botões de baixo fazem Esc, Enter, setas e <kbd>Ctrl</kbd>+<kbd>C</kbd>.</dd>
       <dt>Só leitura?</dt><dd>É uma aba do computador. <b>Trazer para cá</b> passa a conversa para o Mosaico, com teclado.</dd>
+    </dl>
+    <h3>Navegador dentro do Mosaico</h3>
+    <dl>
+      <dt>Abrir app</dt><dd>Abre um navegador que roda nesta máquina, para usar daqui ou do celular. Continua aberto com esta página fechada.</dd>
+      <dt>Copiar e colar</dt><dd><kbd>Ctrl</kbd>+<kbd>C</kbd> e <kbd>Ctrl</kbd>+<kbd>V</kbd> funcionam entre o seu computador e o navegador.</dd>
+      <dt>Logins</dt><dd>Ficam guardados. Quem tem o código do Mosaico também consegue usar as contas que você deixar logadas ali.</dd>
+      <dt>Máximo</dt><dd>5 abertos ao mesmo tempo. Para mudar, abra <b>Personalizar</b>.</dd>
+      <dt>Sem som</dt><dd>O som não é transmitido, e vídeo fica lento.</dd>
     </dl>
     <h3>Projeto e pasta</h3>
     <dl>

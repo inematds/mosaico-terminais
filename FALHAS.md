@@ -1,5 +1,7 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-26 | Abrir app: a janela de escolher arquivo do Chromium abria no desktop do RDP, e não dentro do app | cortar o D-Bus da sessão só dentro do snap (`snap run --shell`) | infra |
+| 2026-12-26 | Abrir app: o `x11vnc` não levava o texto copiado nem colado | `xclip` pelo servidor, conferindo o texto antes de mandar a tecla | infra |
 | 2026-12-26 | abas vazias do RDP sem como fechar, e encerrar um terminal deixava a aba para trás | botão "Fechar abas vazias" e SIGHUP no shell da aba ao encerrar | infra |
 | 2026-12-25 | "Novo terminal": com muitos projetos a lista saía esmagada e não dava para escolher; os testes só usavam poucos | `grid-auto-rows: max-content` na lista | infra |
 | 2026-12-25 | botão "Robôs e vigias" não batia com as abas (aba somava vigias terminados; botão não contava robôs do Codex) | aba conta só os abertos; botão soma o Codex | prompt \| infra |

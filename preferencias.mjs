@@ -5,18 +5,20 @@ import path from 'node:path';
 export const CAMPOS = ['projeto', 'ativo', 'tela', 'pergunta', 'contexto', 'modelo', 'conta', 'custo', 'linhas', 'tempo', 'etiqueta'];
 const DESLIGADOS = ['custo', 'linhas'];
 export const CORES = ['azul', 'verde', 'laranja', 'roxo', 'ciano', 'rosa', 'vermelho', 'oliva', 'marrom', 'cinza'];
+const TETO_APPS = 20;
+const maximoOk = (v) => Number.isInteger(v) && v >= 1 && v <= TETO_APPS;
 const ehObjeto = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const texto = (v) => typeof v === 'string' && v.length > 0 && v.length <= 200;
 
 export function criarPreferencias(pasta, recusar) {
   const arq = path.join(pasta, 'preferencias.json');
-  const p = { ordem: [], campos: Object.fromEntries(CAMPOS.map((c) => [c, !DESLIGADOS.includes(c)])), usarCores: true, projetos: new Map(), terminais: new Map(), nomes: new Map() };
+  const p = { ordem: [], campos: Object.fromEntries(CAMPOS.map((c) => [c, !DESLIGADOS.includes(c)])), usarCores: true, maximoApps: 5, projetos: new Map(), terminais: new Map(), nomes: new Map() };
   try {
     const g = JSON.parse(fs.readFileSync(arq, 'utf8'));
-    Object.assign(p.campos, g.campos); p.ordem = g.ordem ?? []; p.usarCores = g.usarCores !== false;
+    Object.assign(p.campos, g.campos); p.ordem = g.ordem ?? []; p.usarCores = g.usarCores !== false; if (maximoOk(g.maximoApps)) p.maximoApps = g.maximoApps;
     p.projetos = new Map(g.projetos); p.terminais = new Map(g.terminais); p.nomes = new Map(g.nomes ?? []);
   } catch { /* primeiro uso */ }
-  const ver = () => ({ ordem: p.ordem, campos: p.campos, usarCores: p.usarCores, projetos: [...p.projetos], terminais: [...p.terminais] });
+  const ver = () => ({ ordem: p.ordem, campos: p.campos, usarCores: p.usarCores, maximoApps: p.maximoApps, projetos: [...p.projetos], terminais: [...p.terminais] });
   const salvar = () => { fs.writeFileSync(arq + '.tmp', JSON.stringify({ ...ver(), nomes: [...p.nomes] }), { mode: 0o600 }); fs.renameSync(arq + '.tmp', arq); };
   return {
     ver,
@@ -34,11 +36,13 @@ export function criarPreferencias(pasta, recusar) {
       if ('ordem' in b && (!Array.isArray(b.ordem) || b.ordem.length > 300 || !b.ordem.every(texto))) recusar('Ordem inválida.');
       if ('campos' in b && (!ehObjeto(b.campos) || Object.entries(b.campos).some(([c, v]) => !CAMPOS.includes(c) || typeof v !== 'boolean'))) recusar('Informação inválida.');
       if ('usarCores' in b && typeof b.usarCores !== 'boolean') recusar('Pedido inválido.');
-      if ('projeto' in b && !(ehObjeto(b.projeto) && p.projetos.has(b.projeto.nome) && CORES.includes(b.projeto.cor))) recusar('Cor inválida.');
+      if ('maximoApps' in b && !maximoOk(b.maximoApps)) recusar(`O máximo de apps vai de 1 a ${TETO_APPS}.`);
+      if ('projeto' in b &&!(ehObjeto(b.projeto) && p.projetos.has(b.projeto.nome) && CORES.includes(b.projeto.cor))) recusar('Cor inválida.');
       if ('terminal' in b && !(ehObjeto(b.terminal) && texto(b.terminal.id) && (b.terminal.cor === null || CORES.includes(b.terminal.cor)))) recusar('Cor inválida.');
       if (b.ordem) p.ordem = [...new Set(b.ordem)];
       if (b.campos) Object.assign(p.campos, b.campos);
       if ('usarCores' in b) p.usarCores = b.usarCores;
+      if ('maximoApps' in b) p.maximoApps = b.maximoApps;
       if (b.projeto) p.projetos.set(b.projeto.nome, b.projeto.cor);
       if (b.terminal) {
         p.terminais.delete(b.terminal.id);

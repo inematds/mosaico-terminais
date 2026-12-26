@@ -97,6 +97,8 @@ function desenharAjustes() {
     const i = el('input', { type: 'checkbox', checked: mostra(k), id: 'campo-' + k }); i.onchange = () => tenta(preferir({ campos: { [k]: i.checked } }, (p) => { p.campos[k] = i.checked; }));
     return el('label', { className: 'marca' }, i, nome);
   }));
+  const maximo = $('maximo-apps'); maximo.value = prefs().maximoApps ?? 5;
+  maximo.onchange = () => { $('ajustes-erro').textContent = ''; const v = Number(maximo.value); tenta(preferir({ maximoApps: v }, (p) => { p.maximoApps = v; })); };
   $('usar-cores').checked = prefs().usarCores;
   $('usar-cores').onchange = (e) => tenta(preferir({ usarCores: e.target.checked }, (p) => { p.usarCores = e.target.checked; }));
   const abertos = [...new Set(dados.cartoes.map((c) => c.projeto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -238,7 +240,7 @@ function cartao(c) {
   return n;
 }
 function desenhar() {
-  botaoCaidas(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
+  botaoCaidas(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
   const conta = (e) => dados.cartoes.filter((c) => c.estado === e).length;
   const esperando = conta('esperando');
   document.title = (esperando ? `(${esperando}) ` : '') + 'Mosaico';
@@ -283,7 +285,7 @@ let salvo = 'm'; try { salvo = localStorage.mosaicoTam || 'm'; } catch { /* sem 
 tamanho(salvo);
 
 // ── tela cheia ──────────────────────────────────────────────────────────────
-const acharCartao = (id) => dados.cartoes.find((c) => c.id === id);
+const acharCartao = (id) => dados.cartoes.find((c) => c.id === id) || dados.apps?.find((a) => a.id === id);
 function abrir(id) {
   if (aberto === id) return;
   fecharPalco(); aberto = id; $('cheio').hidden = false;
@@ -295,7 +297,7 @@ function fecharFoco() {
   if (!aberto) return;
   const id = aberto; aberto = null; fecharPalco(); $('cheio').hidden = true;
   if (location.hash) history.replaceState(null, '', location.pathname);
-  nos.get(id)?.focus({ preventScroll: true });
+  (nos.get(id) || nosApps.get(id))?.focus({ preventScroll: true }); fotografar();
 }
 $('voltar').onclick = fecharFoco;
 window.onpopstate = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && acharCartao(id)) abrir(id); else fecharFoco(); };
@@ -309,10 +311,15 @@ document.addEventListener('keydown', (e) => {
 
 function atualizarFoco() {
   const c = acharCartao(aberto);
-  const lista = emOrdem(), marca = JSON.stringify([aberto, lista.map((x) => [x.id, x.numero, x.estado, x.nome, x.ativo, x.projeto, corDe(x)])]);
+  const lista = emOrdem(), marca = JSON.stringify([aberto, lista.map((x) => [x.id, x.numero, x.estado, x.nome, x.ativo, x.projeto, corDe(x)]), dados.apps]);
   if ($('trilho').marca !== marca) {
     const rolagem = $('trilho').scrollTop, trocou = $('trilho').de !== aberto; $('trilho').marca = marca; $('trilho').de = aberto;
-    $('trilho').replaceChildren(...lista.map((x) => {
+    $('trilho').replaceChildren(...(dados.apps || []).map((a) => {
+      const b = el('button', { type: 'button', className: 'mini', title: a.app }, el('span', {}, icone('app')), el('span', {}, a.nome), el('small', {}, 'App'));
+      if (a.id === aberto) b.setAttribute('aria-current', 'true');
+      b.onclick = () => abrir(a.id);
+      return b;
+    }), ...lista.map((x) => {
       const b = el('button', { type: 'button', className: 'mini' + (corDe(x) ? ` pintado cor-${corDe(x)}` : ''), title: NOMES[x.estado] }, el('span', { className: 'e-' + x.estado, 'aria-label': NOMES[x.estado], role: 'img' }, icone(x.estado)), el('span', {}, `${x.numero} · ${x.nome}`), el('small', {}, x.ativo || x.projeto || ''));
       if (x.id === aberto) b.setAttribute('aria-current', 'true');
       b.onclick = () => abrir(x.id);
@@ -322,6 +329,7 @@ function atualizarFoco() {
     if (trocou) $('trilho').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });   // só ao abrir outro
   }
   if (!c) { if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
+  if (c.app) return focoApp(c);
   $('foco-estado').replaceChildren(selo(c.estado));
   $('foco-nome').textContent = `${c.numero} · ${c.nome}`; $('foco-sub').textContent = projetoDe(c);
   const i = c.info;
@@ -461,6 +469,111 @@ function copiar(t) {
   if (navigator.clipboard) return navigator.clipboard.writeText(t).catch(() => {});
   const a = el('textarea', { value: t }), antes = document.activeElement; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); antes?.focus();   // http na rede Tailscale
 }
+
+// ── apps: um navegador que roda na máquina, visto e usado daqui ──────────────
+const nosApps = new Map();
+function desenharApps() {
+  const l = dados.apps || [], vivos = new Set(l.map((a) => a.id));
+  for (const id of nosApps.keys()) if (!vivos.has(id)) nosApps.delete(id);
+  for (const a of l) {
+    let n = nosApps.get(a.id);
+    if (!n) {
+      const foto = el('img', { alt: '' }); foto.onerror = () => { foto.style.visibility = 'hidden'; }; foto.onload = () => { foto.style.visibility = ''; };
+      n = el('div', { className: 'cartao app' }, el('button', { type: 'button', className: 'app-abrir' }, el('span', { className: 'app-nome' }), foto), el('button', { type: 'button', className: 'app-fechar' }, 'Fechar'));
+      n.foto = foto; n.focus = (o) => n.firstChild.focus(o);
+      n.firstChild.onclick = () => abrir(a.id); n.lastChild.onclick = () => fecharApp(a.id);
+      nosApps.set(a.id, n); fotografar(n, a.id);
+    }
+    n.querySelector('.app-nome').textContent = a.nome; n.lastChild.setAttribute('aria-label', `Fechar ${a.nome}`);
+  }
+  const marca = l.map((a) => a.id).join();
+  $('apps').hidden = !l.length;
+  if ($('apps').marca === marca) return;
+  $('apps').marca = marca;
+  $('apps').replaceChildren(el('h2', {}, 'Apps', el('span', {}, String(l.length))), el('div', { className: 'cartoes' }, ...l.map((a) => nosApps.get(a.id))));
+}
+/** Foto nova só com a grade à vista. */
+function fotografar(n, id) {
+  if (n) { n.foto.src = `/api/app-foto?id=${encodeURIComponent(id)}&t=${Date.now()}`; return; }
+  if (document.hidden || aberto || $('painel').hidden) return;
+  for (const [i, x] of nosApps) fotografar(x, i);
+}
+setInterval(() => fotografar(), 10_000);
+function fecharApp(id) {
+  const a = acharCartao(id); if (!a) return;
+  confirmar('Fechar este app?', `“${a.nome}” fecha com todas as abas dele. Os logins continuam guardados; o que você digitou e não enviou se perde.`, 'Fechar', async () => { await api('/api/app-encerrar', { id }); if (aberto === id) fecharFoco(); });
+}
+function focoApp(a) {
+  $('foco-estado').replaceChildren(el('span', { className: 'est' }, icone('app'), 'App'));
+  $('foco-nome').textContent = a.nome; $('foco-sub').textContent = `${a.app} nesta máquina, sem som`;
+  $('foco-info').replaceChildren(ha(a.desde)); $('foco-pergunta').hidden = true;
+  if ($('foco-acoes').chave !== a.id || !$('foco-acoes').children.length) {
+    const b = el('button', { type: 'button' }, 'Fechar app'); b.onclick = () => fecharApp(a.id);
+    const copia = el('button', { type: 'button', title: 'Traz para o seu aparelho o último texto copiado dentro do app' }, 'Trazer texto copiado');
+    copia.onclick = async () => { try { copia.textContent = await copiarDoApp(a.id) ? 'Copiado' : 'Nada copiado lá'; } catch (e) { alerta(e.message); } setTimeout(() => { copia.textContent = 'Trazer texto copiado'; }, 2500); };
+    $('foco-acoes').chave = a.id; $('foco-acoes').replaceChildren(copia, b);
+  }
+  if (!palco) telaApp(a);
+}
+async function copiarDoApp(id) { const { texto } = await api('/api/app-copiado', { id }); if (texto) await copiar(texto); return !!texto; }
+const simbolo = (letra) => { const n = letra.codePointAt(0); return n < 0x100 ? n : 0x1000000 + n; };   // código de tecla do X11
+/** A tela do app, com mouse, teclado, toque, copiar e colar. */
+function telaApp(a) {
+  const caixa = el('div', { className: 'tela-app' }), recado = el('p', { className: 'recado', role: 'status' }, 'Abrindo…'); $('palco').append(caixa, recado);
+  const toque = matchMedia('(pointer: coarse)').matches;
+  let rfb = null, fim = false, tentativa, falhas = 0;
+  const dizer = (t) => { recado.textContent = t; recado.hidden = !t; };
+  const tecla = (s) => rfb?.sendKey(s);
+  async function conectar() {
+    let RFB; try { RFB = (await import('/v/novnc/core/rfb.js')).default; } catch { if (!fim) dizer('Não consegui carregar a tela do app. Recarregue a página.'); return; }
+    if (fim) return;
+    const ws = new WebSocket(wsUrl(`/ws/app?id=${encodeURIComponent(a.id)}`)); let motivo = 0;
+    ws.addEventListener('close', (e) => { motivo = e.code; });
+    const r = rfb = new RFB(caixa, ws, { shared: true });
+    r.scaleViewport = true; r.background = '#08080b'; r.qualityLevel = 7; r.compressionLevel = 4;
+    r.addEventListener('connect', () => { falhas = 0; dizer(''); if (!toque) r.focus({ preventScroll: true }); });
+    r.addEventListener('disconnect', () => {
+      if (fim || rfb !== r) return;
+      rfb = null;
+      if (motivo === 4004 && !acharCartao(a.id)) return dizer('Este app fechou.');
+      falhas++; dizer('Caiu a ligação. Religando…'); tentativa = setTimeout(conectar, Math.min(10000, 800 * falhas));
+    });
+  }
+  // Ctrl+V: o noVNC engoliria a tecla; aqui o navegador cola, o texto vai para a máquina e só então a tecla V segue
+  const segura = (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'v') e.stopPropagation();
+    else if (k === 'c' || k === 'x') setTimeout(() => copiarDoApp(a.id).catch(() => {}), 250);   // depois de o app copiar lá
+  };
+  caixa.addEventListener('keydown', segura, true);
+  const colar = (e) => {
+    if (!rfb || document.querySelector('dialog[open]') || e.target.closest?.('#teclas')) return;
+    const texto = e.clipboardData.getData('text/plain'); e.preventDefault();
+    const cola = () => { if (!rfb) return; rfb.sendKey(0xffe3, 'ControlLeft', true); rfb.sendKey(0x76, 'KeyV'); rfb.sendKey(0xffe3, 'ControlLeft', false); };
+    if (texto) api('/api/app-colar', { id: a.id, texto }).then(cola, (x) => alerta(x.message)); else cola();
+  };
+  document.addEventListener('paste', colar);
+  if (toque) {                                            // sem teclado físico: escreve aqui e manda
+    const campo = el('input', { type: 'text', placeholder: 'Escrever no app', 'aria-label': 'Escrever no app', autocapitalize: 'none', autocomplete: 'off' });
+    const mandar = () => { for (const l of campo.value) tecla(simbolo(l)); campo.value = ''; };
+    campo.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); mandar(); tecla(0xff0d); } };
+    const bot = (nome, faz) => { const b = el('button', { type: 'button' }, nome); b.onclick = faz; return b; };
+    $('teclas').hidden = false;
+    $('teclas').replaceChildren(campo, bot('Escrever', mandar), bot('Enter', () => tecla(0xff0d)), bot('Apagar', () => tecla(0xff08)), bot('Tab', () => tecla(0xff09)), bot('Esc', () => tecla(0xff1b)));
+  }
+  palco = { tipo: 'app', fechar() { fim = true; clearTimeout(tentativa); document.removeEventListener('paste', colar); rfb?.disconnect(); } };
+  conectar();
+}
+$('abrir-app').onclick = () => {
+  const n = dados.apps?.length || 0, max = prefs().maximoApps ?? 5;
+  $('erro-app').textContent = ''; $('endereco').value = ''; $('app-vagas').textContent = `Abertos agora: ${n} de ${max}.`; $('novo-app').showModal(); $('endereco').focus();
+};
+$('form-app').onsubmit = async (e) => {
+  e.preventDefault(); $('criar-app').disabled = true; $('criar-app').textContent = 'Abrindo…'; $('erro-app').textContent = '';
+  try { const r = await api('/api/app', { endereco: $('endereco').value }); $('novo-app').close(); await esperarCartao(r.id); } catch (x) { $('erro-app').textContent = x.message; }
+  $('criar-app').disabled = false; $('criar-app').textContent = 'Abrir';
+};
 
 // menu da esquerda na tela cheia: começa sempre escondido; o botão mostra até recarregar a página
 const trilho = (ver) => { $('cheio').classList.toggle('sem-trilho', !ver); $('ver-trilho').setAttribute('aria-pressed', ver); };

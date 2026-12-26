@@ -3,13 +3,14 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import { homedir } from 'node:os';
-import { isIPv4 } from 'node:net';
+import net, { isIPv4 } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
 import { guardar } from './anexo.mjs';
+import { criarApps, ehApp } from './apps.mjs';
 import { criarPreferencias } from './preferencias.mjs';
 import { criarNumeros } from './numeros.mjs';
 import { criarDepois } from './depois.mjs';
@@ -26,6 +27,7 @@ const ESTADO = process.env.MOSAICO_ESTADO || path.join(aqui, '.state');
 const acesso = criarAcesso(ESTADO);
 
 const prefs = criarPreferencias(ESTADO, (m) => { throw new Aviso(m); });
+const apps = criarApps(ESTADO, (m) => { throw new Aviso(m); });
 // identidade deste boot: mudou, a máquina reiniciou (MOSAICO_INICIO é só para os testes)
 const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim());
 const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
@@ -33,14 +35,14 @@ anotar(); setInterval(anotar, 20_000).unref();
 
 const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), cotasCodex = criarCotasCodex(homedir()), vigias = criarVigias(process.env.MOSAICO_VIGIAS), sistema = criarSistema(), chaveDe = (c) => c.sid ?? c.id;
 async function retrato() {
-  const { vivas, ...m } = await mosaico();
+  const [{ vivas, ...m }, abertos] = await Promise.all([mosaico(), apps.lista()]);
   numerar(m.cartoes, new Set(caiu.ver().map((c) => c.id)));
   for (const c of m.cartoes) { const nome = prefs.nomeDe(chaveDe(c)); c.corrigido = nome !== null; c.ativo = nome ?? c.ativo; }
   depois.aplicar(m.cartoes, chaveDe);
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
-  return { ...m, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, caidas, prefs: prefs.ver() };
+  return { ...m, apps: abertos, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, caidas, prefs: prefs.ver() };
 }
 
 /** Tudo o que roda sem tela; com `tipo` e `id`, os detalhes de um só. */
@@ -86,12 +88,23 @@ const ARQUIVOS = {
   '/v/inter.woff2': [nm + '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'font/woff2'],
   '/v/mono.woff2': [nm + '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2', 'font/woff2'],
 };
+// o noVNC é uma árvore de módulos: só os .js dele, e só destas duas pastas
+const NOVNC = /^\/v\/novnc\/((?:core|vendor)\/(?:[\w-]+\/)*[\w-]+\.js)$/;
+function arquivoDe(rota) {
+  if (Object.hasOwn(ARQUIVOS, rota)) return ARQUIVOS[rota];
+  const mod = NOVNC.exec(rota)?.[1], arq = mod && `${nm}@novnc/novnc/${mod}`;
+  return arq && fs.existsSync(path.join(aqui, arq)) ? [arq, 'text/javascript; charset=utf-8'] : null;
+}
 const json = (res, status, corpo, cab = {}) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cab }); res.end(JSON.stringify(corpo)); };
-async function corpoDe(req) { let t = ''; for await (const p of req) { t += p; if (t.length > 20000) throw new Aviso('Pedido grande demais.'); } try { return JSON.parse(t || '{}') ?? {}; } catch { throw new Aviso('Pedido inválido.'); } }
+async function corpoDe(req, max = 20000) { req.setEncoding('utf8'); let t = ''; for await (const p of req) { t += p; if (t.length > max) throw new Aviso('Pedido grande demais.'); } try { return JSON.parse(t || '{}') ?? {}; } catch { throw new Aviso('Pedido inválido.'); } }
 
 const reabrindo = new Set();
 const ACOES = {
   '/api/novo': (b) => novo(b),
+  '/api/app': (b) => apps.novo(b, prefs.ver().maximoApps),
+  '/api/app-encerrar': (b) => apps.encerrar(b.id),
+  '/api/app-colar': (b) => apps.colar(b),
+  '/api/app-copiado': (b) => apps.copiado(b),
   '/api/focar': (b) => focar(b.id),
   // quem veio do RDP continua no mesmo lugar da grade
   '/api/trazer': async (b) => { const r = await trazer(b.id); prefs.trocarId(b.id, r.id); return r; },
@@ -128,11 +141,11 @@ const ACOES = {
 async function atender(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   try {
     if (!hostOk(req)) return json(res, 403, { erro: 'Endereço não permitido.' });
     const { pathname: rota, searchParams: busca } = new URL(req.url, 'http://x');
-    const arq = ARQUIVOS[rota];
+    const arq = arquivoDe(rota);
     if (req.method === 'GET' && arq) {
       res.writeHead(200, { 'Content-Type': arq[1], 'Cache-Control': rota.startsWith('/v/') ? 'max-age=86400' : 'no-cache' });
       return fs.createReadStream(path.join(aqui, arq[0])).pipe(res);
@@ -147,6 +160,13 @@ async function atender(req, res) {
     const chave = acesso.chave(req);
     if (!acesso.vale(chave)) return json(res, 401, { erro: 'Entre com o código.' });
     if (req.method === 'GET' && rota === '/api/estado') return json(res, 200, await retrato());
+    if (req.method === 'GET' && rota === '/api/app-foto') {
+      const id = busca.get('id');
+      const f = ehApp(id) ? await Promise.resolve().then(() => apps.foto(id)).catch(() => null) : null;   // o app pode estar abrindo ou fechando
+      if (!f) return json(res, 404, { erro: 'Sem imagem deste app.' });
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+      return res.end(f);
+    }
     if (req.method === 'GET' && rota === '/api/fundo') return json(res, 200, await fundo(busca.get('tipo'), busca.get('id')));
     if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
     if (req.method === 'POST' && rota === '/api/sair') {
@@ -156,7 +176,7 @@ async function atender(req, res) {
     }
     if (req.method === 'POST' && rota === '/api/anexo') return json(res, 200, { ok: true, caminho: await guardar(ESTADO, busca.get('nome'), req, (m) => { throw new Aviso(m); }) });
     if (req.method === 'POST' && Object.hasOwn(ACOES, rota)) {
-      const r = await ACOES[rota](await corpoDe(req));
+      const r = await ACOES[rota](await corpoDe(req, rota === '/api/app-colar' ? 1e6 : undefined));
       agora();
       return json(res, 200, { ok: true, ...r });
     }
@@ -215,16 +235,29 @@ async function ligarTerminal(ws, nome, cols, rows) {
   fila.forEach(receber);
 }
 
+/** Liga a página à tela virtual do app. Rede lenta segura a leitura, sem derrubar. */
+function ligarApp(ws, id) {
+  const s = net.connect(apps.socketDe(id));
+  s.on('data', (d) => {
+    if (ws.readyState !== 1) return;
+    ws.send(d, () => { if (s.isPaused() && ws.bufferedAmount < 1e6) s.resume(); });
+    if (ws.bufferedAmount > 4e6) s.pause();
+  });
+  s.on('error', () => {}); s.on('close', () => { if (ws.readyState === 1) ws.close(4004, 'fechado'); });
+  ws.on('message', (d) => s.write(d)); ws.on('close', () => s.destroy());
+}
+
 function subirWs(req, soq, cabeca) {
   let u; try { u = new URL(req.url, 'http://x'); } catch { return soq.destroy(); }   // caminho torto não pode derrubar o painel
   const chave = acesso.chave(req);
   const nome = u.searchParams.get('nome') || '';
-  const rota = u.pathname === '/ws/mosaico' || (u.pathname === '/ws/terminal' && /^[\w-]{1,80}$/.test(nome));
+  const rota = u.pathname === '/ws/mosaico' || (u.pathname === '/ws/terminal' && /^[\w-]{1,80}$/.test(nome)) || (u.pathname === '/ws/app' && ehApp(u.searchParams.get('id')));
   if (!hostOk(req) || !origemOk(req) || !acesso.vale(chave) || !rota) { soq.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return soq.destroy(); }
   wss.handleUpgrade(req, soq, cabeca, (ws) => {
     ws.chave = chave; ws.vivo = true;
     ws.on('pong', () => { ws.vivo = true; }); ws.on('error', () => {});
     if (u.pathname === '/ws/mosaico') ligarMosaico(ws);
+    else if (u.pathname === '/ws/app') ligarApp(ws, u.searchParams.get('id'));
     else ligarTerminal(ws, nome, lim(Number(u.searchParams.get('c') ?? NaN), 20, 400, 120), lim(Number(u.searchParams.get('l') ?? NaN), 5, 200, 32)).catch((e) => { console.error(e); ws.close(1011); });
   });
 }
