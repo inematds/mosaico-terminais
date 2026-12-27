@@ -93,7 +93,7 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 7. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
 8. 🧠 **Clicar** num cartão abre em tela cheia. `Alt+PageDown` e `Alt+PageUp` passam para o próximo e o anterior.
 9. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
-10. 🧠 **Abrir app**: escolha **Navegador**, **Apps**, **Arquivos** ou **Desktop**. No terminal, clique num arquivo ou site escrito na tela para abrir. **Fechar**, no cartão, libera a vaga. O máximo (5) muda em **Personalizar**.
+10. 🧠 **Abrir app**: escolha **Navegador**, **Apps**, **Arquivos** ou **Desktop**. No terminal, clique num arquivo ou site escrito na tela para abrir. **Fechar**, no cartão, libera a vaga. O máximo (5) muda em **Personalizar**. Em **Arquivos**, o botão **Visualizar** mostra miniaturas das imagens, dos vídeos e dos textos.
 11. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
 12. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, tire do Claude Code a linha `statusLine`, se ligou, e apague a pasta do kit.
 13. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos. O serviço roda de uma cópia em `~/.local/lib/mosaico-terminais`: o que você muda nesta pasta só entra no ar com o `instalar`.

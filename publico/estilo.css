@@ -281,3 +281,6 @@ body.ver-canais #grade, body.ver-canais #apps { display: none; }
 #canais table { width: 100%; border-collapse: collapse; font-size: 14px; }
 #canais th, #canais td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 #canais th { color: var(--mut); font-weight: 600; white-space: nowrap; } #canais a { color: var(--txt); } #canais td:last-child { color: #ff9447; }
+#arq-corpo.mini-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; padding-top: 10px; } .mini-grade > p { grid-column: 1 / -1; }
+.arq-mini { display: flex; flex-direction: column; gap: 6px; padding: 6px; min-width: 0; white-space: normal; font-family: Inter, sans-serif; font-size: 13px; background: none; } .arq-mini > div { height: 130px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: #08080b; }
+#arq-corpo .arq-mini img, #arq-corpo .arq-mini video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; } #arq-corpo .arq-mini pre { width: 100%; height: 100%; overflow: hidden; padding: 8px; text-align: left; font-size: 10px; color: var(--mut); } .arq-mini span { overflow-wrap: anywhere; } .arq-mini svg { width: 40px; height: 40px; fill: none; stroke: var(--mut); stroke-width: 1.4; }

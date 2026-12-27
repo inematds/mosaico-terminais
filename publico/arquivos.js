@@ -25,16 +25,35 @@ function desenharLista() {
   trilha(lugar);
   const q = lista.busca ? '' : $('arq-busca').value.trim().toLocaleLowerCase();
   const l = lista.itens.filter((i) => !q || i.nome.toLocaleLowerCase().includes(q));
-  $('arq-acoes').replaceChildren(botaoArq('Enviar arquivo', () => $('arq-envio').click()));
-  const linhas = l.slice(0, 500).map((i) => {
+  const mini = localStorage.getItem('arq-mini') === '1';
+  const troca = botaoArq(mini ? 'Ver em lista' : 'Visualizar', () => { localStorage.setItem('arq-mini', mini ? '' : '1'); desenharLista(); });
+  $('arq-acoes').replaceChildren(botaoArq('Enviar arquivo', () => $('arq-envio').click()), troca);
+  let textos = 0;
+  const linhas = l.slice(0, mini ? 200 : 500).map((i) => {
+    if (mini) return miniatura(i, () => textos++ < 40);
     const b = botaoArq('', () => (i.pasta ? irPara(juntar(lugar, i.nome)) : verArquivo(juntar(lugar, i.nome))), 'arq-linha');
     b.append(icone(i.pasta ? 'pasta' : 'arquivo'), el('span', {}, i.nome), el('small', {}, i.pasta ? '' : medida(i.tam)), el('small', {}, ha(i.em)));
     return b;
   });
-  const recado = lista.busca ? `${lista.total} com “${lista.busca}” aqui dentro${lista.parcial ? ' (a busca parou em 5 segundos)' : ''}.` : l.length > 500 ? `Mostrando 500 de ${l.length}. Escreva parte do nome.` : '';
-  $('arq-corpo').className = '';
+  const recado = lista.busca ? `${lista.total} com “${lista.busca}” aqui dentro${lista.parcial ? ' (a busca parou em 5 segundos)' : ''}.` : l.length > (mini ? 200 : 500) ? `Mostrando ${mini ? 200 : 500} de ${l.length}. Escreva parte do nome.` : '';
+  $('arq-corpo').className = mini ? 'mini-grade' : '';
   $('arq-corpo').replaceChildren(...(recado ? [el('p', { className: 'dica' }, recado)] : []), ...linhas,
     ...(linhas.length ? [] : [el('p', { className: 'vazio' }, q ? 'Nada com esse nome nesta pasta. Aperte Enter para procurar nas de dentro.' : lista.busca ? '' : 'Pasta vazia.')]));
+}
+
+/** Um quadrado com o que há dentro: a imagem, o primeiro quadro do vídeo ou o começo do texto. */
+function miniatura(i, podeLer) {
+  const em = juntar(lugar, i.nome), ext = i.nome.split('.').pop().toLowerCase();
+  const b = botaoArq('', () => (i.pasta ? irPara(em) : verArquivo(em)), 'arq-mini');
+  let dentro;
+  if (!i.pasta && /^(png|jpe?g|gif|webp|avif|svg)$/.test(ext)) dentro = el('img', { src: urlArquivo(em), alt: '', loading: 'lazy' });
+  else if (!i.pasta && /^(mp4|webm)$/.test(ext)) { dentro = el('video', { src: urlArquivo(em) + '#t=0.1', preload: 'metadata' }); dentro.muted = true; }
+  else if (!i.pasta && /^(md|markdown|txt|json|ya?ml|toml|csv|tsv|log|m?js|cjs|tsx?|jsx|py|sh|css|sql|ini|conf|xml|srt|vtt)$/.test(ext) && podeLer()) {
+    dentro = el('pre', {});
+    api(`/api/arquivo-ver?em=${encodeURIComponent(em)}`).then((v) => { dentro.textContent = (v.texto ?? '').slice(0, 400); }, () => {});
+  } else dentro = icone(i.pasta ? 'pasta' : 'arquivo');
+  b.append(el('div', {}, dentro), el('span', {}, i.nome));
+  return b;
 }
 
 function soltarVisto() { vendo = null; $('arq-corpo').replaceChildren(); }

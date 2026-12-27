@@ -1,3 +1,6 @@
+## 1.26.13 (27/12/2026)
+Em **Arquivos**, o botão **Visualizar** mostra a pasta em miniaturas: as imagens, o primeiro quadro dos vídeos e o começo dos textos. **Ver em lista** volta. A escolha fica guardada no aparelho.
+
 ## 1.25.13 (27/12/2026)
 Tabelas de **Marcas** e **Lives** com as colunas usadas no dia a dia (só lives com marca em Lives) e uma nova, **Filas**, com publicações por dia e espera.
 
