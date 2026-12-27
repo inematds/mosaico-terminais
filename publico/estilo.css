@@ -67,6 +67,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .cartao { display: flex; flex-direction: column; text-align: left; padding: 0; border-radius: 14px; border-color: var(--line); overflow: hidden; white-space: normal; font-family: Inter, sans-serif; min-width: 0; }
 .cartao:hover { border-color: var(--line2); background: #1a1a23; }
 .cartao.e-borda { border-color: #7a6512; }
+.cartao.mudo, .t-l .cartao.mudo { border-color: #c2410c; }
+.c-mudo { background: #c2410c; color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 12px; white-space: nowrap; }
 .cartao > * { width: 100%; }
 .c-topo { padding: 12px 14px 10px; display: grid; gap: 3px; }
 .c-linha { display: flex; justify-content: space-between; gap: 10px; color: var(--mut); font-size: 13px; }

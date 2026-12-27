@@ -217,15 +217,15 @@ const nos = new Map();                                       // cartões são re
 function cartao(c) {
   let n = nos.get(c.id);
   if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
-  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git]);
+  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal]);
   if (n.marca === marca) return n;
   n.marca = marca;
-  n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
+  n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (c.semSinal ? ' mudo' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
   const frase = mostra('pergunta') && (c.pergunta || c.situacao), i = c.info;
   const mudou = i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null;
   n.replaceChildren(
     el('span', { className: 'c-topo' },
-      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado), c.git && el('span', { className: 'c-git', title: 'A pasta do projeto não está atualizada no GitHub' }, c.git)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
+      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado), c.semSinal && el('span', { className: 'c-mudo', title: 'Está como Trabalhando, mas não grava nada há esse tempo. Abra e confira.' }, `sem sinal há ${c.semSinal} min`), c.git && el('span', { className: 'c-git', title: 'A pasta do projeto não está atualizada no GitHub' }, c.git)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
       el('span', { className: 'c-nome' }, c.nome),
       mostra('ativo') && c.ativo && el('span', { className: 'c-ativo', title: 'Projeto em que mais mexe' }, c.ativo),
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
@@ -243,7 +243,7 @@ function desenhar() {
   botaoCaidas(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
   const conta = (e) => dados.cartoes.filter((c) => c.estado === e).length;
   const esperando = conta('esperando');
-  document.title = (esperando ? `(${esperando}) ` : '') + 'Mosaico';
+  document.title = (dados.cartoes.some((c) => c.semSinal) ? '⚠ ' : '') + (esperando ? `(${esperando}) ` : '') + 'Mosaico';
   if ($('filtros').marca !== (filtro + ESTADOS.map(([e]) => conta(e)))) {
     $('filtros').marca = filtro + ESTADOS.map(([e]) => conta(e));
     $('filtros').replaceChildren(...ESTADOS.filter(([e]) => conta(e) || filtro === e).map(([e, nome]) => {
@@ -333,7 +333,7 @@ function atualizarFoco() {
   $('foco-estado').replaceChildren(selo(c.estado));
   $('foco-nome').textContent = `${c.numero} · ${c.nome}`; $('foco-sub').textContent = projetoDe(c);
   const i = c.info;
-  $('foco-info').replaceChildren(...[ctx(c), modelo(c), c.conta, c.git, i?.custo ? `US$ ${i.custo.toFixed(2)}` : null, i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null, ha(c.desde)].filter(Boolean).map((x) => (typeof x === 'string' ? el('span', {}, x) : x)));
+  $('foco-info').replaceChildren(...[c.semSinal && el('span', { className: 'c-mudo' }, `sem sinal há ${c.semSinal} min`), ctx(c), modelo(c), c.conta, c.git, i?.custo ? `US$ ${i.custo.toFixed(2)}` : null, i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null, ha(c.desde)].filter(Boolean).map((x) => (typeof x === 'string' ? el('span', {}, x) : x)));
   // no terminal completo a pergunta já está na tela; no espelho ela ajuda, sobretudo no celular
   $('foco-pergunta').hidden = !(c.pergunta && c.tipo === 'rdp');
   if (c.pergunta) $('foco-pergunta').replaceChildren(el('b', {}, 'Pergunta:'), c.pergunta);

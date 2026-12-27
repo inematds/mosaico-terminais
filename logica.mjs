@@ -64,8 +64,13 @@ function ultimaResposta(texto) {
  * fechar     = terminou, não perguntou nada e disse que pode fechar
  * parado     = parou sem dizer isso; livre = bash ou programa sem sessão do Claude
  */
-export function estadoDoTerminal({ status, titulo, texto, temSessao }) {
-  if (!temSessao) return /^[◐◑◒◓⠀-⣿]/u.test(titulo || '') ? 'trabalhando' : 'livre';
+export function estadoDoTerminal({ status, titulo, texto, temSessao, codex }) {
+  if (!temSessao) {
+    if (pedeAprovacao(titulo)) return 'esperando';
+    if (/^[◐◑◒◓⠀-⣿]/u.test(titulo || '')) return 'trabalhando';
+    if (!codex && !ehCodex(texto)) return 'livre';
+    return /Sua resposta(?: \d+)?:/.test(respostaCodex(texto)) ? 'esperando' : 'parado';
+  }
   if (status === 'busy') return 'trabalhando';
   const resp = ultimaResposta(texto);
   const escolha = caixaEm(emLinhas(texto)) < 0 && /^\s*❯\s*\d+\.\s/m.test(texto || '');
@@ -75,6 +80,30 @@ export function estadoDoTerminal({ status, titulo, texto, temSessao }) {
   if (/🧠 precisa de você/.test(resp)) return 'esperando';
   if (status === 'idle') return 'parado';
   return 'esperando';
+}
+
+// ── Codex ──────────────────────────────────────────────────────────────────
+// Ele não grava estado: quem diz é o título (giro = trabalhando, "Action Required" = aprovação) e a tela.
+const pedeAprovacao = (titulo) => /^\[ [.!] \] Action Required/.test(titulo || '');
+/** Rodapé do Codex, para as abas do RDP, onde não se vê o processo. */
+export const ehCodex = (texto) => /^\s*GPT-\S+.*· Context \d+% left/m.test(texto || '');
+
+/** A última resposta do Codex: depois da última mensagem "› " e antes da caixa de digitação. */
+export function respostaCodex(texto) {
+  const l = emLinhas(texto);
+  for (let i = l.length - 1; i > 0; i--) if (/^›/.test(l[i]) && CAIXA.test(l[i - 1])) { l.length = i - 1; break; }
+  for (let i = l.length - 1; i >= 0; i--) if (/^› (?!\d+\.)/.test(l[i])) return l.slice(i + 1).join('\n');
+  return l.join('\n');
+}
+
+/** O que o Codex está perguntando: o motivo da aprovação, ou o "Sua resposta:" do fim. */
+export function perguntaCodex(titulo, texto) {
+  if (pedeAprovacao(titulo)) {
+    const t = emLinhas(texto).join('\n'), m = /Reason:\s*([\s\S]*?)\n\s*(?:\$ |›|\n)/.exec(t);
+    return (m?.[1] || 'Pede aprovação para continuar.').replace(/\s+/g, ' ').trim().slice(0, 400);
+  }
+  const m = /Sua resposta(?: \d+)?:([\s\S]*?)(?:\n\s*\n|\n\s*Worked for|$)/.exec(respostaCodex(texto));
+  return m ? m[1].replace(/\s+/g, ' ').trim().slice(0, 400) : null;
 }
 
 export const podeFechar = (texto) => {

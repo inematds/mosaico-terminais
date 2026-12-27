@@ -7,7 +7,8 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { casar, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, resumoDaTela, trecho } from './logica.mjs';
+import { casar, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, resumoDaTela, trecho } from './logica.mjs';
+import { atividadeClaude, atividadeCodex, codexDosPaineis, semSinal } from './sinal.mjs';
 import { criarLeitor } from './projeto.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -158,16 +159,16 @@ function sessaoDoPainel(painel, lista) {
 // ── o mosaico ──────────────────────────────────────────────────────────────
 const curto = (p) => (p || '').replace(PROJETOS + '/', '').replace(casa, '~');
 
-function cartao({ id, tipo, nome, titulo, texto, sessao, extra }) {
+function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
   const r = sessao?.retrato;
   return {
     id, tipo, sid: sessao?.sessionId ?? null,
     nome: sessao?.name || nome || limparTitulo(titulo) || 'Terminal',
-    estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao }),
+    estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao, codex: !!codex }),
     projeto: curto(sessao?.cwd || extra?.pasta), ativo: sessao?.trabalhaEm ?? (SAIDAS.includes(r?.ativo) ? null : r?.ativo) ?? null,
     pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
     linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
-    pergunta: sessao && sessao.status !== 'busy' ? pergunta(texto) : null,
+    pergunta: sessao ? (sessao.status !== 'busy' ? pergunta(texto) : null) : perguntaCodex(titulo, texto),
     situacao: sessao && sessao.status !== 'busy' ? trecho(texto, 'Situação:') : null,
     desde: sessao?.statusUpdatedAt ?? extra?.criado ?? null, aberto: sessao?.startedAt ?? extra?.criado ?? 0,
     conta: sessao ? nomeDaConta(sessao) : null,
@@ -188,10 +189,11 @@ export async function mosaico() {
   const emQue = await projetosDe(lista.map((s) => historico(s.conta, s.cwd, s.sessionId)));
   lista.forEach((s, i) => { s.trabalhaEm = emQue[i]; });
   const cartoes = [], porId = new Map(), noTmux = new Set();
+  const codex = codexDosPaineis(tm.map((p) => p.pid));
   for (const p of tm) {
     const sessao = sessaoDoPainel(p, lista);
     if (sessao) noTmux.add(sessao.sessionId);
-    const c = cartao({ id: 't:' + p.nome, tipo: 'tmux', nome: p.nome, titulo: p.titulo, texto: p.texto, sessao, extra: p });
+    const c = cartao({ id: 't:' + p.nome, tipo: 'tmux', nome: p.nome, titulo: p.titulo, texto: p.texto, sessao, extra: p, codex: !sessao && codex.get(p.pid) });
     c.tmux = p.nome;
     cartoes.push(c); porId.set(c.id, { cartao: c, sessao, painel: p });
   }
@@ -206,6 +208,13 @@ export async function mosaico() {
     c.visivel = aba.visivel;
     cartoes.push(c); porId.set(c.id, { cartao: c, sessao, aba });
   }
+  // "Trabalhando" sem gravar nada há muito tempo: pode ter travado
+  await Promise.all(cartoes.filter((c) => c.estado === 'trabalhando').map(async (c) => {
+    const { sessao: s, painel: p } = porId.get(c.id), cx = p && codex.get(p.pid);
+    const ultimo = s ? await atividadeClaude(historico(s.conta, s.cwd, s.sessionId)) : cx ? await atividadeCodex(cx) : null;
+    // acabou de começar: o registro ainda pode ser o da vez anterior
+    c.semSinal = ultimo ? semSinal(Math.max(ultimo, s?.statusUpdatedAt ?? 0)) : null;
+  }));
   // a pasta em que cada conversa mais mexe está no git?
   await Promise.all(cartoes.filter((c) => c.sid).map(async (c) => {
     const emUso = c.ativo && path.join(PROJETOS, c.ativo);
