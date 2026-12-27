@@ -10,7 +10,7 @@ export function resumir(estado) {
   const lives = (estado.canais || []).map((c) => ({
     nome: c.nome, titulo: c.titulo, url: /^https:\/\//.test(c.url) ? c.url : '', ativo: !!c.ativo,
     marca: c.rs?.marca || '', tiktok: c.rs?.tiktok || '', instagram: c.rs?.instagram || '', facebook: c.rs?.facebook || '',
-    shorts: vezes(c.youtube), videos: vezes(c.clipes), redes: c.rs?.ligado ? vezes(c.rs) : 0,
+    shorts: vezes(c.youtube), videos: vezes(c.clipes), redes: c.destinos?.rs?.ligado ? vezes(c.rs) : 0,
     yt: destino(c.destinos?.youtube), rs: destino(c.destinos?.rs), pausados: c.destinos?.rs?.n?.pausado || 0,
   }));
   const marcas = new Map();

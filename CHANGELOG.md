@@ -1,3 +1,6 @@
+## 1.26.14 (27/12/2026)
+**Marcas** e **Lives**: "redes ligadas" passa a seguir a chave do painel do x3, e não só a ficha do canal. Um canal religado pelo painel aparecia como desligado.
+
 ## 1.26.13 (27/12/2026)
 Em **Arquivos**, o botão **Visualizar** mostra a pasta em miniaturas: as imagens, o primeiro quadro dos vídeos e o começo dos textos. **Ver em lista** volta. A escolha fica guardada no aparelho.
 

@@ -10,3 +10,8 @@ test('junta os canais por marca e resume a pausa', () => {
   assert.equal(r.lives[0].yt.pausa, 'uploadLimitExceeded, volta 12-27 13:04');
   assert.equal(r.lives[0].url, '');
 });
+
+test('a chave do painel do x3 vale sobre a ficha, nos dois sentidos', () => {
+  const canal = (nome, ficha, painel) => ({ nome, titulo: nome, url: '', ativo: true, rs: { marca: nome, ligado: ficha, horarios: ['07:00'] }, destinos: { youtube: {}, rs: { ligado: painel } } });
+  assert.deepEqual(resumir({ canais: [canal('a', false, true), canal('b', true, false)] }).lives.map((l) => l.redes), [1, 0]);
+});
