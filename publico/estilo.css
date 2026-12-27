@@ -263,3 +263,12 @@ dialog h2 { font-size: 18px; margin-bottom: 14px; }
 #form-chat select, #form-salvar select, #salvar-nota { display: block; width: 100%; margin: 4px 0 12px; background: var(--bg2); color: var(--txt); border: 1px solid var(--line2); border-radius: 10px; padding: 10px; font: 15px Inter, sans-serif; }
 @media (min-width: 761px) and (max-width: 1500px) { #foco-topo { flex-wrap: wrap; row-gap: 8px; } .foco-nome { min-width: 180px; } #foco-acoes { flex-wrap: wrap; } }
 body:not([data-ordem='minha']) .alca { display: none; }
+#fixo { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+#fixo #topo { position: static; border-bottom: 0; }
+#fixo #cotas { padding: 0 20px 10px; align-items: flex-start; }
+#legenda { margin: 0 0 0 auto; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, auto); gap: 4px 16px; font-size: 13px; }
+#legenda li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+#legenda i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+#legenda li.e-alerta { color: #ff9447; }
+@media (max-width: 1400px) { #legenda { grid-template-columns: repeat(3, auto); } }
+@media (max-width: 760px), (max-height: 600px) { #fixo { position: static; } #legenda { display: none; } #fixo #cotas { padding: 0 14px 8px; } }

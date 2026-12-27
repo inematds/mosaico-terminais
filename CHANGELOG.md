@@ -1,3 +1,6 @@
+## 1.24.12 (27/12/2026)
+A barra do topo, com as cotas, fica fixa ao rolar os terminais, e ganhou à direita a legenda das cores.
+
 ## 1.23.12 (27/12/2026)
 Os terminais abertos pelo botão **Chat** ficam num grupo **Chats**, no topo da grade.
 

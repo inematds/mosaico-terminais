@@ -40,6 +40,7 @@
 </main>
 
 <div id="painel" hidden>
+  <div id="fixo">
   <header id="topo">
     <h1><img src="/icone.svg" width="26" height="26" alt=""><span class="marca-nome">Mosaico<small id="versao"></small></span></h1>
     <nav id="filtros" aria-label="Filtrar por estado"></nav>
@@ -55,7 +56,8 @@
     <button id="abrir-chat">Chat</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
-  <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button></div>
+  <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button><ul id="legenda" aria-label="O que as cores querem dizer"><li class="e-esperando" title="amarelo"><i></i>Esperando você</li><li class="e-pronto" title="turquesa"><i></i>Pronto: falta o seu OK</li><li class="e-trabalhando" title="azul"><i></i>Trabalhando</li><li class="e-fundo" title="lilás"><i></i>Rodando no fundo</li><li class="e-depois" title="areia"><i></i>Ver depois</li><li class="e-parado" title="verde"><i></i>Parado</li><li class="e-fechar" title="cinza claro"><i></i>Pode fechar</li><li class="e-livre" title="cinza"><i></i>Sem Claude</li><li class="e-alerta" title="laranja"><i></i>Sem sinal ou sem push</li><li class="e-erro" title="vermelho"><i></i>Contexto cheio (70%+)</li></ul></div>
+  </div>
   <p id="aviso" role="status" hidden></p>
   <section id="apps" aria-label="Apps abertos" hidden></section>
   <div id="grade"></div>
