@@ -1,3 +1,6 @@
+## 1.22.12 (27/12/2026)
+Grupo **Pronto**: quem terminou espera o seu **OK** antes de ir para **Pode fechar**. A ordem só muda pelo menu **Ordenar**, e arrastar vale só em “minha ordem”. Corrigida a janela separada, que mostrava o menu lateral.
+
 ## 1.21.12 (27/12/2026)
 O **⧉ Separar** também aparece no cartão, na grade.
 

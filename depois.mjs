@@ -25,3 +25,23 @@ export function criarDepois(pasta) {
     voltar(k) { if (m.delete(k)) salvar(); },
   };
 }
+
+/** "Pronto": quem terminou fica à parte até o dono dar OK; só então vai para "Pode fechar". Se voltar a trabalhar, o OK acaba. */
+export function criarOk(pasta) {
+  const arq = path.join(pasta, 'ok.json');
+  let m = new Map();                           // conversa → desde de quando recebeu o OK
+  try { m = new Map(JSON.parse(fs.readFileSync(arq, 'utf8'))); } catch { /* primeiro uso */ }
+  const salvar = () => { fs.writeFileSync(arq + '.tmp', JSON.stringify([...m]), { mode: 0o600 }); fs.renameSync(arq + '.tmp', arq); };
+  return {
+    aplicar(cartoes, chaveDe) {
+      let mudou = false;
+      for (const c of cartoes) {
+        const k = chaveDe(c);
+        if (c.estado === 'trabalhando') mudou = m.delete(k) || mudou;
+        else if (c.estado === 'fechar' && !(m.has(k) && m.get(k) === (c.desde ?? null))) c.estado = 'pronto';
+      }
+      if (mudou) salvar();
+    },
+    dar(k, c) { m.delete(k); m.set(k, c.desde ?? null); while (m.size > 300) m.delete(m.keys().next().value); salvar(); },
+  };
+}

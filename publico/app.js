@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const ESTADOS = [['esperando', 'Esperando você'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
+const ESTADOS = [['esperando', 'Esperando você'], ['pronto', 'Pronto'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
 const NOMES = Object.fromEntries(ESTADOS);
 let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
 let criando = null;   // nome da pasta a criar
@@ -124,7 +124,7 @@ const ORDENS = {
 };
 let ordenar = 'estado'; try { ordenar = localStorage.mosaicoOrdem || 'estado'; } catch { /* sem armazenamento */ }
 if (ordenar !== 'estado' && ordenar !== 'minha' && !ORDENS[ordenar]) ordenar = 'estado';
-function escolherOrdem(o) { ordenar = o; $('ordenar').value = o; try { localStorage.mosaicoOrdem = o; } catch { /* sem armazenamento */ } }
+function escolherOrdem(o) { ordenar = o; $('ordenar').value = o; document.body.dataset.ordem = o; try { localStorage.mosaicoOrdem = o; } catch { /* sem armazenamento */ } }
 escolherOrdem(ordenar);
 $('ordenar').onchange = (e) => { escolherOrdem(e.target.value); desenhar(); };
 /** Todos os cartões na ordem escolhida; em "minha ordem", terminal novo entra no fim. */
@@ -139,14 +139,13 @@ async function guardarOrdem() {
   const naTela = [...document.querySelectorAll('#grade .cartao')].map((n) => n.dataset.id), set = new Set(naTela);
   let i = 0;
   const ids = emOrdem().map((c) => (set.has(c.id) ? naTela[i++] : c.id)).filter(Boolean);
-  escolherOrdem('minha');
   try { await preferir({ ordem: ids }, (p) => { p.ordem = ids; }); } catch (e) { alerta(`Não guardei a ordem: ${e.message}`); }
 }
 
 // arrastar: com o mouse, pelo cartão inteiro; com o dedo, pela alça (o resto rola a página)
 let pega = null, soltouAgora = false;
 function comecar(e) {
-  if (e.button !== 0 || pega) return;
+  if (e.button !== 0 || pega || ordenar !== 'minha') return;                 // só se arrasta em "minha ordem", escolhida no menu
   if (e.pointerType !== 'mouse' && !e.target.closest('.alca')) return;
   const n = e.currentTarget;
   pega = { n, id: e.pointerId, x: e.clientX, y: e.clientY, movendo: false };
@@ -196,7 +195,7 @@ function soltar(e) {
 addEventListener('pointermove', mover, { passive: false }); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
 function moverTecla(e) {                                     // Alt+setas move o cartão em foco
   const passo = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
-  if (!e.altKey || !passo) return;
+  if (!e.altKey || !passo || ordenar !== 'minha') return;
   e.preventDefault();
   const n = e.currentTarget, todos = [...document.querySelectorAll('#grade .cartao')], alvo = todos[todos.indexOf(n) + passo];
   if (!alvo) return;
@@ -210,6 +209,13 @@ async function separar(id) {
   if (!DEPOIS[antes]) return;
   c.estado = antes === 'esperando' ? 'depois' : 'esperando'; desenhar();
   try { await api('/api/depois', { id, sim: antes === 'esperando' }); } catch (e) { const x = acharCartao(id); if (x && x.estado === c.estado) x.estado = antes; desenhar(); alerta(e.message); }
+}
+
+async function darOk(id) {
+  const c = acharCartao(id);
+  if (c?.estado !== 'pronto') return;
+  c.estado = 'fechar'; desenhar();
+  try { await api('/api/ok', { id }); } catch (e) { const x = acharCartao(id); if (x?.estado === 'fechar') x.estado = 'pronto'; desenhar(); alerta(e.message); }
 }
 
 // ── janela separada ─────────────────────────────────────────────────────────
@@ -235,7 +241,7 @@ const trazerDeVolta = (id) => radio.postMessage({ voltar: id });
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
   const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id)]);
   if (n.marca === marca) return n;
   n.marca = marca;
@@ -260,6 +266,7 @@ function acoesCartao(c) {
   const bt = (rotulo, title, classe = '') => el('span', { className: 'c-depois' + classe, title }, rotulo);
   const l = fora.has(c.id) ? [bt('Trazer de volta', 'Este terminal está em outra janela. Fecha a janela e ele volta para cá.', ' c-volta')] : [
     DEPOIS[c.estado] && bt(...DEPOIS[c.estado]),
+    c.estado === 'pronto' && bt('OK', 'Já vi: vai para Pode fechar', ' c-ok'),
     c.estado === 'fechar' && bt('Encerrar', 'Fecha o Claude e o terminal', ' c-encerrar'),
     c.tipo === 'rdp' && c.estado === 'livre' && bt('Fechar abas vazias', 'Fecha todas as abas do RDP que não têm nada rodando', ' c-vazias'),
     bt('⧉ Separar', 'Abre este terminal numa janela só dele, para levar a outro monitor', ' c-janela b-janela')].filter(Boolean);
@@ -303,10 +310,10 @@ function desenhar() {
 $('busca').oninput = desenhar;
 $('busca').onkeydown = (e) => { if (e.key === 'Enter' && $('busca').value.trim()) document.querySelector('#grade .cartao')?.click(); };   // Enter abre o primeiro achado
 function tamanho(t) {
-  document.body.className = 't-' + t; try { localStorage.mosaicoTam = t; } catch { /* sem armazenamento */ }
+  document.body.classList.remove('t-p', 't-m', 't-g', 't-l'); document.body.classList.add('t-' + t); try { localStorage.mosaicoTam = t; } catch { /* sem armazenamento */ }
   for (const b of document.querySelectorAll('[data-tam]')) b.setAttribute('aria-pressed', b.dataset.tam === t);
 }
-for (const b of document.querySelectorAll('[data-tam]')) b.onclick = () => tamanho(b.dataset.tam === 'l' && document.body.className === 't-l' ? 'm' : b.dataset.tam);   // Lista liga e desliga
+for (const b of document.querySelectorAll('[data-tam]')) b.onclick = () => tamanho(b.dataset.tam === 'l' && document.body.classList.contains('t-l') ? 'm' : b.dataset.tam);   // Lista liga e desliga
 let salvo = 'm'; try { salvo = localStorage.mosaicoTam || 'm'; } catch { /* sem armazenamento */ }
 tamanho(salvo);
 
@@ -372,6 +379,10 @@ function atualizarFoco() {
   palco.atualizar?.(c);
 }
 function acoes(c) {
+  if (c.estado === 'pronto') {
+    const ok = el('button', { type: 'button', className: 'acao', title: 'Já vi: vai para Pode fechar' }, 'OK'); ok.onclick = () => darOk(c.id);
+    return [ok, ...acoesDe(c)];
+  }
   if (!DEPOIS[c.estado]) return acoesDe(c);
   const b = el('button', { type: 'button', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]); b.onclick = () => separar(c.id);
   return [b, ...acoesDe(c)];
@@ -403,7 +414,7 @@ function acoesDe(c) {
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
   if (c.estado === 'livre') { const v = el('button', { type: 'button' }, 'Fechar abas vazias'); v.onclick = pedirVazias; return [arq, nome, cor, ver, v]; }
   if (!c.info && !c.conta) return [arq, nome, cor, ver];
-  const pode = ['parado', 'fechar', 'esperando', 'depois'].includes(c.estado);
+  const pode = ['parado', 'pronto', 'fechar', 'esperando', 'depois'].includes(c.estado);
   const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
   traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
   if (c.estado !== 'fechar') return [arq, nome, cor, ver, traz];
