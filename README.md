@@ -37,6 +37,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
 - **Cota de cada conta:** no topo, quanto já foi usado do Claude e do Codex, nas 5 horas e na semana, e quando zera.
 - **Robôs e vigias:** o que roda sem tela. Cada Claude ou Codex chamado por um programa, com o pedido que recebeu, o que fez por último e quem disparou; e os horários e serviços da máquina.
+- **Separar:** abre um terminal numa janela só dele, para levar a outro monitor; **Trazer de volta** fecha a janela. Vale entre janelas do mesmo navegador.
 - **Ver depois:** um botão separa a pergunta que você não quer responder agora. Se a conversa andar e perguntar de novo, ela volta sozinha para Esperando você.
 - **Um número para cada terminal:** fixo, igual em todos os aparelhos. Digite o número na busca e dê `Enter` para abrir.
 - **Lista para achar rápido:** uma linha por terminal, com busca por número, nome, projeto ou pasta.

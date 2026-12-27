@@ -212,12 +212,31 @@ async function separar(id) {
   try { await api('/api/depois', { id, sim: antes === 'esperando' }); } catch (e) { const x = acharCartao(id); if (x && x.estado === c.estado) x.estado = antes; desenhar(); alerta(e.message); }
 }
 
+// ── janela separada ─────────────────────────────────────────────────────────
+// ponytail: vale entre abas e janelas do mesmo navegador; entre navegadores diferentes precisaria guardar no servidor
+const SOLTO = new URLSearchParams(location.search).has('solto') && decodeURIComponent(location.hash.slice(1));
+const fora = new Set(), radio = new BroadcastChannel('mosaico-janelas');
+const janela = (id) => 'mosaico-' + id;
+const avisarSolto = () => radio.postMessage({ solto: SOLTO });
+radio.onmessage = ({ data: m }) => {
+  if (SOLTO) { if (m.quem) avisarSolto(); else if (m.voltar === SOLTO) window.close(); return; }
+  if (m.solto && !fora.has(m.solto)) { fora.add(m.solto); if (aberto === m.solto) fecharFoco(); } else if (!m.saiu || !fora.delete(m.saiu)) return;
+  if (dados?.cartoes) desenhar();
+};
+if (SOLTO) { document.body.classList.add('solto'); addEventListener('pagehide', () => radio.postMessage({ saiu: SOLTO })); avisarSolto(); }
+else radio.postMessage({ quem: true });
+function abrirJanela(id) {
+  const w = window.open(`${location.pathname}?solto=1#${encodeURIComponent(id)}`, janela(id), 'popup,width=1000,height=680');
+  if (!w) alerta('O navegador bloqueou a janela. Libere os pop-ups deste endereço.');
+}
+const trazerDeVolta = (id) => radio.postMessage({ voltar: id });
+
 // ── grade ───────────────────────────────────────────────────────────────────
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
-  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal]);
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id)]);
   if (n.marca === marca) return n;
   n.marca = marca;
   n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (c.semSinal ? ' mudo' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
@@ -231,9 +250,10 @@ function cartao(c) {
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
-    ...(DEPOIS[c.estado] ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]))] : []),
-    ...(c.estado === 'fechar' ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-encerrar', title: 'Fecha o Claude e o terminal' }, 'Encerrar'))] : []),
-    ...(c.tipo === 'rdp' && c.estado === 'livre' ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-vazias', title: 'Fecha todas as abas do RDP que não têm nada rodando' }, 'Fechar abas vazias'))] : []),
+    ...(fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-volta', title: 'Este terminal está em outra janela. Fecha a janela e ele volta para cá.' }, 'Trazer de volta'))] : []),
+    ...(DEPOIS[c.estado] && !fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]))] : []),
+    ...(c.estado === 'fechar' && !fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-encerrar', title: 'Fecha o Claude e o terminal' }, 'Encerrar'))] : []),
+    ...(c.tipo === 'rdp' && c.estado === 'livre' && !fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-vazias', title: 'Fecha todas as abas do RDP que não têm nada rodando' }, 'Fechar abas vazias'))] : []),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
       ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
@@ -287,13 +307,15 @@ tamanho(salvo);
 // ── tela cheia ──────────────────────────────────────────────────────────────
 const acharCartao = (id) => dados.cartoes.find((c) => c.id === id) || dados.apps?.find((a) => a.id === id);
 function abrir(id) {
-  if (aberto === id) return;
+  if (aberto === id || (SOLTO && id !== SOLTO)) return;
+  if (fora.has(id)) { window.open('', janela(id))?.focus(); return; }
   fecharPalco(); aberto = id; $('cheio').hidden = false;
   if (location.hash !== '#' + encodeURIComponent(id)) history[location.hash ? 'replaceState' : 'pushState'](null, '', '#' + encodeURIComponent(id));
   atualizarFoco();
 }
 function fecharPalco() { palco?.fechar(); palco = null; $('palco').replaceChildren(); $('teclas').hidden = true; }
 function fecharFoco() {
+  if (SOLTO) return window.close();
   if (!aberto) return;
   const id = aberto; aberto = null; fecharPalco(); $('cheio').hidden = true;
   if (location.hash) history.replaceState(null, '', location.pathname);
@@ -330,6 +352,7 @@ function atualizarFoco() {
   }
   if (!c) { if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
   if (c.app) return focoApp(c);
+  if (SOLTO) document.title = `${c.numero} · ${c.nome}`;
   $('foco-estado').replaceChildren(selo(c.estado));
   $('foco-nome').textContent = `${c.numero} · ${c.nome}`; $('foco-sub').textContent = projetoDe(c);
   const i = c.info;
@@ -338,7 +361,7 @@ function atualizarFoco() {
   $('foco-pergunta').hidden = !(c.pergunta && c.tipo === 'rdp');
   if (c.pergunta) $('foco-pergunta').replaceChildren(el('b', {}, 'Pergunta:'), c.pergunta);
   const chave = c.id + c.tipo + c.estado;
-  if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(...acoes(c)); }
+  if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(botaoJanela(c), ...acoes(c)); }
   if (!palco) { if (c.tipo === 'tmux') completo(c); else espelho(c); }
   palco.atualizar?.(c);
 }
@@ -346,6 +369,11 @@ function acoes(c) {
   if (!DEPOIS[c.estado]) return acoesDe(c);
   const b = el('button', { type: 'button', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]); b.onclick = () => separar(c.id);
   return [b, ...acoesDe(c)];
+}
+function botaoJanela(c) {
+  const b = el('button', { type: 'button', className: 'b-janela', title: SOLTO ? 'Fecha esta janela; o terminal continua no painel' : 'Abre este terminal numa janela só dele, para levar a outro monitor' }, SOLTO ? 'Trazer de volta' : '⧉ Separar');
+  b.onclick = () => (SOLTO ? window.close() : abrirJanela(c.id));
+  return b;
 }
 function pedirEncerrar(c) {
   if (!c) return;

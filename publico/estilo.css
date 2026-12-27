@@ -183,6 +183,8 @@ button.f-linha:hover { background: var(--bg2); } .f-linha > span:first-child { p
 .foco-nome p { font-size: 13px; color: var(--mut); }
 #foco-info { display: flex; gap: 14px; font-size: 13px; color: var(--mut); white-space: nowrap; align-items: center; }
 #foco-acoes { display: flex; gap: 8px; }
+body.solto #trilho, body.solto #voltar, body.solto #ver-trilho { display: none; }
+@media (pointer: coarse) { body:not(.solto) .b-janela { display: none; } }
 #foco-pergunta { padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--bg2); max-height: 25vh; overflow: auto; } #foco-pergunta b { color: var(--amb); font-family: Sora, sans-serif; margin-right: 6px; }
 #palco { flex: 1; min-height: 0; position: relative; background: #08080b; }
 #palco .term { position: absolute; inset: 8px 4px 4px 10px; }

@@ -1,3 +1,6 @@
+## 1.21.11 (27/12/2026)
+Botão **⧉ Separar** no terminal aberto: ele vai para uma janela só dele e o cartão mostra **Trazer de volta**. Vale entre janelas do mesmo navegador.
+
 ## 1.20.11 (27/12/2026)
 Limpar e Salvar só aparecem nos terminais abertos pelo botão Chat, e não em um projeto cujo nome começa com `chat-`.
 
