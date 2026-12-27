@@ -330,7 +330,7 @@ function desenharCanais() {
   if (!d) return alvo.replaceChildren(el('p', { className: 'vazio' }, 'Lendo o x3…'));
   if (d.erro) return alvo.replaceChildren(el('p', { className: 'vazio' }, d.erro));
   $('link-x3').href = `http://${location.hostname}:${d.porta}`;
-  const ou = (x) => x || '–', espera = (fila, dia) => (fila && dia ? `${Math.ceil(fila / dia)} dias` : '–');
+  const ou = (x) => x || '–', espera = (fila, dia) => (fila && dia ? `${Math.ceil(fila / dia)} ${Math.ceil(fila / dia) > 1 ? 'dias' : 'dia'}` : '–');
   const nomeDe = (c) => (c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.titulo) : c.titulo);
   const atencao = (c) => [!c.ativo && 'desligado', c.yt.pausa && `YouTube: ${c.yt.pausa}`, c.rs.pausa && `redes: ${c.rs.pausa}`].filter(Boolean).join(' · ');
   const t = {

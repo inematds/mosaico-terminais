@@ -17,7 +17,7 @@ export function resumir(estado) {
   for (const l of lives) {
     if (!l.marca) continue;
     const m = marcas.get(l.marca) || { marca: l.marca, instagram: l.instagram, tiktok: l.tiktok, facebook: l.facebook, lives: [], fila: 0, porDia: 0, pausados: 0, pausa: '' };
-    m.lives.push(l.nome); m.fila += l.rs.fila; m.porDia += l.redes; m.pausados += l.pausados; m.pausa ||= l.rs.ligado ? l.rs.pausa : 'redes desligadas';
+    m.lives.push(l.nome); m.fila += l.rs.fila; m.porDia += l.redes; m.pausados += l.pausados; m.pausa ||= l.redes ? l.rs.pausa : 'redes desligadas';
     marcas.set(l.marca, m);
   }
   return { marcas: [...marcas.values()], lives };
