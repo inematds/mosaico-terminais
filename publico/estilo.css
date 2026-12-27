@@ -91,7 +91,7 @@ code { font-family: var(--mono); font-size: .9em; }
 .chip { font-size: 12px; border: 1px solid var(--line2); border-radius: 999px; padding: 2px 9px; white-space: nowrap; color: var(--mut); }
 .t-p .c-modelo, .t-p .c-perg.quieta, .t-p .cartao:has(.c-perg:not(.quieta)) .c-tela { display: none; }
 .t-p .c-perg { border-top: 1px solid var(--line); }
-.c-sep { padding: 9px 14px 0; }
+.c-sep { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 14px 0; }
 .c-depois { display: inline-block; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 8px; font: 600 13px/1.2 Sora, sans-serif; color: var(--txt); background: var(--bg2); white-space: nowrap; cursor: pointer; }
 .c-depois:hover { border-color: var(--amb); color: var(--amb); }
 .vazio { padding: 60px 0; text-align: center; color: var(--mut); }

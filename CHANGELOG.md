@@ -1,3 +1,6 @@
+## 1.21.12 (27/12/2026)
+O **⧉ Separar** também aparece no cartão, na grade.
+
 ## 1.21.11 (27/12/2026)
 Botão **⧉ Separar** no terminal aberto: ele vai para uma janela só dele e o cartão mostra **Trazer de volta**. Vale entre janelas do mesmo navegador.
 

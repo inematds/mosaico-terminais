@@ -235,7 +235,7 @@ const trazerDeVolta = (id) => radio.postMessage({ voltar: id });
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
   const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id)]);
   if (n.marca === marca) return n;
   n.marca = marca;
@@ -250,14 +250,20 @@ function cartao(c) {
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
-    ...(fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-volta', title: 'Este terminal está em outra janela. Fecha a janela e ele volta para cá.' }, 'Trazer de volta'))] : []),
-    ...(DEPOIS[c.estado] && !fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]))] : []),
-    ...(c.estado === 'fechar' && !fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-encerrar', title: 'Fecha o Claude e o terminal' }, 'Encerrar'))] : []),
-    ...(c.tipo === 'rdp' && c.estado === 'livre' && !fora.has(c.id) ? [el('span', { className: 'c-sep' }, el('span', { className: 'c-depois c-vazias', title: 'Fecha todas as abas do RDP que não têm nada rodando' }, 'Fechar abas vazias'))] : []),
+    acoesCartao(c),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
       ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
   return n;
+}
+function acoesCartao(c) {
+  const bt = (rotulo, title, classe = '') => el('span', { className: 'c-depois' + classe, title }, rotulo);
+  const l = fora.has(c.id) ? [bt('Trazer de volta', 'Este terminal está em outra janela. Fecha a janela e ele volta para cá.', ' c-volta')] : [
+    DEPOIS[c.estado] && bt(...DEPOIS[c.estado]),
+    c.estado === 'fechar' && bt('Encerrar', 'Fecha o Claude e o terminal', ' c-encerrar'),
+    c.tipo === 'rdp' && c.estado === 'livre' && bt('Fechar abas vazias', 'Fecha todas as abas do RDP que não têm nada rodando', ' c-vazias'),
+    bt('⧉ Separar', 'Abre este terminal numa janela só dele, para levar a outro monitor', ' c-janela b-janela')].filter(Boolean);
+  return el('span', { className: 'c-sep' }, ...l);
 }
 function desenhar() {
   botaoCaidas(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
