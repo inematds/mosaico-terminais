@@ -37,6 +37,9 @@ Este kit sirve para seguir y manejar varias terminales sin andar cazando pestañ
 - **Cuadrícula en vivo:** estado, pregunta abierta, contexto, modelo y cuenta de cada terminal.
 - **Cuota de cada cuenta:** arriba, cuánto ya se usó de Claude y de Codex, en las 5 horas y en la semana, y cuándo se reinicia.
 - **Robôs e vigias (Robots y vigías):** lo que corre sin pantalla. Cada Claude o Codex llamado por un programa, con el pedido que recibió, lo último que hizo y quién lo disparó; y los horarios y servicios de la máquina.
+- **Separar:** abre una terminal en su propia ventana, para llevarla a otro monitor; **Trazer de volta** (Traer de vuelta) la cierra. Funciona entre ventanas del mismo navegador.
+- **Pronto (Listo):** la terminal que terminó queda aparte hasta que hagas clic en **OK**; solo entonces pasa a Pode fechar (Puede cerrarse).
+- **Chats arriba:** las terminales abiertas con el botón Chat tienen su propio grupo. El orden solo cambia desde el menú **Ordenar**.
 - **Ver depois (Ver después):** un botón aparta la pregunta que no quieres responder ahora. Si la conversación avanza y vuelve a preguntar, regresa sola a Esperando você (Esperando por ti).
 - **Un número para cada terminal:** fijo, igual en todos los dispositivos. Escribe el número en la búsqueda y presiona `Enter` para abrir.
 - **Lista para encontrar rápido:** una línea por terminal, con búsqueda por número, nombre, proyecto o carpeta.
@@ -84,7 +87,7 @@ Solo las conversaciones van al tmux; `-p`, subcomandos, robots y sesiones con cl
 1. ⚙️ **Instalar** (una vez): `./mosaico.sh instalar`. Levanta el servicio `mosaico-terminais`, que vuelve solo después de reiniciar la máquina; si falta un comando para eso, el instalador lo muestra.
 2. 🧠 **Obtener el código de acceso**: `./mosaico.sh codigo`. Cada navegador lo pide una vez y lo recuerda por 30 días.
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` en el RDP. Desde afuera, con Tailscale activado en el dispositivo, la dirección que muestra `./mosaico.sh endereco`.
-4. 🧠 **Mirar la cuadrícula** (el botón **Ajuda** (Ayuda) explica todo en la propia pantalla): las tarjetas quedan agrupadas en Esperando você, Trabalhando (Trabajando), Rodando no fundo (Corriendo en segundo plano), Ver depois, Parado (Detenido), Pode fechar y Sem Claude (Sin Claude).
+4. 🧠 **Mirar la cuadrícula** (el botón **Ajuda** (Ayuda) explica todo en la propia pantalla): las tarjetas quedan agrupadas en Chats (arriba), Esperando você, Pronto (Listo), Trabalhando (Trabajando), Rodando no fundo (Corriendo en segundo plano), Ver depois, Parado (Detenido), Pode fechar y Sem Claude (Sin Claude).
 5. 🧠 **Apartar** lo que queda para más tarde: **Ver depois**, en la tarjeta o en la pantalla completa. **Voltar à fila** (Volver a la fila) lo deshace.
 6. 🧠 **Ver lo que corre sin pantalla**: el botón **Robôs e vigias**, en la línea de las cuotas. Haz clic en una línea para ver los detalles.
 7. 🧠 **Acomodar** la cuadrícula: arrastra las tarjetas (en el celular, por el asa ⠿; en el teclado, `Alt`+flechas), elige en **Ordenar** y usa **Personalizar** para información y colores. **Lista** cambia las tarjetas por una línea cada una; en la búsqueda, `Enter` abre el primer resultado.
