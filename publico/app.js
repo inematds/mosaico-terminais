@@ -262,6 +262,7 @@ function cartao(c) {
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
   return n;
 }
+const ehChat = (c) => /^chat-[a-z0-9]{5}$/.test(c.tmux || '');
 function acoesCartao(c) {
   const bt = (rotulo, title, classe = '') => el('span', { className: 'c-depois' + classe, title }, rotulo);
   const l = fora.has(c.id) ? [bt('Trazer de volta', 'Este terminal está em outra janela. Fecha a janela e ele volta para cá.', ' c-volta')] : [
@@ -293,7 +294,8 @@ function desenhar() {
   const n = Number(q.match(/^#?(\d+)$/)?.[1]), porNumero = dados.cartoes.some((c) => c.numero === n);   // número que existe vence texto e filtro
   const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || c.estado === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
   const foco = document.activeElement;
-  const secoes = (ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, lista.filter((c) => c.estado === e)]) : [['', lista]]).filter(([, l]) => l.length);
+  const chats = lista.filter(ehChat), resto = lista.filter((c) => !ehChat(c));   // os chats ficam à parte, no topo, em qualquer ordem
+  const secoes = [['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, resto.filter((c) => c.estado === e)]) : [[chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
   const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
   const prontos = secoes.map(([nome, l]) => [nome, l.map(cartao)]);
   if ($('grade').ordem !== ordem && !pega?.movendo) {          // no meio do arrasto a grade não se mexe sozinha
@@ -408,7 +410,7 @@ function acoesDe(c) {
   if (c.tipo === 'tmux') {
     const b = el('button', { type: 'button' }, 'Encerrar');
     b.onclick = () => pedirEncerrar(c);
-    return /^chat-[a-z0-9]{5}$/.test(c.tmux) ? [...acoesChat(c), arq, nome, cor, b] : [arq, nome, cor, b];
+    return ehChat(c) ? [...acoesChat(c), arq, nome, cor, b] : [arq, nome, cor, b];
   }
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };

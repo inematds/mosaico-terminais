@@ -1,3 +1,6 @@
+## 1.23.12 (27/12/2026)
+Os terminais abertos pelo botão **Chat** ficam num grupo **Chats**, no topo da grade.
+
 ## 1.22.12 (27/12/2026)
 Grupo **Pronto**: quem terminou espera o seu **OK** antes de ir para **Pode fechar**. A ordem só muda pelo menu **Ordenar**, e arrastar vale só em “minha ordem”. Corrigida a janela separada, que mostrava o menu lateral.
 
