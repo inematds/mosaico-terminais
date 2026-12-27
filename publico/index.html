@@ -51,6 +51,7 @@
     <button data-ajuda>Ajuda</button>
     <button id="abrir-ajustes">Personalizar</button>
     <button id="abrir-app">Abrir app</button>
+    <button id="abrir-chat">Chat</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
   <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button></div>
@@ -90,6 +91,29 @@
     <div id="lista-projetos" role="listbox" aria-label="Projetos"></div>
     <p class="erro" id="erro-novo" role="alert"></p>
     <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao" id="criar" disabled>Abrir</button></div>
+  </form>
+</dialog>
+
+<dialog id="chat">
+  <form id="form-chat">
+    <h2>Chat</h2>
+    <label for="chat-modelo">Modelo</label>
+    <select id="chat-modelo"></select>
+    <p>Abre sempre na pasta <b>chat</b>, para tirar dúvidas.</p>
+    <p class="erro" id="erro-chat" role="alert"></p>
+    <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao" id="chat-abrir">Abrir chat</button></div>
+  </form>
+</dialog>
+
+<dialog id="salvar">
+  <form id="form-salvar">
+    <h2>Salvar a conversa</h2>
+    <label for="salvar-onde">Onde</label>
+    <select id="salvar-onde"></select>
+    <label for="salvar-nota">O que guardar (opcional)</label>
+    <input id="salvar-nota" placeholder="Em branco: um resumo da conversa" autocomplete="off" maxlength="300">
+    <p>O pedido vai para o chat, que grava e mostra o caminho.</p>
+    <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao">Salvar</button></div>
   </form>
 </dialog>
 
@@ -234,6 +258,7 @@
     </dl>
     <h3>Abrir, fechar e recuperar</h3>
     <dl>
+      <dt>Chat</dt><dd>Um Claude ou Codex para tirar dúvidas, no modelo que você escolher, sempre na pasta chat. Dentro dele, <b>Limpar</b> zera a conversa e <b>Salvar</b> manda guardar no destino escolhido.</dd>
       <dt>Novo terminal</dt><dd>Abre Claude, Codex ou Bash na pasta que você escolher. Para uma pasta nova, digite o nome e clique em Criar a pasta.</dd>
       <dt>Fechar o navegador</dt><dd>Não para nada: os terminais do Mosaico continuam rodando.</dd>
       <dt>Encerrar</dt><dd>Para o terminal de verdade. A conversa do Claude fica salva. No cartão em Pode fechar o botão aparece direto na grade, também nas abas do RDP. Fechar abas vazias limpa de uma vez as abas sem nada rodando. O selo sem commit ou sem push avisa que o projeto não está atualizado.</dd>

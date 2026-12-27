@@ -95,6 +95,14 @@ Only conversations go to tmux; `-p`, subcommands, robots and sessions with an AP
 12. ⚙️ **Remove**: `./mosaico.sh parar`. First end the terminals open in it; then remove the `statusLine` entry from Claude Code, if you turned it on, and delete the kit folder.
 13. ⚙️ **Update**: after changing the code, `npm test` and `./mosaico.sh instalar`. Open terminals stay alive. The service runs from a copy in `~/.local/lib/mosaico-terminais`: what you change in this folder only goes live with `instalar`.
 
+## Chat for quick questions
+
+1. 🧠 **Chat** at the top, pick the model, **Abrir chat**. It always opens in the `chat` folder of your projects (created on first use, with a guide asking it not to change anything unless you say so).
+2. 🧠 **Salvar** (save): pick a destination and, if you like, say what to keep. ⚙️ Mosaico types the request into the chat, which writes it and shows the path.
+3. 🧠 **Limpar** (clear): starts the conversation over.
+
+The chat is a regular terminal, on your subscription, with the same permissions as the others. To change destinations and the model list, point `MOSAICO_CHAT` to a JSON file: `{"modelos": [{"tipo": "claude", "modelo": "opus", "nome": "Claude Opus"}], "destinos": [{"id": "todo", "nome": "To-do", "instrucao": "Write it at the top of ~/todo.md."}]}`.
+
 ## Two kinds of terminal
 
 | | RDP tab | Full (tmux) |

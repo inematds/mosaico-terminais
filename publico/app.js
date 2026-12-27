@@ -363,7 +363,7 @@ function acoesDe(c) {
   if (c.tipo === 'tmux') {
     const b = el('button', { type: 'button' }, 'Encerrar');
     b.onclick = () => pedirEncerrar(c);
-    return [arq, nome, cor, b];
+    return c.tmux.startsWith('chat-') ? [...acoesChat(c), arq, nome, cor, b] : [arq, nome, cor, b];
   }
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
@@ -376,6 +376,50 @@ function acoesDe(c) {
   const fim = el('button', { type: 'button' }, 'Encerrar'); fim.onclick = () => pedirEncerrar(c);
   return [arq, nome, cor, ver, traz, fim];
 }
+/** Limpar e Salvar: o pedido é digitado no próprio terminal do chat, só com a conversa parada. */
+function acoesChat(c) {
+  const parado = c.estado !== 'trabalhando', titulo = parado ? '' : 'Espere a resposta terminar';
+  const limpar = el('button', { type: 'button', disabled: !parado, title: titulo }, 'Limpar');
+  limpar.onclick = () => confirmar('Limpar o chat?', 'A conversa na tela recomeça do zero. O que você não salvou sai do contexto.', 'Limpar', async () => { digitarNoChat(c.id, '/clear'); });
+  const salvar = el('button', { type: 'button', className: 'acao', disabled: !parado, title: titulo }, 'Salvar');
+  salvar.onclick = async () => {
+    try {
+      destinosChat = (await api('/api/chat')).destinos;
+      $('salvar-onde').replaceChildren(...destinosChat.map((d) => el('option', { value: d.id }, d.nome)));
+      const antes = localStorage.getItem('chat-destino'); if (destinosChat.some((d) => d.id === antes)) $('salvar-onde').value = antes;
+      $('salvar-nota').value = ''; $('salvar').dataset.id = c.id; $('salvar').showModal();
+    } catch (e) { alerta(e.message); }
+  };
+  return [limpar, salvar];
+}
+let destinosChat = [];
+function digitarNoChat(id, texto) {
+  if (aberto !== id || !palco?.digitar) return alerta('Abra o chat para fazer isso.');
+  palco.digitar(texto);
+}
+$('form-salvar').onsubmit = (e) => {
+  e.preventDefault();
+  const d = destinosChat.find((x) => x.id === $('salvar-onde').value); if (!d) return;
+  localStorage.setItem('chat-destino', d.id);
+  const nota = $('salvar-nota').value.trim().replace(/\s+/g, ' ');
+  $('salvar').close();
+  digitarNoChat($('salvar').dataset.id, d.instrucao + (nota ? ` O que guardar: ${nota}` : ''));
+};
+$('abrir-chat').onclick = async () => {
+  $('erro-chat').textContent = ''; $('chat-abrir').disabled = true; $('chat').showModal();
+  try {
+    const { modelos } = await api('/api/chat');
+    $('chat-modelo').replaceChildren(...modelos.map((m, i) => el('option', { value: String(i) }, m.nome)));
+    const antes = modelos.findIndex((m) => m.nome === localStorage.getItem('chat-modelo')); if (antes >= 0) $('chat-modelo').value = String(antes);
+    $('chat-abrir').disabled = false;
+  } catch (e) { $('erro-chat').textContent = e.message; }
+};
+$('form-chat').onsubmit = async (e) => {
+  e.preventDefault(); $('chat-abrir').disabled = true; $('erro-chat').textContent = '';
+  localStorage.setItem('chat-modelo', $('chat-modelo').selectedOptions[0].textContent);
+  try { const r = await api('/api/chat', { escolha: Number($('chat-modelo').value) }); $('chat').close(); await esperarCartao(r.id); } catch (x) { $('erro-chat').textContent = x.message; }
+  $('chat-abrir').disabled = false;
+};
 async function esperarCartao(id) {
   for (let i = 0; i < 40 && !acharCartao(id); i++) await new Promise((r) => setTimeout(r, 200));
   abrir(id);
@@ -463,7 +507,8 @@ function completo(c) {
     const y = e.touches[0].clientY, n = Math.trunc((y - dedo) / 16);
     if (n) { dedo += n * 16; manda({ d: (n > 0 ? '\x1b[<64;2;2M' : '\x1b[<65;2;2M').repeat(Math.min(10, Math.abs(n))) }); }
   }, { passive: false, capture: true });
-  palco = { tipo: 'completo', fechar() { fim = true; clearTimeout(tentativa); obs.disconnect(); ws?.close(); term.dispose(); } };
+  const digitar = (t) => { manda({ d: '\x15' + t }); setTimeout(() => manda({ d: '\r' }), 400); term.focus(); };
+  palco = { tipo: 'completo', digitar, fechar() { fim = true; clearTimeout(tentativa); obs.disconnect(); ws?.close(); term.dispose(); } };
   document.fonts.load("14px 'JetBrains Mono'").catch(() => {}).finally(() => { if (!fim) { conectar(); if (!toque) term.focus(); } });
 }
 function copiar(t) {

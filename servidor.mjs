@@ -12,13 +12,14 @@ import { criarAcesso } from './acesso.mjs';
 import { guardar } from './anexo.mjs';
 import { criarApps, ehApp } from './apps.mjs';
 import { criarArquivos } from './arquivos.mjs';
+import { configChat } from './chat.mjs';
 import { criarPreferencias } from './preferencias.mjs';
 import { criarNumeros } from './numeros.mjs';
 import { criarDepois } from './depois.mjs';
 import { criarCotasCodex } from './codex.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
-import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, conversas, encerrar, fecharVazias, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
+import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, chat, conversas, encerrar, fecharVazias, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -109,6 +110,12 @@ function paginaDe(rel) { const f = arquivos.dentro(rel); if (!/\.html?$/i.test(f
 const reabrindo = new Set();
 const ACOES = {
   '/api/novo': (b) => novo(b),
+  // só abre o que está na lista: o modelo vai para a linha de comando
+  '/api/chat': (b) => {
+    const m = configChat(process.env.MOSAICO_CHAT).modelos[b.escolha];
+    if (!Number.isInteger(b.escolha) || !m) throw new Aviso('Escolha um modelo da lista.');
+    return chat(m);
+  },
   '/api/app': (b) => apps.novo({ endereco: b.endereco, programa: b.programa, arquivo: b.arquivo === undefined ? undefined : paginaDe(b.arquivo) }, prefs.ver().maximoApps),
   '/api/desktop': () => apps.espelhar(),
   // caminho clicado num terminal: vale a pasta em que ele está, o projeto em que mexe e onde abriu
@@ -182,6 +189,7 @@ async function atender(req, res) {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
       return res.end(f);
     }
+    if (req.method === 'GET' && rota === '/api/chat') return json(res, 200, configChat(process.env.MOSAICO_CHAT));
     if (req.method === 'GET' && rota === '/api/menu') return json(res, 200, apps.menu());
     if (req.method === 'GET' && rota === '/api/icone') {
       const f = apps.iconeDe(busca.get('id')); if (!f) return json(res, 404, { erro: 'Sem ícone.' });

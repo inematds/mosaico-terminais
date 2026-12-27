@@ -95,6 +95,14 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 12. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, tire do Claude Code a linha `statusLine`, se ligou, e apague a pasta do kit.
 13. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos. O serviço roda de uma cópia em `~/.local/lib/mosaico-terminais`: o que você muda nesta pasta só entra no ar com o `instalar`.
 
+## Chat para tirar dúvidas
+
+1. 🧠 **Chat** no topo, escolha o modelo, **Abrir chat**. Ele abre sempre na pasta `chat` dos projetos (criada na primeira vez, com um guia que pede para não alterar nada sem você mandar).
+2. 🧠 **Salvar**: escolha o destino e, se quiser, diga o que guardar. ⚙️ O Mosaico digita o pedido no próprio chat, que grava e mostra o caminho.
+3. 🧠 **Limpar**: recomeça a conversa do zero.
+
+O chat é um terminal comum, pela sua assinatura, com as mesmas permissões dos outros. Para mudar os destinos e a lista de modelos, aponte `MOSAICO_CHAT` para um arquivo JSON: `{"modelos": [{"tipo": "claude", "modelo": "opus", "nome": "Claude Opus"}], "destinos": [{"id": "pendencias", "nome": "Pendências", "instrucao": "Grave no topo de ~/pendencias.md."}]}`.
+
 ## Dois tipos de terminal
 
 | | Aba do RDP | Completo (tmux) |

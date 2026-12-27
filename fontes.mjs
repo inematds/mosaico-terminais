@@ -1,4 +1,5 @@
 // De onde vêm os dados: sessões do Claude, retrato da statusline, abas do GNOME Terminal e tmux.
+import { PASTA_CHAT, prepararPasta } from './chat.mjs';
 import { pendenciaGit } from './git.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
@@ -293,6 +294,12 @@ export async function novo({ projeto, tipo, criar }) {
   if (criar === true) await criarPasta(projeto);
   else if (typeof projeto !== 'string' || !(await projetos()).includes(projeto)) throw new Aviso('Escolha um projeto da lista.');
   return abrirNoTmux({ base: projeto, pasta: path.join(PROJETOS, projeto), comando: COMANDOS[tipo]() });
+}
+
+/** Chat: sempre na pasta `chat`, com o modelo escolhido (vazio = o padrão do programa). */
+export async function chat({ tipo, modelo }) {
+  const pasta = prepararPasta(PROJETOS);
+  return abrirNoTmux({ base: PASTA_CHAT, pasta, comando: COMANDOS[tipo]() + (modelo ? ` --model ${aspas(modelo)}` : '') });
 }
 
 export async function focar(id) {

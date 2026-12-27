@@ -258,3 +258,5 @@ dialog h2 { font-size: 18px; margin-bottom: 14px; }
   #arquivos { padding: 14px; } .arq-linha { grid-template-columns: 22px minmax(0, 1fr) auto; } .arq-linha small:nth-of-type(1) { display: none; }
   .m-tela span { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+#form-chat select, #form-salvar select, #salvar-nota { display: block; width: 100%; margin: 4px 0 12px; background: var(--bg2); color: var(--txt); border: 1px solid var(--line2); border-radius: 10px; padding: 10px; font: 15px Inter, sans-serif; }
+@media (min-width: 761px) and (max-width: 1500px) { #foco-topo { flex-wrap: wrap; row-gap: 8px; } .foco-nome { min-width: 180px; } #foco-acoes { flex-wrap: wrap; } }
