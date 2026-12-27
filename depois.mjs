@@ -9,7 +9,7 @@ export function criarDepois(pasta) {
   const salvar = () => { fs.writeFileSync(arq + '.tmp', JSON.stringify([...m]), { mode: 0o600 }); fs.renameSync(arq + '.tmp', arq); };
   const foto = (c) => ({ desde: c.desde ?? null, pergunta: c.pergunta ?? null });
   /** Voltou a trabalhar, ou (sem ninguém olhando) já é outra pergunta: a separação acabou. */
-  const acabou = (c, r) => c.estado === 'trabalhando' || (c.estado === 'esperando' && r.desde !== (c.desde ?? null) && (!c.pergunta || r.pergunta !== c.pergunta));
+  const acabou = (c, r) => c.estado === 'trabalhando' || (c.estado === 'esperando' && (c.codex || r.desde !== (c.desde ?? null)) && (!c.pergunta || r.pergunta !== c.pergunta));
   return {
     /** Troca "esperando" por "depois" nos cartões separados. */
     aplicar(cartoes, chaveDe) {

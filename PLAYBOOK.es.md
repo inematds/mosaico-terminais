@@ -39,6 +39,7 @@ mosaico/
 ├── projeto.mjs         descubre en qué proyecto trabaja la conversación
 ├── recuperar.mjs       anota lo que está abierto, para después de un reinicio
 ├── codex.mjs           cuota de Codex, leída de los registros locales
+├── sinal.mjs           Codex · sem sinal / no signal
 ├── fundo.mjs           robots, tareas programadas y servicios
 ├── leitor_abas.py      lee el texto de las pestañas de GNOME Terminal
 ├── fontes.mjs          junta pestañas, tmux y registros

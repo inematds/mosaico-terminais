@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { casar, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, resumoDaTela, trecho } from './logica.mjs';
+import { casar, ehCodex, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, resumoDaTela, trecho } from './logica.mjs';
 import { atividadeClaude, atividadeCodex, codexDosPaineis, semSinal } from './sinal.mjs';
 import { criarLeitor } from './projeto.mjs';
 
@@ -161,14 +161,17 @@ const curto = (p) => (p || '').replace(PROJETOS + '/', '').replace(casa, '~');
 
 function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
   const r = sessao?.retrato;
+  // no terminal completo quem diz é o processo; na aba do RDP, só a tela
+  const cx = !sessao && (!!codex || (tipo === 'rdp' && ehCodex(texto)));
   return {
     id, tipo, sid: sessao?.sessionId ?? null,
     nome: sessao?.name || nome || limparTitulo(titulo) || 'Terminal',
-    estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao, codex: !!codex }),
+    estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao, codex: cx }),
+    codex: cx,
     projeto: curto(sessao?.cwd || extra?.pasta), ativo: sessao?.trabalhaEm ?? (SAIDAS.includes(r?.ativo) ? null : r?.ativo) ?? null,
     pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
     linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
-    pergunta: sessao ? (sessao.status !== 'busy' ? pergunta(texto) : null) : perguntaCodex(titulo, texto),
+    pergunta: sessao ? (sessao.status !== 'busy' ? pergunta(texto) : null) : cx ? perguntaCodex(titulo, texto) : null,
     situacao: sessao && sessao.status !== 'busy' ? trecho(texto, 'Situação:') : null,
     desde: sessao?.statusUpdatedAt ?? extra?.criado ?? null, aberto: sessao?.startedAt ?? extra?.criado ?? 0,
     conta: sessao ? nomeDaConta(sessao) : null,
@@ -209,9 +212,11 @@ export async function mosaico() {
     cartoes.push(c); porId.set(c.id, { cartao: c, sessao, aba });
   }
   // "Trabalhando" sem gravar nada há muito tempo: pode ter travado
-  await Promise.all(cartoes.filter((c) => c.estado === 'trabalhando').map(async (c) => {
+  await Promise.all(cartoes.filter((c) => c.estado === 'trabalhando' || c.codex).map(async (c) => {
     const { sessao: s, painel: p } = porId.get(c.id), cx = p && codex.get(p.pid);
     const ultimo = s ? await atividadeClaude(historico(s.conta, s.cwd, s.sessionId)) : cx ? await atividadeCodex(cx) : null;
+    if (c.codex && ultimo) c.desde = ultimo;   // no Codex, "há X" conta da última gravação
+    if (c.estado !== 'trabalhando') return;
     // acabou de começar: o registro ainda pode ser o da vez anterior
     c.semSinal = ultimo ? semSinal(Math.max(ultimo, s?.statusUpdatedAt ?? 0)) : null;
   }));

@@ -68,7 +68,7 @@ export function estadoDoTerminal({ status, titulo, texto, temSessao, codex }) {
   if (!temSessao) {
     if (pedeAprovacao(titulo)) return 'esperando';
     if (/^[◐◑◒◓⠀-⣿]/u.test(titulo || '')) return 'trabalhando';
-    if (!codex && !ehCodex(texto)) return 'livre';
+    if (!codex) return 'livre';
     return /Sua resposta(?: \d+)?:/.test(respostaCodex(texto)) ? 'esperando' : 'parado';
   }
   if (status === 'busy') return 'trabalhando';

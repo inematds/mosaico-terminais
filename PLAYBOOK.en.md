@@ -39,6 +39,7 @@ mosaico/
 ├── projeto.mjs         works out which project the conversation is touching
 ├── recuperar.mjs       notes what is open, for after a reboot
 ├── codex.mjs           Codex quota, read from the local logs
+├── sinal.mjs           Codex · sem sinal / no signal
 ├── fundo.mjs           bots, scheduled tasks and services
 ├── leitor_abas.py      reads the text of the GNOME Terminal tabs
 ├── fontes.mjs          brings together tabs, tmux and logs

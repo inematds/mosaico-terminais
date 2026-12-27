@@ -1,5 +1,5 @@
 ## 1.19.10 (27/12/2026)
-O Codex passa a aparecer em **Esperando você** (pedido de aprovação ou `Sua resposta:`), **Trabalhando** e **Parado**, com a pergunta no cartão. Terminal em **Trabalhando** sem gravar nada há 12 minutos ganha o aviso **sem sinal há X min** (`MOSAICO_SILENCIO_MIN` muda o tempo). O aviso aparece na tela do Mosaico, só nos terminais completos.
+O Codex passa a aparecer em **Esperando você** (pedido de aprovação ou `Sua resposta:`), **Trabalhando** e **Parado**, com a pergunta no cartão. Terminal em **Trabalhando** sem gravar nada há 12 minutos ganha o aviso **sem sinal há X min** (`MOSAICO_SILENCIO_MIN` muda o tempo). O aviso aparece só na tela do Mosaico. Nas conversas do Claude vale também para abas do RDP; no Codex, só no terminal completo.
 
 ## 1.18.10 (26/12/2026)
 O serviço roda de uma cópia em `~/.local/lib/mosaico-terminais`, feita pelo `./mosaico.sh instalar`. Mexer na pasta do projeto não muda mais o que está no ar. A versão anterior fica em `mosaico-terminais.antes`.

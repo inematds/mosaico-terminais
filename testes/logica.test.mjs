@@ -51,13 +51,13 @@ test('mesma tela e pasta do transcript', () => {
 
 test('Codex: aprovação pelo título, pergunta pela tela', () => {
   const cx = (meio) => `› faça\n\n${meio}\n\n  Worked for 1s\n${'─'.repeat(40)}\n› Ask Codex to do anything\n${'─'.repeat(40)}\n  GPT-6.2 Sol low · Context 95% left · weekly 94% left\n`;
-  const e = (titulo, texto) => estadoDoTerminal({ titulo, texto, temSessao: false });
+  const e = (titulo, texto, codex = true) => estadoDoTerminal({ titulo, texto, temSessao: false, codex });
   assert.equal(e('[ . ] Action Required | x', ''), 'esperando'); assert.equal(e('[ ! ] Action Required | x', ''), 'esperando');
   assert.equal(e('⠙ x', ''), 'trabalhando');
   assert.equal(e('x', cx('• Sua resposta: azul ou verde?')), 'esperando');
   assert.equal(perguntaCodex('x', cx('• Sua resposta: azul ou verde?')), 'azul ou verde?');
   assert.equal(e('x', cx('• Feito.')), 'parado');
   assert.equal(e('x', cx('• Sua resposta: 1?\n\n› sim\n\n• Feito.')), 'parado');
-  assert.equal(e('x', 'usuario@maquina:~$ '), 'livre');
+  assert.equal(e('x', cx('• Sua resposta: ficou na tela?'), false), 'livre');
   assert.equal(perguntaCodex('[ . ] Action Required | x', '  Reason: Posso criar\n  o arquivo?\n  $ touch x\n› 1. Yes, proceed (y)'), 'Posso criar o arquivo?');
 });
