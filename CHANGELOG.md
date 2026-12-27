@@ -1,3 +1,6 @@
+## 1.25.13 (27/12/2026)
+Tabelas de **Marcas** e **Lives** com as colunas usadas no dia a dia (só lives com marca em Lives) e uma nova, **Filas**, com publicações por dia e espera.
+
 ## 1.25.12 (27/12/2026)
 Menu no centro da tela: **Terminais**, **Marcas**, **Lives** e **Abrir o x3**. As tabelas leem o painel do yt-pub-x3 (`MOSAICO_X3`, padrão `http://127.0.0.1:8090`).
 

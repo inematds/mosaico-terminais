@@ -330,11 +330,18 @@ function desenharCanais() {
   if (!d) return alvo.replaceChildren(el('p', { className: 'vazio' }, 'Lendo o x3…'));
   if (d.erro) return alvo.replaceChildren(el('p', { className: 'vazio' }, d.erro));
   $('link-x3').href = `http://${location.hostname}:${d.porta}`;
-  if (visao === 'marcas') return alvo.replaceChildren(tabela(['Marca', 'Instagram', 'TikTok', 'Facebook', 'Canais', 'Na fila', '24 h', 'Atenção'],
-    d.marcas.map((m) => [el('b', {}, m.marca), m.instagram || '—', m.tiktok || '—', m.facebook || '—', m.canais.join(', '), String(m.fila), String(m.h24), m.pausa])));
-  alvo.replaceChildren(tabela(['Canal', 'Nome', 'Marca', 'Fila YouTube', '24 h', 'Fila clipes', 'Fila redes', 'Atenção'],
-    d.lives.map((c) => [el('b', {}, c.nome), c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.titulo) : c.titulo, c.marca || '—', String(c.yt.fila), String(c.yt.h24), String(c.clipes), String(c.rs.fila),
-      [!c.ativo && 'desligado', c.yt.pausa && `YouTube: ${c.yt.pausa}`, c.rs.pausa && `redes: ${c.rs.pausa}`].filter(Boolean).join(' · ')])));
+  const ou = (x) => x || '–', espera = (fila, dia) => (fila && dia ? `${Math.ceil(fila / dia)} dias` : '–');
+  const nomeDe = (c) => (c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.titulo) : c.titulo);
+  const atencao = (c) => [!c.ativo && 'desligado', c.yt.pausa && `YouTube: ${c.yt.pausa}`, c.rs.pausa && `redes: ${c.rs.pausa}`].filter(Boolean).join(' · ');
+  const t = {
+    marcas: () => tabela(['#', 'Marca', 'Lives', 'TikTok', 'Instagram', 'Facebook', 'Fila das redes', 'Por dia', 'Espera', 'Pausados', 'Atenção'],
+      d.marcas.map((m, i) => [String(i + 1), el('b', {}, m.marca), m.lives.join(' + '), ou(m.tiktok), ou(m.instagram), ou(m.facebook), String(m.fila), String(m.porDia), espera(m.fila, m.porDia), String(m.pausados), m.pausa])),
+    lives: () => tabela(['Live', 'Nome no YouTube', 'Marca', 'TikTok', 'Instagram', 'Facebook', 'Atenção'],
+      d.lives.filter((c) => c.marca).map((c) => [el('b', {}, c.nome), nomeDe(c), c.marca, ou(c.tiktok), ou(c.instagram), ou(c.facebook), atencao(c)])),
+    filas: () => tabela(['Canal', 'Shorts/dia', 'Vídeos/dia', 'Total YouTube', 'Redes/dia', 'Marca', 'Fila YouTube', 'Fila das redes', 'Atenção'],
+      d.lives.map((c) => [el('b', {}, c.nome), String(c.shorts), String(c.videos), String(c.shorts + c.videos), String(c.redes), ou(c.marca), String(c.yt.fila), c.redes ? `${c.rs.fila} (${espera(c.rs.fila, c.redes)})` : String(c.rs.fila), atencao(c)])),
+  };
+  alvo.replaceChildren(t[visao]());
 }
 async function lerCanais() {
   try { canaisDados = await api('/api/canais'); } catch (e) { canaisDados = { erro: e.message }; }
