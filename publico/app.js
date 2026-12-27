@@ -363,7 +363,7 @@ function acoesDe(c) {
   if (c.tipo === 'tmux') {
     const b = el('button', { type: 'button' }, 'Encerrar');
     b.onclick = () => pedirEncerrar(c);
-    return c.tmux.startsWith('chat-') ? [...acoesChat(c), arq, nome, cor, b] : [arq, nome, cor, b];
+    return /^chat-[a-z0-9]{5}$/.test(c.tmux) ? [...acoesChat(c), arq, nome, cor, b] : [arq, nome, cor, b];
   }
   const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
   ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };

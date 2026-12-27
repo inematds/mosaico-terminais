@@ -94,6 +94,7 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 11. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
 12. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, tire do Claude Code a linha `statusLine`, se ligou, e apague a pasta do kit.
 13. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos. O serviço roda de uma cópia em `~/.local/lib/mosaico-terminais`: o que você muda nesta pasta só entra no ar com o `instalar`.
+14. 🧠 **Tirar dúvida**: **Chat** no topo; veja "Chat para tirar dúvidas".
 
 ## Chat para tirar dúvidas
 

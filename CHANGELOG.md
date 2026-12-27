@@ -1,3 +1,6 @@
+## 1.20.11 (27/12/2026)
+Limpar e Salvar só aparecem nos terminais abertos pelo botão Chat, e não em um projeto cujo nome começa com `chat-`.
+
 ## 1.20.10 (27/12/2026)
 Botão **Chat**: abre um Claude ou Codex no modelo que você escolher, sempre na pasta `chat` dos projetos, para tirar dúvidas. No chat há **Limpar** e **Salvar**, com destinos que o dono define em `MOSAICO_CHAT` (no kit: uma nota na pasta do chat). A barra do terminal quebra em duas linhas quando os botões não cabem.
 
