@@ -34,7 +34,7 @@ La idea central: **leer todo, escribir solo en tmux**. tmux es el programa que m
 mosaico/
 ├── logica.mjs          decide el estado de cada terminal (sin disco, sin proceso)
 ├── numeros.mjs         número fijo de cada terminal
-├── depois.mjs          preguntas apartadas en Ver depois (Ver después)
+├── depois.mjs          preguntas apartadas en Ver depois (Ver después) y el OK de Pronto (Listo)
 ├── preferencias.mjs    orden, colores y lo que aparece en la tarjeta
 ├── projeto.mjs         descubre en qué proyecto trabaja la conversación
 ├── recuperar.mjs       anota lo que está abierto, para después de un reinicio
@@ -97,6 +97,7 @@ Escribe numeros.mjs, projeto.mjs y codex.mjs, uno a la vez, a partir de la prueb
 depois.mjs, preferencias.mjs y recuperar.mjs con la misma forma: una función que recibe la carpeta de estado y devuelve las
 acciones. Guarda en archivos JSON en la carpeta .state. recuperar.mjs guarda solo el nombre, la carpeta y la cuenta de las
 conversaciones abiertas, nunca el contenido. Nada de red.
+En depois.mjs, crea también criarOk: una tarjeta "fechar" aparece como "pronto" hasta recibir OK, y el OK termina cuando la conversación vuelve a trabajar.
 ```
 
 Verificación: `node --test testes/{numeros,projeto,codex}.test.mjs` → `fail 0`. Las pruebas de `depois`, `preferencias` y `recuperar` levantan el servidor y quedan para el paso 5.
@@ -142,6 +143,17 @@ MOSAICO_PORTA=8899 MOSAICO_REDE=local MOSAICO_ABAS=0 MOSAICO_TMUX=mosaico-teste 
 ```
 
 Verificación: aparece `Mosaico em http://127.0.0.1:8899`. Abre la página, entra con el código que el programa grabó en `~/mosaico-teste`, crea una terminal y escribe `date`. Detén el servidor con `Ctrl+C`: la terminal sigue en la lista de `tmux -L mosaico-teste ls`.
+
+Pide también esto y compruébalo en pantalla:
+
+```
+En la cuadrícula: un grupo Chats arriba (sesiones tmux abiertas con el botón Chat); un grupo Pronto (Listo) con botón OK,
+que pasa la tarjeta a Pode fechar; un botón Separar, en la tarjeta y en pantalla completa, que abre la terminal en su propia
+ventana y muestra Trazer de volta (Traer de vuelta), con BroadcastChannel en el mismo navegador. El orden solo cambia desde
+el menú Ordenar; arrastrar solo funciona en "minha ordem" (mi orden).
+```
+
+Verificación: haz clic en OK, Separar y Trazer de volta, y mira cómo se mueve la tarjeta.
 
 ### Paso 7 · Abrir apps y archivos (opcional)
 

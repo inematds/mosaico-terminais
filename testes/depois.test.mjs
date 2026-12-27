@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { criarDepois } from '../depois.mjs';
+import { criarDepois, criarOk } from '../depois.mjs';
 
 const raiz = path.resolve(import.meta.dirname, '..'), PORTA = 18795, U = `http://127.0.0.1:${PORTA}`, SOQ = `mosaico-depois-${process.pid}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mosaico-depois-')), casa = path.join(tmp, 'casa'), pasta = path.join(tmp, 'p/projeto-a');
@@ -46,4 +46,12 @@ test('separa, guarda, volta a pedido e volta sozinha quando pergunta de novo', a
   assert.equal(await pede({ id: 't:um', sim: false }), 200); assert.equal(await estado(), 'esperando');
   await pede({ id: 't:um', sim: true }); sessao('busy', 2); assert.equal(await estado(), 'trabalhando'); assert.equal(await pede({ id: 't:um', sim: true }), 409);
   sessao('idle', 3); assert.equal(await estado(), 'esperando');
+});
+
+test('quem terminou fica em Pronto até o OK, e o OK acaba quando a conversa volta a trabalhar', () => {
+  const d = path.join(tmp, 'ok'); fs.mkdirSync(d); let p = criarOk(d);
+  const ver = (estado, desde) => { const c = { id: 'a', estado, desde }; p.aplicar([c], (x) => x.id); return c.estado; };
+  assert.equal(ver('fechar', 1), 'pronto'); p.dar('a', { desde: 1 }); assert.equal(ver('fechar', 1), 'fechar');
+  p = criarOk(d); assert.equal(ver('fechar', 1), 'fechar');          // sobrevive ao reinício
+  assert.equal(ver('trabalhando', 2), 'trabalhando'); assert.equal(ver('fechar', 1), 'pronto');
 });

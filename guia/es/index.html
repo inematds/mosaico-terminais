@@ -581,7 +581,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <a class="ir" href="#importantes">Ver cómo se protege la página</a></article>
 <article class="passo">
 <header><span class="n">3</span><h3>La página lee las terminales</h3></header>
-<div class="quem"><span class="tag prog">El programa</span><p>Mientras la página está abierta, revisa cada terminal cada 2,5 segundos y las separa en: “Esperando você” (te espera), “Trabalhando” (trabajando), “Rodando no fundo” (en segundo plano) y “Pode fechar” (puedes cerrar).</p></div>
+<div class="quem"><span class="tag prog">El programa</span><p>Mientras la página está abierta, revisa cada terminal cada 2,5 segundos y las separa en: “Esperando você” (te espera), “Trabalhando” (trabajando), “Rodando no fundo” (en segundo plano) “Pronto” (listo) y “Pode fechar” (puedes cerrar). Los chats quedan arriba.</p></div>
 <p class="porque"><span>Por qué</span> Miras primero a quien te necesita. Lo demás sigue sin tu atención.</p>
 <a class="ir" href="#parte-1">Hacerlo ahora: ver todas</a></article>
 <article class="passo">
@@ -611,7 +611,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div aria-live="polite">
 <div class="cx" data-caso="a"><h5>Esperando você (Esperándote)</h5><p>Sube al principio. Un menú de opciones en la pantalla tiene el mismo efecto.</p></div>
 <div class="cx" data-caso="b"><h5>Trabalhando (Trabajando)</h5><p>Queda en el segundo grupo. No tienes que hacer nada.</p></div>
-<div class="cx" data-caso="c"><h5>Pode fechar (Puedes cerrar)</h5><p>Terminó y no preguntó nada. Baja casi hasta el final de la página.</p></div>
+<div class="cx" data-caso="c"><h5>Pronto (Listo)</h5><p>Terminó y no preguntó nada. Queda aparte hasta que hagas clic en OK; entonces pasa a “Pode fechar” (puedes cerrar).</p></div>
 <div class="cx" data-caso="d"><h5>Detenida</h5><p>Mosaico no adivina. Abre la tarjeta y lee la última respuesta.</p></div>
 </div>
 </div>
@@ -626,7 +626,7 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <div class="ops"><button type="button" data-q="Detenida no quiere decir terminada. Puede haber preguntado de una forma que Mosaico no reconoce.">Cerrarla, porque ya terminó todo</button><button type="button" data-q="ok|Correcto. Detenida solo indica que la IA dejó de escribir. Lo demás lo dice su última respuesta.">Abrirla y leer la última respuesta</button><button type="button" data-q="No va a cambiar sola: la IA ya se detuvo.">Esperar a que la tarjeta cambie de grupo</button></div>
 <p class="dito" aria-live="polite"></p></div>
 <div class="fundo"><h4>Más a fondo</h4>
-<details><summary>¿Qué otros grupos existen?</summary><p>Ejecutando en segundo plano: la IA se detuvo, pero uno de sus comandos continúa. Ver después: la pregunta que apartaste. Sin Claude: terminal común, Codex o Claude ya cerrado.</p></details>
+<details><summary>¿Qué otros grupos existen?</summary><p>Ejecutando en segundo plano: la IA se detuvo, pero uno de sus comandos continúa. Ver después: la pregunta que apartaste. Pronto: terminó y espera tu OK. Chats: los abiertos con el botón Chat, siempre arriba. Sin Claude: terminal común, Codex o Claude ya cerrado.</p></details>
 <details><summary>¿Qué más muestra la tarjeta?</summary><p>El proyecto en el que más trabaja la conversación, la carpeta, la cuenta y, con el ayudante del kit activado, el modelo y el contexto usado, que es cuánta memoria de esa conversación ya se gastó. El nombre del proyecto es una estimación; el botón “Projeto” lo corrige.</p></details>
 <details><summary>¿Y la cuota de Claude y de Codex?</summary><p>Está en la parte de arriba de la página: cuánto se usó en 5 horas y en la semana, y cuándo se reinicia. La de Claude necesita el ayudante del kit activado (la instrucción de esta página lo ofrece) y solo existe en planes por suscripción. La de Codex es la de la última vez que se usó la cuenta en esa computadora.</p></details>
 </div>
@@ -657,6 +657,8 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <ol class="faz">
 <li><div><h5>Qué haces</h5><p>Abre la tarjeta de la pestaña y haz clic en "Trazer para cá".</p></div><div><h5>Qué aparece</h5><p><code>Trazer esta conversa para o Mosaico?</code> (¿Traer esta conversación a Mosaico?) Claude se cierra en la pestaña y la conversación sigue en la página, con el historial.</p></div><div><h5>Si algo sale mal</h5><p><code>Ela ainda está trabalhando ou tem comando rodando.</code> (Todavía está trabajando o tiene un comando en ejecución) Espera a que se detenga.</p></div></li>
 <li><div><h5>Qué haces</h5><p>Haz clic en "Ver depois" en una pregunta que puede esperar.</p></div><div><h5>Qué aparece</h5><p>La tarjeta sale de la parte de arriba. Si la conversación pregunta otra cosa, vuelve.</p></div><div><h5>Si algo sale mal</h5><p>¿La apartaste por error? Haz clic en "Voltar à fila" (Volver a la fila).</p></div></li>
+<li><div><h5>Qué haces</h5><p>Haz clic en OK en una tarjeta de "Pronto".</p></div><div><h5>Qué aparece</h5><p>La tarjeta pasa a "Pode fechar".</p></div><div><h5>Si algo sale mal</h5><p>¿La conversación volvió a trabajar? Al terminar, pide OK otra vez.</p></div></li>
+<li><div><h5>Qué haces</h5><p>Haz clic en "⧉ Separar" en la tarjeta y lleva la ventana a otro monitor.</p></div><div><h5>Qué aparece</h5><p>La terminal en su propia ventana; la tarjeta muestra "Trazer de volta" (Traer de vuelta).</p></div><div><h5>Si algo sale mal</h5><p>¿No abrió? Permite las ventanas emergentes de Mosaico en el navegador.</p></div></li>
 </ol>
 <div class="quiz"><h4>Comprueba si quedó claro</h4>
 <p>Léo abrió una terminal con "Novo terminal", empezó una tarea larga y cerró el navegador. ¿Qué pasó con la tarea?</p>
@@ -848,6 +850,9 @@ body{--cor:var(--amb-t);--corf:var(--fill)}
 <li><div><strong>Navegador, apps y escritorio</strong><span>abre un programa de tu computadora dentro de la misma página, o usa el escritorio del acceso remoto.</span></div></li>
 <li><div><strong>Robots y vigías</strong><span>lo que funciona sin ventana, con la instrucción y el último paso.</span></div></li>
 <li><div><strong>Ver después</strong><span>aparta la pregunta que puede esperar.</span></div></li>
+<li><div><strong>Pronto y OK</strong><span>la terminal que terminó espera a que la revises.</span></div></li>
+<li><div><strong>⧉ Separar</strong><span>la terminal en su propia ventana, en el mismo navegador.</span></div></li>
+<li><div><strong>Chats</strong><span>los de resolver dudas tienen un grupo arriba.</span></div></li>
 <li><div><strong>Traer aquí</strong><span>pasa la conversación de Claude de una pestaña común a Mosaico.</span></div></li>
 <li><div><strong>Recuperar lo que se cerró</strong><span>vuelve a abrir las conversaciones de Claude después de un reinicio.</span></div></li>
 <li><div><strong>Lista, búsqueda, orden y colores</strong><span>para organizar la pantalla a tu manera.</span></div></li>

@@ -34,7 +34,7 @@ A ideia central: **ler tudo, digitar só no tmux**. O tmux é o programa que man
 mosaico/
 ├── logica.mjs          decide o estado de cada terminal (sem disco, sem processo)
 ├── numeros.mjs         número fixo de cada terminal
-├── depois.mjs          perguntas separadas em Ver depois
+├── depois.mjs          perguntas separadas em Ver depois e o OK de quem está Pronto
 ├── preferencias.mjs    ordem, cores e o que aparece no cartão
 ├── projeto.mjs         descobre em que projeto a conversa mexe
 ├── recuperar.mjs       anota o que está aberto, para depois de um reinício
@@ -95,6 +95,7 @@ Escreva numeros.mjs, projeto.mjs e codex.mjs, um de cada vez, a partir do teste 
 depois.mjs, preferencias.mjs e recuperar.mjs com a mesma forma: uma função que recebe a pasta de estado e devolve as ações.
 Guarde em arquivos JSON na pasta .state. recuperar.mjs guarda só nome, pasta e conta das conversas abertas, nunca o
 conteúdo. Nada de rede.
+No depois.mjs, crie também criarOk: um cartão "fechar" aparece como "pronto" até receber OK, e o OK acaba quando a conversa volta a trabalhar.
 ```
 
 Conferência: `node --test testes/{numeros,projeto,codex}.test.mjs` → `fail 0`. Os testes de `depois`, `preferencias` e `recuperar` sobem o servidor e ficam para o passo 5.
@@ -138,6 +139,16 @@ MOSAICO_PORTA=8899 MOSAICO_REDE=local MOSAICO_ABAS=0 MOSAICO_TMUX=mosaico-teste 
 ```
 
 Conferência: aparece `Mosaico em http://127.0.0.1:8899`. Abra a página, entre com o código que o programa gravou em `~/mosaico-teste`, crie um terminal e digite `date`. Pare o servidor com `Ctrl+C`: o terminal continua na lista de `tmux -L mosaico-teste ls`.
+
+Peça também, e confira na tela:
+
+```
+Na grade: um grupo Chats no topo (sessões tmux abertas pelo botão Chat); um grupo Pronto com botão OK, que leva o cartão
+para Pode fechar; um botão Separar, no cartão e na tela cheia, que abre o terminal numa janela própria e mostra Trazer de
+volta (BroadcastChannel, mesmo navegador). A ordem só muda pelo menu Ordenar; arrastar vale só em "minha ordem".
+```
+
+Conferência: clique em OK, em Separar e em Trazer de volta, e veja o cartão mudar de lugar.
 
 ### Passo 7 · Abrir apps e arquivos (opcional)
 

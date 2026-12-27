@@ -34,7 +34,7 @@ The core idea: **read everything, type only into tmux**. tmux is the program tha
 mosaico/
 ├── logica.mjs          decides the state of each terminal (no disk, no process)
 ├── numeros.mjs         fixed number for each terminal
-├── depois.mjs          questions set aside in Ver depois (See later)
+├── depois.mjs          questions set aside in Ver depois (See later) and the OK for Pronto (Ready)
 ├── preferencias.mjs    order, colors and what shows on the card
 ├── projeto.mjs         works out which project the conversation is touching
 ├── recuperar.mjs       notes what is open, for after a reboot
@@ -97,6 +97,7 @@ Write numeros.mjs, projeto.mjs and codex.mjs, one at a time, based on each one's
 depois.mjs, preferencias.mjs and recuperar.mjs with the same shape: a function that takes the state folder and returns the
 actions. Store everything in JSON files in the .state folder. recuperar.mjs stores only the name, folder and account of the
 open conversations, never the content. No network.
+In depois.mjs, also create criarOk: a "fechar" card shows as "pronto" until it gets an OK, and the OK ends when the conversation goes back to work.
 ```
 
 Check: `node --test testes/{numeros,projeto,codex}.test.mjs` → `fail 0`. The tests for `depois`, `preferencias` and `recuperar` start the server and are left for step 5.
@@ -142,6 +143,17 @@ MOSAICO_PORTA=8899 MOSAICO_REDE=local MOSAICO_ABAS=0 MOSAICO_TMUX=mosaico-teste 
 ```
 
 Check: `Mosaico em http://127.0.0.1:8899` appears. Open the page, sign in with the code the program saved in `~/mosaico-teste`, create a terminal and type `date`. Stop the server with `Ctrl+C`: the terminal is still in the list from `tmux -L mosaico-teste ls`.
+
+Also ask for this, and check it on screen:
+
+```
+On the grid: a Chats group on top (tmux sessions opened by the Chat button); a Pronto (Ready) group with an OK button that
+moves the card to Pode fechar; a Separar (Pop out) button, on the card and in full screen, that opens the terminal in its
+own window and shows Trazer de volta (Bring back), using BroadcastChannel in the same browser. The order only changes from
+the Ordenar menu; dragging works only in "minha ordem" (my order).
+```
+
+Check: click OK, Separar and Trazer de volta, and watch the card move.
 
 ### Step 7 · Open apps and files (optional)
 
