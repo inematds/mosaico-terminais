@@ -272,3 +272,12 @@ body:not([data-ordem='minha']) .alca { display: none; }
 #legenda li.e-alerta { color: #ff9447; }
 @media (max-width: 1800px) { #legenda { grid-template-columns: repeat(3, auto); } }
 @media (max-width: 760px), (max-height: 600px) { #fixo { position: static; } #legenda { display: none; } #fixo #cotas { padding: 0 14px 8px; } }
+#visoes { display: flex; gap: 6px; align-items: center; padding: 14px 20px 0; flex-wrap: wrap; }
+#visoes button { background: none; color: var(--mut); } #visoes button[aria-pressed=true] { background: var(--card); border-color: var(--amb); color: var(--txt); }
+#visoes a { margin-left: 10px; color: var(--amb); }
+body.ver-canais #grade, body.ver-canais #apps { display: none; }
+#canais { padding: 14px 20px 40px; }
+#canais .quadro { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+#canais table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#canais th, #canais td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+#canais th { color: var(--mut); font-weight: 600; white-space: nowrap; } #canais a { color: var(--txt); } #canais td:last-child { color: #ff9447; }

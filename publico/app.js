@@ -319,6 +319,35 @@ for (const b of document.querySelectorAll('[data-tam]')) b.onclick = () => taman
 let salvo = 'm'; try { salvo = localStorage.mosaicoTam || 'm'; } catch { /* sem armazenamento */ }
 tamanho(salvo);
 
+// ── marcas e lives (dados do x3) ────────────────────────────────────────────
+let visao = 'terminais', canaisDados = null;
+$('link-x3').href = `http://${location.hostname}:8090`;
+function tabela(titulos, linhas) {
+  return el('div', { className: 'quadro' }, el('table', {}, el('thead', {}, el('tr', {}, ...titulos.map((t) => el('th', {}, t)))), el('tbody', {}, ...linhas.map((l) => el('tr', {}, ...l.map((x) => el('td', {}, x)))))));
+}
+function desenharCanais() {
+  const d = canaisDados, alvo = $('canais');
+  if (!d) return alvo.replaceChildren(el('p', { className: 'vazio' }, 'Lendo o x3…'));
+  if (d.erro) return alvo.replaceChildren(el('p', { className: 'vazio' }, d.erro));
+  $('link-x3').href = `http://${location.hostname}:${d.porta}`;
+  if (visao === 'marcas') return alvo.replaceChildren(tabela(['Marca', 'Instagram', 'TikTok', 'Facebook', 'Canais', 'Na fila', '24 h', 'Atenção'],
+    d.marcas.map((m) => [el('b', {}, m.marca), m.instagram || '—', m.tiktok || '—', m.facebook || '—', m.canais.join(', '), String(m.fila), String(m.h24), m.pausa])));
+  alvo.replaceChildren(tabela(['Canal', 'Nome', 'Marca', 'Fila YouTube', '24 h', 'Fila clipes', 'Fila redes', 'Atenção'],
+    d.lives.map((c) => [el('b', {}, c.nome), c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.titulo) : c.titulo, c.marca || '—', String(c.yt.fila), String(c.yt.h24), String(c.clipes), String(c.rs.fila),
+      [!c.ativo && 'desligado', c.yt.pausa && `YouTube: ${c.yt.pausa}`, c.rs.pausa && `redes: ${c.rs.pausa}`].filter(Boolean).join(' · ')])));
+}
+async function lerCanais() {
+  try { canaisDados = await api('/api/canais'); } catch (e) { canaisDados = { erro: e.message }; }
+  if (visao !== 'terminais') desenharCanais();
+}
+for (const b of document.querySelectorAll('[data-visao]')) b.onclick = () => {
+  visao = b.dataset.visao;
+  for (const x of document.querySelectorAll('[data-visao]')) x.setAttribute('aria-pressed', x === b);
+  document.body.classList.toggle('ver-canais', visao !== 'terminais'); $('canais').hidden = visao === 'terminais';
+  if (visao !== 'terminais') { desenharCanais(); lerCanais(); }
+};
+setInterval(() => { if (visao !== 'terminais' && !document.hidden) lerCanais(); }, 60_000);
+
 // ── tela cheia ──────────────────────────────────────────────────────────────
 const acharCartao = (id) => dados.cartoes.find((c) => c.id === id) || dados.apps?.find((a) => a.id === id);
 function abrir(id) {

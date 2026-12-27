@@ -1,3 +1,6 @@
+## 1.25.12 (27/12/2026)
+Menu no centro da tela: **Terminais**, **Marcas**, **Lives** e **Abrir o x3**. As tabelas leem o painel do yt-pub-x3 (`MOSAICO_X3`, padrão `http://127.0.0.1:8090`).
+
 ## 1.24.12 (27/12/2026)
 A barra do topo, com as cotas, fica fixa ao rolar os terminais, e ganhou à direita a legenda das cores.
 

@@ -17,6 +17,7 @@ import { criarPreferencias } from './preferencias.mjs';
 import { criarNumeros } from './numeros.mjs';
 import { criarDepois, criarOk } from './depois.mjs';
 import { criarCotasCodex } from './codex.mjs';
+import { canais } from './canais.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
 import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, chat, conversas, encerrar, fecharVazias, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
@@ -208,6 +209,7 @@ async function atender(req, res) {
     if (req.method === 'GET' && rota === '/api/arquivo') return await arquivos.entregar(req, res, busca.get('em'), busca.get('baixar') === '1');
     if (req.method === 'POST' && rota === '/api/arquivo-enviar') return json(res, 200, { ok: true, ...await arquivos.receber(req, busca.get('em'), busca.get('nome')) });
     if (req.method === 'GET' && rota === '/api/fundo') return json(res, 200, await fundo(busca.get('tipo'), busca.get('id')));
+    if (req.method === 'GET' && rota === '/api/canais') return json(res, 200, await canais());
     if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
     if (req.method === 'POST' && rota === '/api/sair') {
       acesso.sair(chave);
