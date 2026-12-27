@@ -270,5 +270,5 @@ body:not([data-ordem='minha']) .alca { display: none; }
 #legenda li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 #legenda i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
 #legenda li.e-alerta { color: #ff9447; }
-@media (max-width: 1400px) { #legenda { grid-template-columns: repeat(3, auto); } }
+@media (max-width: 1800px) { #legenda { grid-template-columns: repeat(3, auto); } }
 @media (max-width: 760px), (max-height: 600px) { #fixo { position: static; } #legenda { display: none; } #fixo #cotas { padding: 0 14px 8px; } }
