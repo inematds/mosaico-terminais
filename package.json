@@ -1,6 +1,6 @@
 {
   "name": "mosaico-terminais",
-  "version": "1.26.14",
+  "version": "1.26.16",
   "private": true,
   "type": "module",
   "scripts": {

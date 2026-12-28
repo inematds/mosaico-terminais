@@ -35,7 +35,7 @@ export function trecho(texto, rotulo) {
     if (p < 0) continue;
     const partes = [linhas[i].slice(p + rotulo.length)];
     for (let j = i + 1; j < linhas.length && j < i + 4; j++) {
-      const l = linhas[j].replace(/^\s*\d*\s*/, '');
+      const l = semNumero(linhas[j]);
       if (!l || /^[-+!✻⏺●]/.test(l)) break;
       partes.push(l);
     }
@@ -46,8 +46,30 @@ export function trecho(texto, rotulo) {
 
 /** Tudo o que ele perguntou na última resposta ("Sua resposta:", "Sua resposta 2:"). */
 export function pergunta(texto) {
-  const rotulos = [...new Set(ultimaResposta(texto).match(/Sua resposta(?: \d+)?:/g) ?? [])];
-  return rotulos.map((r) => trecho(texto, r)).filter(Boolean).join(' · ').slice(0, 400) || trecho(texto, '🧠 precisa de você:');
+  const resp = ultimaResposta(texto), rotulos = [...new Set(resp.match(/Sua resposta(?: \d+)?:/g) ?? [])];
+  return rotulos.map((r) => trecho(texto, r)).filter(Boolean).join(' · ').slice(0, 400)
+    || perguntasDoCerebro(resp).join(' · ').slice(0, 400) || trecho(texto, '🧠 precisa de você:');
+}
+
+/** Linha de tela sem recuo nem o número de linha do bloco diff; número do próprio texto ("16.000") fica. */
+const semNumero = (l) => l.replace(/^\s*(?:\d+\s+(?=[-+!]))?/, '');
+
+/** Os "🧠 precisa de você" que são pergunta (têm "?" ou "Sem resposta, assumo"), e não só uma tarefa para depois. */
+function perguntasDoCerebro(resp) {
+  // Junta antes as linhas que a tela quebrou: numa tela estreita a quebra cai até no meio do rótulo.
+  const itens = [];
+  let aberto = false;
+  for (const l of resp.split('\n').map(semNumero)) {
+    if (!l) aberto = false;
+    else if (aberto && !/^[-+!✻⏺●]/.test(l)) itens[itens.length - 1] += ` ${l}`;
+    else { itens.push(l); aberto = true; }
+  }
+  return itens.flatMap((x) => {
+    const t = /🧠 precisa de você:?(.*)/.exec(x.replace(/\s+/g, ' '))?.[1].trim();
+    if (!t) return [];
+    const semSite = t.replace(/https?:\/\/\S*?\?\s?[\w%.-]+=[^\s?)\]"'”’]*/g, '');                       // "?" de endereço, inteiro ou quebrado, não é pergunta
+    return /\?(?![\p{L}\p{N}=&%/])|sem resposta, assumo/iu.test(semSite) ? [t] : [];
+  });
 }
 
 /** Só o que veio depois da última mensagem do usuário: pergunta antiga já respondida não conta. */
@@ -74,7 +96,7 @@ export function estadoDoTerminal({ status, titulo, texto, temSessao, codex }) {
   if (status === 'busy') return 'trabalhando';
   const resp = ultimaResposta(texto);
   const escolha = caixaEm(emLinhas(texto)) < 0 && /^\s*❯\s*\d+\.\s/m.test(texto || '');
-  if (escolha || /Sua resposta(?: \d+)?:/.test(resp)) return 'esperando';
+  if (escolha || /Sua resposta(?: \d+)?:/.test(resp) || perguntasDoCerebro(resp).length) return 'esperando';
   if (status === 'shell') return 'fundo';
   if (status === 'idle' && podeFechar(texto)) return 'fechar';   // um "🧠 precisa de você" sem pergunta não segura o terminal
   if (/🧠 precisa de você/.test(resp)) return 'esperando';

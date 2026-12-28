@@ -1,3 +1,6 @@
+## 1.26.16 (28/12/2026)
+Uma pergunta escrita em **🧠 precisa de você** (com "?" ou "Sem resposta, assumo") agora fica em **Esperando você**, mesmo quando a resposta diz que pode fechar o terminal. Antes ia para **Pronto**. Um 🧠 que é só tarefa continua como estava. Números no começo da linha ("16.000") não somem mais da pergunta no cartão.
+
 ## 1.26.14 (27/12/2026)
 **Marcas** e **Lives**: "redes ligadas" passa a seguir a chave do painel do x3, e não só a ficha do canal. Um canal religado pelo painel aparecia como desligado.
 

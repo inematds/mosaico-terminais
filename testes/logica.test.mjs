@@ -37,6 +37,26 @@ test('com pergunta espera você, mesmo dizendo que pode fechar; sem pergunta, po
   assert.equal(e('! 🧠 precisa de você: abrir o link'), 'esperando'); assert.equal(e('! Situação: NÃO feche o terminal'), 'parado'); assert.equal(e(fim, 'shell'), 'fundo'); assert.equal(e(fim, 'busy'), 'trabalhando');
   assert.equal(e(`! Sua resposta: publico?\n${fim}\n\n❯ sim\n\n⏺ Feito.\n${fim}`), 'fechar');
 });
+test('"🧠 precisa de você" com pergunta também espera, mesmo dizendo que pode fechar', () => {
+  const e = (t, status = 'idle') => estadoDoTerminal({ status, texto: tela(t), temSessao: true }), fim = '  + Situação: aguardando sua resposta. Pode fechar o terminal: a pergunta espera aqui.';
+  const real = `  ! 🧠 precisa de você: as vozes e o visual aprovam, e libera até 16.000 créditos\n  para o resto? Sem resposta, assumo: não gero mais nada.\n  ! 🧠 em aberto: faltam o Roadmap e o Playbook.\n${fim}`;
+  assert.equal(e(real), 'esperando'); assert.equal(e(real, 'shell'), 'esperando'); assert.equal(e(real, 'busy'), 'trabalhando');
+  assert.equal(pergunta(tela(real)), 'as vozes e o visual aprovam, e libera até 16.000 créditos para o resto? Sem resposta, assumo: não gero mais nada.');
+  assert.equal(e(`! 🧠 precisa de você: escolher a capa. Sem resposta,\n  assumo: a primeira.\n${fim}`), 'esperando');
+  const duas = `! 🧠 precisa de você: publico hoje?\n! 🧠 precisa de você: abrir o link\n${fim}`;
+  assert.equal(e(duas), 'esperando'); assert.equal(pergunta(tela(duas)), 'publico hoje?');
+  assert.equal(e(`! 🧠 precisa de você: abrir https://x.y/z?a=1\n${fim}`), 'fechar');        // "?" de endereço não é pergunta
+  assert.equal(e(`! 🧠 precisa de você: abrir o link\n+ Próximo: publicar?\n${fim}`), 'fechar'); // o "?" é de outra linha
+  assert.equal(e(`${real}\n\n❯ sim, libera\n\n⏺ Feito.\n  + Situação: terminei. Pode fechar o terminal.`), 'fechar');
+});
+test('pergunta quebrada pela tela: rótulo partido, número no começo da linha, parênteses e endereço', () => {
+  const fim = '+ Situação: Pode fechar o terminal.', e = (t) => estadoDoTerminal({ status: 'idle', texto: tela(`${t}\n${fim}`), temSessao: true }), q = (t) => pergunta(tela(`${t}\n${fim}`));
+  assert.equal(e('! 🧠 precisa de\n  você: você aprova?'), 'esperando'); assert.equal(q('! 🧠 precisa de\n  você: você aprova?'), 'você aprova?');
+  assert.equal(e('! 🧠 precisa de você: posso publicar (com a capa atual?)'), 'esperando');
+  assert.equal(q('! 🧠 precisa de você: libero até\n  16.000 créditos?'), 'libero até 16.000 créditos?'); assert.equal(q('! Sua resposta: libero até\n  16.000 créditos?'), 'libero até 16.000 créditos?');
+  assert.equal(e('! 🧠 precisa de você: revisar https://x.y/relatorio?\n  ano=2026'), 'fechar'); assert.equal(e('! 🧠 precisa de você: publico em https://x.y?'), 'esperando');
+  assert.equal(e('! 🧠 precisa de você: aprova a prévia (https://x.y/guia?tema=ia)?'), 'esperando');
+});
 test('casar: nome único casa; repetido desempata pela pasta; na dúvida, nada', () => {
   const s = [{ sessionId: '1', name: 'A', cwd: '/p/x' }, { sessionId: '2', name: 'B', cwd: '/p/x' }, { sessionId: '3', name: 'B', cwd: '/p/y' }];
   const ids = (abas) => casar(abas, s).map((r) => r.sessao?.sessionId ?? null);
