@@ -12,6 +12,8 @@ O Mosaico é uma página que mostra, ao mesmo tempo, todos os terminais abertos 
 
 Guia completo: **https://inematds.github.io/mosaico-terminais/guia/** · Construir do zero: **[PLAYBOOK.md](PLAYBOOK.md)**
 
+🎬 Vídeo: https://www.youtube.com/watch?v=psgnSgeNr9s
+
 ## Peça para a sua IA instalar com você
 
 Cole no Claude Code ou no Codex que roda no seu computador:

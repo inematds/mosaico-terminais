@@ -12,6 +12,8 @@ Mosaico es una página que muestra, al mismo tiempo, todas las terminales abiert
 
 Guía completa: **https://inematds.github.io/mosaico-terminais/guia/es/** · Construir desde cero: **[PLAYBOOK.es.md](PLAYBOOK.es.md)**
 
+🎬 Video (en portugués): https://www.youtube.com/watch?v=psgnSgeNr9s
+
 ## Pídele a tu IA que lo instale contigo
 
 Pega en el Claude Code o en el Codex que corre en tu computadora:

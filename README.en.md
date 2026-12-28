@@ -12,6 +12,8 @@ Mosaico is a page that shows, all at once, every terminal open on your Linux com
 
 Full guide: **https://inematds.github.io/mosaico-terminais/guia/en/** · Build it from scratch: **[PLAYBOOK.en.md](PLAYBOOK.en.md)**
 
+🎬 Video (in Portuguese): https://www.youtube.com/watch?v=psgnSgeNr9s
+
 ## Ask your AI to install it with you
 
 Paste this into the Claude Code or Codex running on your computer:
