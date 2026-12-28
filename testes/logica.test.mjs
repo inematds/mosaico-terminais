@@ -63,6 +63,7 @@ test('agentes ou fluxo de trabalho no fundo: "busy" com a vez encerrada é fundo
   assert.equal(e(`❯ lance dois\n\n● lancei os dois.\n\n${dois}`), 'fundo'); assert.equal(e(`● ok\n  ! Situação: NÃO feche o terminal\n\n${fluxo}`), 'fundo');
   assert.equal(e(`● ! Sua resposta: publico hoje?\n\n${fluxo}\n  ⎿  Tip: x`), 'esperando'); assert.equal(e(`● ok\n  Pode fechar o terminal\n\n${dois}`), 'fundo');
   assert.equal(e(`● lancei.\n\n${dois}\n\n❯ e agora?\n\n· Drizzling… (3s)`), 'trabalhando');   // voltou a responder com os agentes ainda rodando
+  assert.equal(e('● lancei os dois.\n\n✻ Waiting for 2 background\n  agents to finish'), 'fundo'); assert.equal(e('● ! Sua resposta: publico hoje?\n\n✻ Waiting for 1 dynamic\n  workflow to finish'), 'esperando');
   assert.equal(e('● O texto "Waiting for 2 background agents to finish" aparece na tela.\n\n· Drizzling… (3s)'), 'trabalhando');
 });
 test('casar: nome único casa; repetido desempata pela pasta; na dúvida, nada', () => {

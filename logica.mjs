@@ -83,7 +83,10 @@ function ultimaResposta(texto) {
  * Com agentes ou fluxo de trabalho no fundo o Claude grava "busy" mesmo depois de responder.
  * Quem diz que a vez dele acabou é a última linha da conversa: "✻ Waiting for 2 background agents to finish".
  */
-export const soAgentes = (texto) => /^\s*\S\s+Waiting for \d+ .+ to finish\b/.test(miolo(texto).filter((l) => l.trim() && !/^\s*⎿/.test(l)).at(-1) ?? '');
+export function soAgentes(texto) {
+  const l = miolo(texto).filter((x) => x.trim() && !/^\s*⎿/.test(x)), i = l.findLastIndex((x) => /^\s*\S\s+Waiting\b/.test(x));
+  return i >= 0 && /^\S\s+Waiting for \d+ [^●❯]+ to finish(?: · \d+ .+)?$/.test(l.slice(i).map((x) => x.trim()).join(' '));   // tela estreita quebra o aviso
+}
 
 /**
  * esperando  = parou e quer uma resposta: pergunta ou escolha na tela
