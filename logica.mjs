@@ -80,9 +80,15 @@ function ultimaResposta(texto) {
 }
 
 /**
+ * Com agentes ou fluxo de trabalho no fundo o Claude grava "busy" mesmo depois de responder.
+ * Quem diz que a vez dele acabou é a última linha da conversa: "✻ Waiting for 2 background agents to finish".
+ */
+export const soAgentes = (texto) => /^\s*\S\s+Waiting for \d+ .+ to finish\b/.test(miolo(texto).filter((l) => l.trim() && !/^\s*⎿/.test(l)).at(-1) ?? '');
+
+/**
  * esperando  = parou e quer uma resposta: pergunta ou escolha na tela
  * trabalhando = o Claude está respondendo
- * fundo      = o Claude parou, mas um comando dele segue rodando
+ * fundo      = o Claude parou, mas um comando ou agentes dele seguem rodando
  * fechar     = terminou, não perguntou nada e disse que pode fechar
  * parado     = parou sem dizer isso; livre = bash ou programa sem sessão do Claude
  */
@@ -93,11 +99,11 @@ export function estadoDoTerminal({ status, titulo, texto, temSessao, codex }) {
     if (!codex) return 'livre';
     return /Sua resposta(?: \d+)?:/.test(respostaCodex(texto)) ? 'esperando' : 'parado';
   }
-  if (status === 'busy') return 'trabalhando';
+  if (status === 'busy' && !soAgentes(texto)) return 'trabalhando';
   const resp = ultimaResposta(texto);
   const escolha = caixaEm(emLinhas(texto)) < 0 && /^\s*❯\s*\d+\.\s/m.test(texto || '');
   if (escolha || /Sua resposta(?: \d+)?:/.test(resp) || perguntasDoCerebro(resp).length) return 'esperando';
-  if (status === 'shell') return 'fundo';
+  if (status === 'shell' || status === 'busy') return 'fundo';
   if (status === 'idle' && podeFechar(texto)) return 'fechar';   // um "🧠 precisa de você" sem pergunta não segura o terminal
   if (/🧠 precisa de você/.test(resp)) return 'esperando';
   if (status === 'idle') return 'parado';

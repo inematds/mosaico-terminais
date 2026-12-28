@@ -1,5 +1,6 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-28 | com agentes no fundo o Claude grava `busy` mesmo parado: o cartão ficava em **Trabalhando** e escondia a pergunta aberta | ler a última linha da conversa ("Waiting for N … to finish"), com telas reais no teste | infra |
 | 2026-12-28 | sessão com pergunta aberta em "🧠 precisa de você" aparecia em **Pronto**: "Pode fechar o terminal" vencia, e só "Sua resposta:" contava como pergunta | 🧠 com "?" ou "Sem resposta, assumo" conta como pergunta, com teste do texto real | prompt \| infra |
 | 2026-12-26 | terminal abria todo escuro: a página editada ia ao ar na hora, com o serviço ainda antigo (sem a rota de `arquivos.js`) | `instalar` copia para `~/.local/lib/mosaico-terminais` e o serviço roda de lá | infra |
 | 2026-12-26 | `x11vnc` morto à força deixava 47 pedaços de memória compartilhada por app; depois de 86 apps de teste, bateu no limite da máquina (4096) e nenhum app abria | encerrar o `x11vnc` antes da tela, `-onetile`, e teste que conta os pedaços | infra |

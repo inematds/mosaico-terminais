@@ -1,3 +1,6 @@
+## 1.27.16 (28/12/2026)
+**Rodando no fundo** agora conta também **agentes e fluxos de trabalho**, e não só comandos: antes o cartão ficava em **Trabalhando**. Se o Claude deixou uma pergunta e os agentes seguem rodando, o cartão vai para **Esperando você**, com a pergunta escrita.
+
 ## 1.26.16 (28/12/2026)
 Uma pergunta escrita em **🧠 precisa de você** (com "?" ou "Sem resposta, assumo") agora fica em **Esperando você**, mesmo quando a resposta diz que pode fechar o terminal. Antes ia para **Pronto**. Um 🧠 que é só tarefa continua como estava. Números no começo da linha ("16.000") não somem mais da pergunta no cartão.
 

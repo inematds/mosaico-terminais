@@ -8,7 +8,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { casar, ehCodex, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, resumoDaTela, trecho } from './logica.mjs';
+import { casar, ehCodex, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, resumoDaTela, soAgentes, trecho } from './logica.mjs';
 import { atividadeClaude, atividadeCodex, codexDosPaineis, semSinal } from './sinal.mjs';
 import { criarLeitor } from './projeto.mjs';
 
@@ -161,7 +161,7 @@ function sessaoDoPainel(painel, lista) {
 const curto = (p) => (p || '').replace(PROJETOS + '/', '').replace(casa, '~');
 
 function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
-  const r = sessao?.retrato;
+  const r = sessao?.retrato, parou = sessao && (sessao.status !== 'busy' || soAgentes(texto));
   // no terminal completo quem diz é o processo; na aba do RDP, só a tela
   const cx = !sessao && (!!codex || (tipo === 'rdp' && ehCodex(texto)));
   return {
@@ -172,8 +172,8 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
     projeto: curto(sessao?.cwd || extra?.pasta), ativo: sessao?.trabalhaEm ?? (SAIDAS.includes(r?.ativo) ? null : r?.ativo) ?? null,
     pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
     linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
-    pergunta: sessao ? (sessao.status !== 'busy' ? pergunta(texto) : null) : cx ? perguntaCodex(titulo, texto) : null,
-    situacao: sessao && sessao.status !== 'busy' ? trecho(texto, 'Situação:') : null,
+    pergunta: sessao ? (parou ? pergunta(texto) : null) : cx ? perguntaCodex(titulo, texto) : null,
+    situacao: parou ? trecho(texto, 'Situação:') : null,
     desde: sessao?.statusUpdatedAt ?? extra?.criado ?? null, aberto: sessao?.startedAt ?? extra?.criado ?? 0,
     conta: sessao ? nomeDaConta(sessao) : null,
     info: r ? { modelo: r.modelo, esforco: r.esforco, ctx: r.ctx_pct, ctxTokens: r.ctx_tokens, custo: r.custo_usd, mais: r.linhas_mais, menos: r.linhas_menos } : null,

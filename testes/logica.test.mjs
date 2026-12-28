@@ -57,6 +57,14 @@ test('pergunta quebrada pela tela: rótulo partido, número no começo da linha,
   assert.equal(e('! 🧠 precisa de você: revisar https://x.y/relatorio?\n  ano=2026'), 'fechar'); assert.equal(e('! 🧠 precisa de você: publico em https://x.y?'), 'esperando');
   assert.equal(e('! 🧠 precisa de você: aprova a prévia (https://x.y/guia?tema=ia)?'), 'esperando');
 });
+test('agentes ou fluxo de trabalho no fundo: "busy" com a vez encerrada é fundo, e pergunta aberta espera', () => {
+  const e = (t) => estadoDoTerminal({ status: 'busy', texto: `${tela(t)}\n  ● main\n  ◯ general-purpose  Sleep 40   5s · ↓ 54.4k tokens`, temSessao: true });
+  const dois = '✻ Waiting for 2 background agents to finish', fluxo = '✻ Waiting for 1 dynamic workflow to finish';   // telas reais do 2.1.358
+  assert.equal(e(`❯ lance dois\n\n● lancei os dois.\n\n${dois}`), 'fundo'); assert.equal(e(`● ok\n  ! Situação: NÃO feche o terminal\n\n${fluxo}`), 'fundo');
+  assert.equal(e(`● ! Sua resposta: publico hoje?\n\n${fluxo}\n  ⎿  Tip: x`), 'esperando'); assert.equal(e(`● ok\n  Pode fechar o terminal\n\n${dois}`), 'fundo');
+  assert.equal(e(`● lancei.\n\n${dois}\n\n❯ e agora?\n\n· Drizzling… (3s)`), 'trabalhando');   // voltou a responder com os agentes ainda rodando
+  assert.equal(e('● O texto "Waiting for 2 background agents to finish" aparece na tela.\n\n· Drizzling… (3s)'), 'trabalhando');
+});
 test('casar: nome único casa; repetido desempata pela pasta; na dúvida, nada', () => {
   const s = [{ sessionId: '1', name: 'A', cwd: '/p/x' }, { sessionId: '2', name: 'B', cwd: '/p/x' }, { sessionId: '3', name: 'B', cwd: '/p/y' }];
   const ids = (abas) => casar(abas, s).map((r) => r.sessao?.sessionId ?? null);
