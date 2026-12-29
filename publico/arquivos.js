@@ -155,6 +155,13 @@ async function seguirLink(c, texto) {
 /** Sublinha sites e arquivos no terminal; caminho quebrado na borda da tela é juntado. */
 function ligarLinks(term, c) {
   term.options.linkHandler = { allowNonHttpProtocols: true, activate: (_, t) => seguirLink(c, t) };   // links que o próprio programa marca
+  // No toque, o xterm só procura o link de novo se o ponteiro mudar de lugar: um segundo toque no mesmo ponto não abria.
+  // Antes de cada toque, um movimento falso na linha mais distante faz ele procurar outra vez.
+  term.element.addEventListener('touchstart', (e) => {
+    const tela = term.element.querySelector('.xterm-screen'), r = tela.getBoundingClientRect();
+    const clientY = e.touches[0].clientY > r.top + r.height / 2 ? r.top + 1 : r.bottom - 1;
+    tela.dispatchEvent(new MouseEvent('mousemove', { clientX: r.right - 1, clientY }));   // sem subir: o tmux não recebe
+  }, { capture: true, passive: true });
   term.registerLinkProvider({ provideLinks(y, devolver) {
     const b = term.buffer.active, linha = (n) => b.getLine(n - 1)?.translateToString(false) ?? '';
     const segue = (n) => { const a = linha(n), d = linha(n + 1); return a.length >= term.cols && /\S$/.test(a) && /^\S/.test(d); };
