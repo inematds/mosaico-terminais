@@ -17,3 +17,4 @@
 - [x] 5. Lançadores `cc` e `cx` abrem na aba e no Mosaico
 - [x] 6. Recuperar as conversas depois de um reinício da máquina
 - [ ] 7. Ideias, só se fizer falta: responder à pergunta direto do cartão, duas telas lado a lado, aviso no celular, ver também outra máquina
+- [ ] 8. Para ver depois (Nei, 29/12/2026): marcar sem Shift já copiar, sem mudar o jeito atual. Detalhe em `~/projetos/wifi/pendencias.md`

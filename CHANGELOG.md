@@ -1,3 +1,6 @@
+## 1.28.17 (29/12/2026)
+Colar pelo **botão direito** no terminal não divide mais a tela: o clique abria também um menu do tmux, escondido, e o começo do endereço (`/h`) virava o comando dele de dividir. Agora só abre o menu do navegador.
+
 ## 1.28.16 (29/12/2026)
 No terminal, agora dá para colar (`Ctrl+V`) ou arrastar também um **zip**, além de PDF e imagem, até 25 MB. O Mosaico guarda uma cópia e escreve o endereço dela.
 

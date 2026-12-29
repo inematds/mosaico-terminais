@@ -548,7 +548,10 @@ function completo(c) {
       tentativa = setTimeout(conectar, Math.min(10000, 800 * falhas));
     };
   }
-  term.onData((d) => manda({ d }));
+  // O botão direito fica só com o navegador: no tmux ele abria outro menu por baixo, e o endereço colado virava comando dele
+  // (em "/home…", o "h" dividia a tela). O código do botão vem em \x1b[<n; com 2 nos dois últimos bits; a rodinha tem o 64.
+  const botaoDireito = (d) => { const n = /^\x1b\[<(\d+);/.exec(d)?.[1]; return n !== undefined && (n & 3) === 2 && !(n & 64); };
+  term.onData((d) => { if (!botaoDireito(d)) manda({ d }); });
   // PDF, imagem e zip colados ou arrastados: o navegador não sabe o endereço deles, então o Mosaico guarda uma cópia e escreve o dela
   const anexar = async (arquivos) => {
     try {
