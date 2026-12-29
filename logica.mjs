@@ -13,6 +13,33 @@ function caixaEm(linhas) {
 }
 const emLinhas = (texto) => (texto || '').replace(/\u00a0/g, ' ').split('\n').map((l) => l.trimEnd());
 
+/** Uma linha lida com as cores, sem o que está apagado (a sugestão do Claude). `apagado` vem da linha de cima. */
+function semApagado(linha, apagado) {
+  let fora = '';
+  for (const [, sgr, letra] of linha.matchAll(/\x1b\[([\d;:]*)m|([^\x1b])/g)) {
+    if (letra !== undefined) { if (!apagado) fora += letra; continue; }
+    const n = (sgr || '0').split(/[;:]/).map(Number);
+    for (let i = 0; i < n.length; i++) {
+      if (n[i] === 38 || n[i] === 48) i += n[i + 1] === 2 ? 4 : 2;   // cor por extenso: o 2 dela não é "apagado"
+      else if (n[i] === 2) apagado = true; else if (n[i] === 0 || n[i] === 22) apagado = false;
+    }
+  }
+  return { fora, apagado };
+}
+
+/**
+ * O que está escrito na caixa do Claude, numa tela lida com as cores (capture-pane -e): '' quando está livre,
+ * null quando não há caixa (escolha aberta, permissão ou outro programa).
+ */
+export function escritoNaCaixa(cores) {
+  const cruas = (cores || '').replace(/\u00a0/g, ' ').split('\n'), limpas = cruas.map((l) => l.replace(/\x1b\[[\d;:]*m/g, '').trimEnd());
+  const topo = caixaEm(limpas), pe = topo < 0 ? -1 : limpas.findIndex((l, i) => i > topo + 1 && CAIXA.test(l));
+  if (pe < 0 || /^\s*❯\s*\d+\.\s/.test(limpas[topo + 1])) return null;
+  let apagado = false; const dentro = [];
+  cruas.forEach((l, i) => { const r = semApagado(l, apagado); apagado = r.apagado; if (i > topo && i < pe) dentro.push(r.fora); });
+  return dentro.join('\n').replace(PROMPT, '').trim();
+}
+
 /** Só a conversa: corta a caixa de digitação e a statusline do pé da tela do Claude. */
 export function miolo(texto) {
   const linhas = emLinhas(texto), corte = caixaEm(linhas);

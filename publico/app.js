@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const ESTADOS = [['esperando', 'Esperando você'], ['pronto', 'Pronto'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
+const ESTADOS = [['esperando', 'Esperando você'], ['pronto', 'Pronto'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['separado', 'Em outra janela'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
 const NOMES = Object.fromEntries(ESTADOS);
 let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
 let criando = null;   // nome da pasta a criar
@@ -129,7 +129,7 @@ escolherOrdem(ordenar);
 $('ordenar').onchange = (e) => { escolherOrdem(e.target.value); desenhar(); };
 /** Todos os cartões na ordem escolhida; em "minha ordem", terminal novo entra no fim. */
 function emOrdem() {
-  if (ordenar === 'estado') return ESTADOS.flatMap(([e]) => dados.cartoes.filter((c) => c.estado === e));
+  if (ordenar === 'estado') return ESTADOS.flatMap(([e]) => dados.cartoes.filter((c) => grupoDe(c) === e));
   if (ORDENS[ordenar]) return [...dados.cartoes].sort(ORDENS[ordenar]);
   const lugar = new Map((prefs().ordem || []).map((id, i) => [id, i]));
   return [...dados.cartoes].sort((a, b) => (lugar.get(a.id) ?? 1e6) - (lugar.get(b.id) ?? 1e6));
@@ -223,10 +223,13 @@ async function darOk(id) {
 const SOLTO = new URLSearchParams(location.search).has('solto') && decodeURIComponent(location.hash.slice(1));
 const fora = new Set(), radio = new BroadcastChannel('mosaico-janelas');
 const janela = (id) => 'mosaico-' + id;
+/** Onde o cartão fica na grade: quem está em outra janela sai de Esperando você; o estado dele continua escrito no cartão. */
+const grupoDe = (c) => (fora.has(c.id) ? 'separado' : c.estado);
 const avisarSolto = () => radio.postMessage({ solto: SOLTO });
 radio.onmessage = ({ data: m }) => {
   if (SOLTO) { if (m.quem) avisarSolto(); else if (m.voltar === SOLTO) window.close(); return; }
   if (m.solto && !fora.has(m.solto)) { fora.add(m.solto); if (aberto === m.solto) fecharFoco(); } else if (!m.saiu || !fora.delete(m.saiu)) return;
+  if (filtro === 'separado' && !fora.size) filtro = null;      // voltou o último: o filtro deixaria a grade vazia
   if (dados?.cartoes) desenhar();
 };
 if (SOLTO) { document.body.classList.add('solto'); addEventListener('pagehide', () => radio.postMessage({ saiu: SOLTO })); avisarSolto(); }
@@ -241,7 +244,7 @@ const trazerDeVolta = (id) => radio.postMessage({ voltar: id });
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.onclick = (e) => { if (soltouAgora) return; if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4); } else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
   const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id)]);
   if (n.marca === marca) return n;
   n.marca = marca;
@@ -262,6 +265,93 @@ function cartao(c) {
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
   return n;
 }
+// ── menu do cartão: botão direito, tecla de menu ou ⋯ ────────────────────────
+// Fica no corpo da página, e não no cartão, que é redesenhado a cada mudança da tela dele.
+let menuAberto = null;
+function fecharMenu(voltarFoco) {
+  if (!menuAberto) return;
+  const { n, id } = menuAberto; menuAberto = null; n.remove();
+  if (voltarFoco) nos.get(id)?.focus({ preventScroll: true });
+}
+/** As ações deste terminal agora, em grupos: [ícone, nome, o que faz, por que não dá]. */
+function acoesDoMenu(c) {
+  const longe = fora.has(c.id), claude = c.tipo === 'tmux' && c.sid, semClaude = c.tipo === 'tmux' ? 'Sem Claude aberto neste terminal' : 'Só no terminal completo';
+  const podeEncerrar = c.tipo === 'tmux' || c.estado === 'fechar';
+  return [
+    [longe ? ['janela', 'Trazer de volta', () => trazerDeVolta(c.id)] : ['abrir', 'Abrir', () => abrir(c.id)],
+      ['enviar', 'Enviar instrução', () => pedirInstrucao(c.id), !claude && semClaude],
+      ['salvar', 'Salvar contexto', () => salvarContexto(c.id), !claude ? semClaude : c.estado === 'trabalhando' && 'Espere a resposta terminar']],
+    [['arquivo', 'Documentos', null], ['pasta', 'Arquivos', () => arquivosDoTerminal(acharCartao(c.id) || c)]],
+    [DEPOIS[c.estado] && ['depois', DEPOIS[c.estado][0], () => separar(c.id)], c.estado === 'pronto' && ['pronto', 'OK, já vi', () => darOk(c.id)],
+      !longe && ['janela', 'Separar em outra janela', () => abrirJanela(c.id)]],
+    [podeEncerrar && ['sair', 'Encerrar', () => pedirEncerrar(acharCartao(c.id))]],
+  ].map((g) => g.filter(Boolean)).filter((g) => g.length);
+}
+function abrirMenu(id, x, y) {
+  const c = acharCartao(id); fecharMenu(); if (!c) return;
+  const item = ([ic, nome, faz, nao]) => {
+    const b = el('button', { type: 'button', role: 'menuitem', tabIndex: -1, className: ic === 'sair' ? 'm-sair' : '' }, icone(ic), el('span', {}, nome, nao && el('small', {}, nao)));
+    if (nao) b.setAttribute('aria-disabled', 'true');
+    b.onclick = () => { if (nao) return; if (faz) { fecharMenu(true); faz(); } else abrirDocumentos(id, b); };
+    if (!faz) b.setAttribute('aria-expanded', 'false');
+    return b;
+  };
+  const n = el('div', { id: 'menu-cartao', role: 'menu', 'aria-label': `Ações do terminal ${c.numero}` },
+    el('div', { className: 'm-topo' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado)), el('b', {}, c.nome)),
+    ...acoesDoMenu(c).map((g) => el('div', { role: 'group' }, ...g.map(item))));
+  n.oncontextmenu = (e) => e.preventDefault();
+  document.body.append(n); menuAberto = { n, id, x, y }; encaixarMenu(); n.querySelector('[role=menuitem]').focus({ preventScroll: true });
+}
+/** Dentro da tela, perto de onde se clicou. */
+function encaixarMenu() {
+  const { n, x, y } = menuAberto, r = n.getBoundingClientRect();
+  n.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px'; n.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+}
+async function abrirDocumentos(id, b) {
+  const lista = b.nextElementSibling?.className === 'm-docs' ? b.nextElementSibling : null;
+  if (lista) { lista.remove(); b.setAttribute('aria-expanded', 'false'); return; }
+  const caixa = el('div', { className: 'm-docs' }, el('small', {}, 'Lendo…')); b.after(caixa); b.setAttribute('aria-expanded', 'true');
+  let r, erro; try { r = await api('/api/documentos', { id }); } catch (e) { erro = e.message; }
+  if (!caixa.isConnected) return;
+  caixa.replaceChildren(el('small', {}, erro || (r.documentos.length ? r.projeto : 'Nenhum neste projeto')), ...(r?.documentos || []).map((d) => {
+    const x = el('button', { type: 'button', role: 'menuitem', tabIndex: -1 }, d.nome); x.onclick = () => { fecharMenu(true); abrirCaminho(d.em); }; return x;
+  }));
+  encaixarMenu();
+}
+addEventListener('pointerdown', (e) => { if (menuAberto && !menuAberto.n.contains(e.target)) fecharMenu(); }, true);
+// só quando a pessoa rola: a página também se ajeita sozinha quando um cartão muda de grupo
+for (const t of ['wheel', 'touchmove']) addEventListener(t, (e) => { if (menuAberto && !menuAberto.n.contains(e.target)) fecharMenu(); }, { capture: true, passive: true });
+addEventListener('resize', () => fecharMenu()); addEventListener('blur', () => fecharMenu());
+addEventListener('keydown', (e) => {
+  if (!menuAberto) return;
+  const l = [...menuAberto.n.querySelectorAll('[role=menuitem]')], i = l.indexOf(document.activeElement);
+  const para = { ArrowDown: (i + 1) % l.length, ArrowUp: (i - 1 + l.length) % l.length, Home: 0, End: l.length - 1 }[e.key];
+  if (para !== undefined) l[para].focus(); else if (e.key === 'Escape' || e.key === 'Tab') fecharMenu(true); else return;
+  e.preventDefault(); e.stopPropagation();
+}, true);
+
+function dizer(t) { aviso(t); setTimeout(() => { if ($('aviso').textContent === t) aviso(dados.avisoRdp); }, 4000); }
+const rascunhos = new Map();                                 // fechou sem enviar: o texto volta ao abrir de novo
+function pedirInstrucao(id) {
+  const c = acharCartao(id); if (!c) return;
+  $('instruir').dataset.id = id; $('instruir').dataset.sid = c.sid; $('instruir-para').textContent = `${c.numero} · ${c.nome}`; $('instruir-erro').textContent = '';
+  $('instruir-dica').textContent = c.estado === 'trabalhando' ? 'Ele está trabalhando: a instrução entra na fila e ele lê assim que puder.' : c.pergunta ? `Ele perguntou: ${c.pergunta}` : 'Vai direto para a conversa, como se você digitasse lá.';
+  $('instruir-texto').value = rascunhos.get(id) || ''; $('instruir-enviar').disabled = false; $('instruir').showModal(); $('instruir-texto').focus();
+}
+$('instruir-texto').oninput = () => rascunhos.set($('instruir').dataset.id, $('instruir-texto').value);
+$('instruir-texto').onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('form-instruir').requestSubmit(); } };
+$('form-instruir').onsubmit = async (e) => {
+  e.preventDefault(); const { id, sid } = $('instruir').dataset, texto = $('instruir-texto').value, b = $('instruir-enviar'), aqui = () => $('instruir').open && $('instruir').dataset.id === id;
+  if (b.disabled) return;
+  b.disabled = true; $('instruir-erro').textContent = '';
+  try { await api('/api/instruir', { id, sid, texto }); if (rascunhos.get(id) === texto) rascunhos.delete(id); if (aqui() && $('instruir-texto').value === texto) $('instruir').close(); dizer('Instrução enviada.'); } catch (x) { if (aqui()) $('instruir-erro').textContent = x.message; else alerta(x.message); }
+  if (aqui() || !$('instruir').open) b.disabled = false;
+};
+async function salvarContexto(id) {
+  const sid = acharCartao(id)?.sid; dizer('Pedindo para salvar o contexto…');
+  try { await api('/api/instruir', { id, sid, contexto: true }); dizer('Pedido enviado: o Claude está salvando o contexto.'); } catch (e) { aviso(dados.avisoRdp); alerta(e.message); }
+}
+
 const ehChat = (c) => /^chat-[a-z0-9]{5}$/.test(c.tmux || '');
 function acoesCartao(c) {
   const bt = (rotulo, title, classe = '') => el('span', { className: 'c-depois' + classe, title }, rotulo);
@@ -271,11 +361,12 @@ function acoesCartao(c) {
     c.estado === 'fechar' && bt('Encerrar', 'Fecha o Claude e o terminal', ' c-encerrar'),
     c.tipo === 'rdp' && c.estado === 'livre' && bt('Fechar abas vazias', 'Fecha todas as abas do RDP que não têm nada rodando', ' c-vazias'),
     bt('⧉ Separar', 'Abre este terminal numa janela só dele, para levar a outro monitor', ' c-janela b-janela')].filter(Boolean);
+  l.push(bt('⋯', 'Mais ações (ou clique com o botão direito no cartão)', ' c-mais'));
   return el('span', { className: 'c-sep' }, ...l);
 }
 function desenhar() {
   botaoCaidas(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
-  const conta = (e) => dados.cartoes.filter((c) => c.estado === e).length;
+  const conta = (e) => dados.cartoes.filter((c) => grupoDe(c) === e).length;
   const esperando = conta('esperando');
   document.title = (dados.cartoes.some((c) => c.semSinal) ? '⚠ ' : '') + (esperando ? `(${esperando}) ` : '') + 'Mosaico';
   if ($('filtros').marca !== (filtro + ESTADOS.map(([e]) => conta(e)))) {
@@ -292,10 +383,10 @@ function desenhar() {
   $('abrir-fundo').textContent = ['Robôs e vigias', dados.semTela && `${dados.semTela} ${dados.semTela > 1 ? 'robôs' : 'robô'}`, dados.vigias && `${dados.vigias.rodando + dados.vigias.esperando} vigias`].filter(Boolean).join(' · ');
   const q = $('busca').value.trim().toLocaleLowerCase();
   const n = Number(q.match(/^#?(\d+)$/)?.[1]), porNumero = dados.cartoes.some((c) => c.numero === n);   // número que existe vence texto e filtro
-  const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || c.estado === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
+  const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || grupoDe(c) === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
   const foco = document.activeElement;
   const chats = lista.filter(ehChat), resto = lista.filter((c) => !ehChat(c));   // os chats ficam à parte, no topo, em qualquer ordem
-  const secoes = [['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, resto.filter((c) => c.estado === e)]) : [[chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
+  const secoes = [['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, resto.filter((c) => grupoDe(c) === e)]) : [[chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
   const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
   const prontos = secoes.map(([nome, l]) => [nome, l.map(cartao)]);
   if ($('grade').ordem !== ordem && !pega?.movendo) {          // no meio do arrasto a grade não se mexe sozinha

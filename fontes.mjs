@@ -1,6 +1,7 @@
 // De onde vêm os dados: sessões do Claude, retrato da statusline, abas do GNOME Terminal e tmux.
 import { PASTA_CHAT, prepararPasta } from './chat.mjs';
 import { pendenciaGit } from './git.mjs';
+import { escrever, limparPedido } from './instruir.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -140,12 +141,12 @@ export const tmux = async (...args) => (await roda('tmux', ['-u', '-L', SOQUETE,
 
 async function paineis() {
   let txt;
-  try { txt = await tmux('list-panes', '-a', '-f', '#{&&:#{window_active},#{pane_active}}', '-F', ['session_name', 'pane_pid', 'session_created', 'pane_current_command', 'pane_current_path', 'pane_title'].map((c) => `#{${c}}`).join('\t')); } catch { return []; }
+  try { txt = await tmux('list-panes', '-a', '-f', '#{&&:#{window_active},#{pane_active}}', '-F', ['session_name', 'pane_id', 'pane_pid', 'session_created', 'pane_current_command', 'pane_current_path', 'pane_title'].map((c) => `#{${c}}`).join('\t')); } catch { return []; }
   return Promise.all(txt.split('\n').filter(Boolean).map(async (l) => {
-    const [nome, pid, criado, comando, pasta, titulo] = l.split('\t');
+    const [nome, alvo, pid, criado, comando, pasta, titulo] = l.split('\t');
     let texto = '';
-    try { texto = await tmux('capture-pane', '-p', '-t', `=${nome}:`); } catch { /* fechou agora */ }
-    return { nome, pid: Number(pid), criado: Number(criado) * 1000, comando, pasta, titulo, texto };
+    try { texto = await tmux('capture-pane', '-p', '-t', alvo); } catch { /* fechou agora */ }
+    return { nome, alvo, pid: Number(pid), criado: Number(criado) * 1000, comando, pasta, titulo, texto };
   }));
 }
 
@@ -307,6 +308,20 @@ export async function focar(id) {
   if (!aba) throw new Aviso('Este terminal não é uma aba do RDP.');
   const r = await pedirAoLeitor({ cmd: 'focar', titulo: aba.titulo });
   if (!r.ok) throw new Aviso(r.erro);
+  return {};
+}
+
+/** Manda um pedido para o Claude de um terminal do Mosaico. Sem Claude não vai: num bash, o texto viraria comando. */
+export async function instruir(id, sid, pedido, { soParado = false } = {}) {
+  const texto = limparPedido(pedido, (m) => { throw new Aviso(m); });
+  await mosaico();                                          // leitura nova: o Claude pode ter fechado e deixado um bash
+  const { cartao: c, painel, sessao } = await achar(id);
+  if (!painel || !sessao) throw new Aviso('Só dá para enviar a um terminal completo com o Claude aberto.');
+  if (sessao.sessionId !== sid) throw new Aviso('A conversa deste terminal mudou. Abra o menu de novo e confira para quem vai.');
+  if (soParado && c.estado === 'trabalhando') throw new Aviso('Espere a resposta terminar para salvar o contexto.');
+  // o processo desta conversa ainda é o deste painel?
+  const vivo = async () => (await tmux('display-message', '-p', '-t', painel.alvo, '#{pane_pid}')).trim() === String(painel.pid) && !!sessaoDoPainel(painel, [sessao]);
+  await escrever(tmux, painel.alvo, texto, (m) => { throw new Aviso(m); }, vivo);
   return {};
 }
 

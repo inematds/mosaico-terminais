@@ -22,6 +22,12 @@
   <symbol id="i-app" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.6v.1M9.5 6.6v.1"/></symbol>
   <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z"/></symbol>
   <symbol id="i-arquivo" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6Z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-abrir" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15H16"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M4 12 20 5l-5.5 15-3-6.5ZM11.5 13.5 20 5"/></symbol>
+  <symbol id="i-salvar" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5ZM8.5 4v5h6V4M8.5 20v-6h7v6"/></symbol>
+  <symbol id="i-janela" viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"/></symbol>
+  <symbol id="i-separado" viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"/></symbol>
+  <symbol id="i-sair" viewBox="0 0 24 24"><path d="M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0"/></symbol>
   <symbol id="i-grade" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
   <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></symbol>
   <symbol id="i-livre" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
@@ -56,7 +62,7 @@
     <button id="abrir-chat">Chat</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
-  <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button><ul id="legenda" aria-label="O que as cores querem dizer"><li class="e-esperando" title="amarelo"><i></i>Esperando você</li><li class="e-pronto" title="turquesa"><i></i>Pronto: falta o seu OK</li><li class="e-trabalhando" title="azul"><i></i>Trabalhando</li><li class="e-fundo" title="lilás"><i></i>Rodando no fundo</li><li class="e-depois" title="areia"><i></i>Ver depois</li><li class="e-parado" title="verde"><i></i>Parado</li><li class="e-fechar" title="cinza claro"><i></i>Pode fechar</li><li class="e-livre" title="cinza"><i></i>Sem Claude</li><li class="e-alerta" title="laranja"><i></i>Sem sinal ou sem push</li><li class="e-erro" title="vermelho"><i></i>Contexto cheio (70%+)</li></ul></div>
+  <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button><ul id="legenda" aria-label="O que as cores querem dizer"><li class="e-esperando" title="amarelo"><i></i>Esperando você</li><li class="e-pronto" title="turquesa"><i></i>Pronto: falta o seu OK</li><li class="e-trabalhando" title="azul"><i></i>Trabalhando</li><li class="e-fundo" title="lilás"><i></i>Rodando no fundo</li><li class="e-separado" title="rosa"><i></i>Em outra janela</li><li class="e-depois" title="areia"><i></i>Ver depois</li><li class="e-parado" title="verde"><i></i>Parado</li><li class="e-fechar" title="cinza claro"><i></i>Pode fechar</li><li class="e-livre" title="cinza"><i></i>Sem Claude</li><li class="e-alerta" title="laranja"><i></i>Sem sinal ou sem push</li><li class="e-erro" title="vermelho"><i></i>Contexto cheio (70%+)</li></ul></div>
   </div>
   <p id="aviso" role="status" hidden></p>
   <nav id="visoes" aria-label="O que mostrar no centro">
@@ -211,6 +217,7 @@
     <dl>
       <dt>Número</dt><dd>Cada terminal tem o seu, e ele não muda. Digite na busca e dê <kbd>Enter</kbd> para abrir.</dd>
       <dt>Busca</dt><dd>Também acha por nome, projeto ou pasta.</dd>
+      <dt>Menu do cartão</dt><dd>Clique com o <b>botão direito</b> no cartão, ou no <b>⋯</b>: enviar uma instrução sem abrir o terminal, salvar o contexto, ver os documentos do projeto e o resto das ações.</dd>
       <dt>Lista</dt><dd>Uma linha por terminal. P, M e G mudam o tamanho dos cartões.</dd>
       <dt>Ordenar</dt><dd>Por estado, número, nome, projeto ou na sua ordem. A ordem só muda aqui no menu; o cartão só se arrasta em “minha ordem”.</dd>
     </dl>
@@ -220,6 +227,7 @@
       <dt class="est e-pronto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pronto"/></svg>Pronto</dt><dd>Terminou e espera o seu <b>OK</b> para ir para Pode fechar.</dd>
       <dt class="est e-trabalhando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trabalhando"/></svg>Trabalhando</dt><dd>O Claude ou o Codex está agindo agora. Se ficar muito tempo sem gravar nada, o cartão ganha o aviso <b>sem sinal há X min</b>: abra e confira.</dd>
       <dt class="est e-fundo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fundo"/></svg>Rodando no fundo</dt><dd>O Claude parou, mas um comando dele continua.</dd>
+      <dt class="est e-separado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-separado"/></svg>Em outra janela</dt><dd>Você abriu com <b>⧉ Separar</b>. Fica neste grupo, e não em Esperando você; o estado dele continua escrito no cartão. <b>Trazer de volta</b> devolve ao grupo de antes.</dd>
       <dt class="est e-depois"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-depois"/></svg>Ver depois</dt><dd>Você separou a pergunta com o botão <b>Ver depois</b>. Se a conversa andar e perguntar de novo, volta sozinha para Esperando você.</dd>
       <dt class="est e-parado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-parado"/></svg>Parado</dt><dd>Parou, sem perguntar nada nem dizer que pode fechar.</dd>
       <dt class="est e-fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fechar"/></svg>Pode fechar</dt><dd>Terminou, não tem pergunta e avisou que pode fechar.</dd>
@@ -275,6 +283,17 @@
     </dl>
   </div>
   <div class="linha-botoes"><button type="button" class="acao" data-fechar>Entendi</button></div>
+</dialog>
+
+<dialog id="instruir">
+  <form id="form-instruir">
+    <h2>Enviar instrução</h2>
+    <label for="instruir-texto" id="instruir-para"></label>
+    <textarea id="instruir-texto" rows="4" maxlength="4000" required></textarea>
+    <p class="dica" id="instruir-dica"></p>
+    <p class="erro" id="instruir-erro" role="alert"></p>
+    <div class="linha-botoes"><button type="button" data-fechar>Cancelar</button><button class="acao" id="instruir-enviar" title="Ctrl+Enter">Enviar</button></div>
+  </form>
 </dialog>
 
 <dialog id="cor">

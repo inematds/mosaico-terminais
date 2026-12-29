@@ -10,6 +10,7 @@ import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
 import { guardar } from './anexo.mjs';
+import { SALVAR_CONTEXTO } from './instruir.mjs';
 import { criarApps, ehApp } from './apps.mjs';
 import { criarArquivos } from './arquivos.mjs';
 import { configChat } from './chat.mjs';
@@ -20,7 +21,7 @@ import { criarCotasCodex } from './codex.mjs';
 import { canais } from './canais.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
-import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, chat, conversas, encerrar, fecharVazias, focar, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
+import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, chat, conversas, encerrar, fecharVazias, focar, instruir, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -110,6 +111,7 @@ async function corpoDe(req, max = 20000) { req.setEncoding('utf8'); let t = ''; 
 
 function paginaDe(rel) { const f = arquivos.dentro(rel); if (!/\.html?$/i.test(f)) throw new Aviso('Só página .html abre no navegador.'); return f; }
 const reabrindo = new Set();
+const DOCUMENTOS = ['CONTINUAR.md', 'FALHAS.md', 'LESSONS.md', 'CLAUDE.md'];
 const ACOES = {
   '/api/novo': (b) => novo(b),
   // só abre o que está na lista: o modelo vai para a linha de comando
@@ -126,6 +128,17 @@ const ACOES = {
     const agora = c?.tmux && await tmux('display-message', '-p', '-t', `=${c.tmux}:`, '#{pane_current_path}').then((t) => t.trim(), () => null);
     return arquivos.achar(b.texto, [agora, c?.pasta, c?.ativo && path.join(PROJETOS, c.ativo)]);
   },
+  // no menu do cartão: os documentos do projeto em que ele mexe ou, se não houver nenhum lá, os da pasta onde abriu
+  '/api/documentos': async (b) => {
+    const c = (await retrato()).cartoes.find((x) => x.id === b.id);
+    if (!c) throw new Aviso('Este terminal não está mais aberto.');
+    for (const p of [c.ativo && path.join(PROJETOS, c.ativo), c.pasta]) {
+      const l = !p ? [] : DOCUMENTOS.flatMap((nome) => { try { return [{ nome, ...arquivos.achar(path.join(p, nome), []) }]; } catch { return []; } });
+      if (l.length) return { projeto: path.basename(p), documentos: l };
+    }
+    return { projeto: null, documentos: [] };
+  },
+  '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : instruir(b.id, b.sid, b.texto)),
   '/api/app-encerrar': (b) => apps.encerrar(b.id),
   '/api/app-colar': (b) => apps.colar(b),
   '/api/app-copiado': (b) => apps.copiado(b),

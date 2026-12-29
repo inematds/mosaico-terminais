@@ -1,3 +1,8 @@
+## 1.29.17 (29/12/2026)
+**Menu do cartão**, com o botão direito ou o **⋯**: **Enviar instrução** ao Claude sem abrir o terminal, **Salvar contexto**, **Documentos** do projeto, Arquivos, Ver depois ou OK, Separar e Encerrar. A instrução só vai quando a linha de digitar está livre: com uma escolha aberta ou um texto seu não enviado, ela é recusada. Dentro do terminal, o botão direito continua sendo o do navegador, para colar.
+
+Grupo **Em outra janela**: o terminal aberto com **⧉ Separar** sai de **Esperando você** e fica à parte, com o estado dele ainda escrito no cartão.
+
 ## 1.28.17 (29/12/2026)
 Colar pelo **botão direito** no terminal não divide mais a tela: o clique abria também um menu do tmux, escondido, e o começo do endereço (`/h`) virava o comando dele de dividir. Agora só abre o menu do navegador.
 

@@ -39,7 +39,8 @@ This kit lets you follow and control several terminals without hunting for tabs.
 - **Live grid:** state, open question, context, model and account of each terminal.
 - **Quota for each account:** at the top, how much of Claude and Codex has been used, in the 5-hour window and in the week, and when it resets.
 - **Robôs e vigias (Robots and watchers):** what runs without a screen. Each Claude or Codex called by a program, with the request it received, the last thing it did and who triggered it; plus the machine's schedules and services.
-- **Separar (Pop out):** opens a terminal in its own window, to move to another monitor; **Trazer de volta** (Bring back) closes it. Works between windows of the same browser.
+- **Separar (Pop out):** opens a terminal in its own window, to move to another monitor; **Trazer de volta** (Bring back) closes it. While it is detached, the card stays in the **Em outra janela** (In another window) group, outside Esperando você (Waiting for you). Works between windows of the same browser.
+- **Card menu:** right-click the card, or use **⋯**: **Enviar instrução** (Send instruction) to Claude without opening the terminal, **Salvar contexto** (Save context), the project's **Documentos** (Documents) (CONTINUAR, FALHAS, LESSONS and CLAUDE), Files, Detach and End. The instruction is not sent if there is a choice open on the screen or text of yours that has not been sent yet.
 - **Pronto (Ready):** finished terminals wait apart until you click **OK**; only then do they move to Pode fechar (Safe to close).
 - **Chats on top:** terminals opened with the Chat button have their own group. The order only changes from the **Ordenar** (Sort) menu.
 - **Ver depois (See later):** a button sets aside the question you don't want to answer now. If the conversation moves on and asks again, it goes back to Esperando você (Waiting for you) on its own.
@@ -89,7 +90,7 @@ Only conversations go to tmux; `-p`, subcommands, robots and sessions with an AP
 1. ⚙️ **Install** (once): `./mosaico.sh instalar`. It starts the `mosaico-terminais` service, which comes back on its own after the machine restarts; if a command is missing for that, the installer shows it.
 2. 🧠 **Get the access code**: `./mosaico.sh codigo`. Each browser asks once and remembers for 30 days.
 3. 🧠 **Open**: `http://127.0.0.1:8796` in RDP. From outside, with Tailscale on in the device, the address that `./mosaico.sh endereco` shows.
-4. 🧠 **Look at the grid** (the **Ajuda** (Help) button explains everything right on the screen): the cards are grouped into Chats (on top), Esperando você, Pronto (Ready), Trabalhando (Working), Rodando no fundo (Running in the background), Ver depois, Parado (Idle), Pode fechar and Sem Claude (No Claude).
+4. 🧠 **Look at the grid** (the **Ajuda** (Help) button explains everything right on the screen): the cards are grouped into Chats (on top), Esperando você, Pronto (Ready), Trabalhando (Working), Rodando no fundo (Running in the background), Em outra janela (In another window), Ver depois, Parado (Idle), Pode fechar and Sem Claude (No Claude).
 5. 🧠 **Set aside** what can wait until later: **Ver depois**, on the card or in full screen. **Voltar à fila** (Back to the queue) undoes it.
 6. 🧠 **See what runs without a screen**: the **Robôs e vigias** button, in the quota row. Click a line for the details.
 7. 🧠 **Tidy up** the grid: drag the cards (on mobile, by the ⠿ handle; on the keyboard, `Alt`+arrows), choose under **Ordenar** (Sort) and use **Personalizar** (Customize) for information and colors. **Lista** (List) swaps the cards for one line each; in the search box, `Enter` opens the first match.

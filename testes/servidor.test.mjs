@@ -97,6 +97,17 @@ test('abre, digita, sobrevive ao servidor e encerra', async () => {
   assert.equal((await pede('/api/trazer', { corpo: { id: j.id } })).status, 409);
   assert.equal((await pede('/api/encerrar', { corpo: { id: j.id } })).status, 200); assert.throws(() => tmux('has-session', '-t', '=' + nome));
 });
+test('menu do cartão: instrução não entra num bash, e documentos são só os que existem no projeto', async () => {
+  const { j } = await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'bash' } }), nome = j.id.slice(2);
+  for (const corpo of [{ id: j.id, texto: 'touch nao-devia' }, { id: j.id, contexto: true }, { id: 't:nao-existe', texto: 'x' }, { id: j.id, texto: '' }]) assert.equal((await pede('/api/instruir', { corpo })).status, 409);
+  assert.ok(!tmux('capture-pane', '-p', '-t', `=${nome}:`).includes('nao-devia'));
+  const p = path.join(tmp, 'p/projeto-a'), docs = async () => (await pede('/api/documentos', { corpo: { id: j.id } })).j;
+  assert.deepEqual((await docs()).documentos, []);
+  fs.writeFileSync(path.join(p, 'FALHAS.md'), 'x'); fs.writeFileSync(path.join(tmp, 'fora.md'), 'x'); fs.symlinkSync(path.join(tmp, 'fora.md'), path.join(p, 'CLAUDE.md'));   // atalho para fora não aparece
+  const d = await docs(); assert.equal(d.projeto, 'projeto-a'); assert.deepEqual(d.documentos, [{ nome: 'FALHAS.md', em: 'projeto-a/FALHAS.md' }]);
+  assert.equal((await pede('/api/documentos', { corpo: { id: 't:nao-existe' } })).status, 409);
+  await pede('/api/encerrar', { corpo: { id: j.id } });
+});
 test('anexo: PDF e zip são guardados com nome limpo; outro tipo, grande demais, sem login ou de fora são recusados', async () => {
   const manda = (nome, body, cab = {}) => fetch(`${U}/api/anexo?nome=${encodeURIComponent(nome)}`, { method: 'POST', body, headers: { Origin: U, Cookie: cookie, ...cab } }).then(async (r) => ({ status: r.status, j: await r.json() }));
   const r = await manda('../../meu arquivo; rm $(x).pdf', 'conteudo'); assert.equal(r.status, 200);
