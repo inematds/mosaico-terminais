@@ -166,7 +166,7 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
   // no terminal completo quem diz é o processo; na aba do RDP, só a tela
   const cx = !sessao && (!!codex || (tipo === 'rdp' && ehCodex(texto)));
   return {
-    id, tipo, sid: sessao?.sessionId ?? null,
+    id, tipo, sid: sessao?.sessionId ?? null, proc: sessao ? `${sessao.pid}:${sessao.procStart ?? sessao.startedAt ?? ''}` : null,
     nome: sessao?.name || nome || limparTitulo(titulo) || 'Terminal',
     estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao, codex: cx }),
     codex: cx,

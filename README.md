@@ -43,6 +43,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Menu do cartão:** botão direito no cartão, ou o **⋯**: **Enviar instrução** ao Claude sem abrir o terminal, **Salvar contexto**, **Documentos** do projeto (CONTINUAR, FALHAS, LESSONS e CLAUDE), Arquivos, Separar e Encerrar. A instrução não é enviada se houver uma escolha aberta na tela ou um texto seu ainda não enviado.
 - **Pronto:** quem terminou fica à parte até você dar **OK**; só então vai para Pode fechar.
 - **Chats no topo:** os terminais abertos pelo botão Chat têm um grupo próprio. A ordem só muda pelo menu **Ordenar**.
+- **Prioridade:** o botão **☆ Prioridade** põe o terminal num grupo no topo da grade. Ele fica lá em qualquer estado e só sai quando você clica de novo em **★ Prioridade**.
 - **Ver depois:** um botão separa a pergunta que você não quer responder agora. Se a conversa andar e perguntar de novo, ela volta sozinha para Esperando você.
 - **Um número para cada terminal:** fixo, igual em todos os aparelhos. Digite o número na busca e dê `Enter` para abrir.
 - **Lista para achar rápido:** uma linha por terminal, com busca por número, nome, projeto ou pasta.
@@ -90,7 +91,7 @@ Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de 
 1. ⚙️ **Instalar** (uma vez): `./mosaico.sh instalar`. Sobe o serviço `mosaico-terminais`, que volta sozinho depois de reiniciar a máquina; se faltar um comando para isso, o instalador mostra.
 2. 🧠 **Pegar o código de acesso**: `./mosaico.sh codigo`. Cada navegador pede uma vez e lembra por 30 dias.
 3. 🧠 **Abrir**: `http://127.0.0.1:8796` no RDP. De fora, com o Tailscale ligado no aparelho, o endereço que `./mosaico.sh endereco` mostra.
-4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Chats (no topo), Esperando você, Pronto, Trabalhando, Rodando no fundo, Em outra janela, Ver depois, Parado, Pode fechar e Sem Claude.
+4. 🧠 **Olhar a grade** (o botão **Ajuda** explica tudo na própria tela): os cartões ficam agrupados em Prioridade e Chats (no topo), Esperando você, Pronto, Trabalhando, Rodando no fundo, Em outra janela, Ver depois, Parado, Pode fechar e Sem Claude.
 5. 🧠 **Separar** o que fica para mais tarde: **Ver depois**, no cartão ou na tela cheia. **Voltar à fila** desfaz.
 6. 🧠 **Ver o que roda sem tela**: o botão **Robôs e vigias**, na linha das cotas. Clique numa linha para os detalhes.
 7. 🧠 **Arrumar** a grade: arraste os cartões (no celular, pela alça ⠿; no teclado, `Alt`+setas), escolha em **Ordenar** e use **Personalizar** para informações e cores. **Lista** troca os cartões por uma linha cada; na busca, `Enter` abre o primeiro achado.
@@ -153,7 +154,7 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `sinal.mjs`: acha o Codex de cada terminal completo e vê há quanto tempo a conversa não grava nada. Em **Trabalhando** por 12 minutos sem registro, o cartão ganha **sem sinal há X min** (`MOSAICO_SILENCIO_MIN` muda o tempo). O estado do Codex vem do título e da tela: aprovação e `Sua resposta:` vão para **Esperando você**.
 - `numeros.mjs`: dá a cada terminal o menor número livre e guarda em `.state/numeros.json`. O número acompanha a conversa em **Trazer para cá** e em **Recuperar o que caiu**; quem fecha solta o número depois de uma hora.
 - `projeto.mjs`: descobre o projeto pelos arquivos das últimas 150 ações de cada conversa do Claude, lendo só o fim do histórico, nesta máquina. É uma estimativa: conversa curta ou que mexe em vários pode sair com o nome errado. Para corrigir, abra o terminal e use **Projeto**, ou rode `./mosaico.sh projeto 12 nome-certo` (12 é o número do terminal; dentro de um terminal do Mosaico, dispensa o número). `auto` volta ao automático. A correção vale para a conversa; depois de `/clear` começa outra.
-- `depois.mjs`: guarda em `.state/depois.json` as conversas separadas em **Ver depois**, iguais em todos os aparelhos. A separação acaba quando a conversa volta a trabalhar ou aparece outra pergunta.
+- `depois.mjs`: guarda em `.state/prioridade.json` os terminais em **Prioridade** e em `.state/depois.json` as conversas separadas em **Ver depois**, iguais em todos os aparelhos. A separação acaba quando a conversa volta a trabalhar ou aparece outra pergunta.
 - `preferencias.mjs`: guarda ordem, informações e cores em `.state/preferencias.json`.
 - `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, só a lista das conversas é anotada.
 - `apps.mjs`, `programas.mjs` e `deploy/app.sh`: o **Abrir app**. Cada app roda num serviço próprio do systemd, com tela virtual (Xvfb) e até 4 GB de memória; o noVNC mostra a tela na página. O navegador tem um perfil por vaga. Reiniciar o Mosaico não fecha; reiniciar a máquina fecha, mas os logins ficam. A lista vem do menu da máquina, sem ajustes do sistema, som e vídeo. O **Desktop** é um espelho (`x11vnc`) da sessão aberta no RDP e não ocupa vaga.

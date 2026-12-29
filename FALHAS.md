@@ -1,5 +1,6 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-29 | na Lista, "sem commit" ficava por cima do nome: o aviso dividia uma coluna fixa com o número e o estado | coluna própria para os avisos, medida em 6 larguras com todos os casos | infra |
 | 2026-12-29 | colar um zip pelo botão direito dividia o terminal em dois: o clique abria também o menu do tmux, e o "h" de `/home` era o atalho de dividir | a página não manda mais o botão direito para o tmux | infra |
 | 2026-12-28 | com agentes no fundo o Claude grava `busy` mesmo parado: o cartão ficava em **Trabalhando** e escondia a pergunta aberta | ler a última linha da conversa ("Waiting for N … to finish"), com telas reais no teste | infra |
 | 2026-12-28 | sessão com pergunta aberta em "🧠 precisa de você" aparecia em **Pronto**: "Pode fechar o terminal" vencia, e só "Sua resposta:" contava como pergunta | 🧠 com "?" ou "Sem resposta, assumo" conta como pergunta, com teste do texto real | prompt \| infra |

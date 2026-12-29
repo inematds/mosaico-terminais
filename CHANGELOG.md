@@ -1,3 +1,9 @@
+## 1.30.18 (29/12/2026)
+Grupo **Prioridade**, no topo da grade: o botão **☆ Prioridade** (no cartão, no menu e no terminal aberto) põe o terminal lá, e ele só sai quando você clica de novo. Não vai para Esperando você, Pronto nem outro grupo; o estado continua escrito no cartão. Vale em todos os aparelhos e sobrevive a `/clear`, ao Claude fechado e ao reinício.
+
+## 1.29.18 (29/12/2026)
+**Lista** reorganizada: os avisos **sem commit**, **sem push** e **sem sinal** ganharam coluna própria e não ficam mais por cima do nome. A coluna do projeto mostra onde a conversa mexe e, sem isso, a pasta onde abriu. Em tela média, o projeto vai para baixo do nome; no celular, os avisos ficam na linha de baixo.
+
 ## 1.29.17 (29/12/2026)
 **Menu do cartão**, com o botão direito ou o **⋯**: **Enviar instrução** ao Claude sem abrir o terminal, **Salvar contexto**, **Documentos** do projeto, Arquivos, Ver depois ou OK, Separar e Encerrar. A instrução só vai quando a linha de digitar está livre: com uma escolha aberta ou um texto seu não enviado, ela é recusada. Dentro do terminal, o botão direito continua sendo o do navegador, para colar.
 

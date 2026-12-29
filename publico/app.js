@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const ESTADOS = [['esperando', 'Esperando você'], ['pronto', 'Pronto'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['separado', 'Em outra janela'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
+const ESTADOS = [['prioridade', 'Prioridade'], ['esperando', 'Esperando você'], ['pronto', 'Pronto'], ['trabalhando', 'Trabalhando'], ['fundo', 'Rodando no fundo'], ['separado', 'Em outra janela'], ['depois', 'Ver depois'], ['parado', 'Parado'], ['fechar', 'Pode fechar'], ['livre', 'Sem Claude']];
 const NOMES = Object.fromEntries(ESTADOS);
 let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
 let criando = null;   // nome da pasta a criar
@@ -134,11 +134,11 @@ function emOrdem() {
   const lugar = new Map((prefs().ordem || []).map((id, i) => [id, i]));
   return [...dados.cartoes].sort((a, b) => (lugar.get(a.id) ?? 1e6) - (lugar.get(b.id) ?? 1e6));
 }
-/** Guarda a ordem que está na tela. Os escondidos pelo filtro ou pela busca não saem do lugar. */
+/** Guarda a ordem que está na tela. Cada grupo só troca os próprios lugares: Prioridade e Chats não passam à frente do resto, e os escondidos ficam onde estavam. */
 async function guardarOrdem() {
-  const naTela = [...document.querySelectorAll('#grade .cartao')].map((n) => n.dataset.id), set = new Set(naTela);
-  let i = 0;
-  const ids = emOrdem().map((c) => (set.has(c.id) ? naTela[i++] : c.id)).filter(Boolean);
+  const doGrupo = new Map();
+  for (const s of document.querySelectorAll('#grade section')) { const l = [...s.querySelectorAll('.cartao[data-id]')].map((n) => n.dataset.id); for (const id of [...l]) doGrupo.set(id, l); }
+  const ids = emOrdem().map((c) => doGrupo.get(c.id)?.shift() ?? c.id);
   try { await preferir({ ordem: ids }, (p) => { p.ordem = ids; }); } catch (e) { alerta(`Não guardei a ordem: ${e.message}`); }
 }
 
@@ -168,7 +168,7 @@ function mover(e) {
 }
 function encaixar() {
   const alvo = document.elementFromPoint(...pega.ponto)?.closest('#grade .cartao');
-  if (!alvo || alvo === pega.n) return;
+  if (!alvo || alvo === pega.n || alvo.closest('section') !== pega.n.closest('section')) return;   // Prioridade e Chats não se misturam com o resto
   const todos = [...document.querySelectorAll('#grade .cartao')];
   const depois = todos.indexOf(pega.n) < todos.indexOf(alvo);
   alvo[depois ? 'after' : 'before'](pega.n);
@@ -198,7 +198,7 @@ function moverTecla(e) {                                     // Alt+setas move o
   if (!e.altKey || !passo || ordenar !== 'minha') return;
   e.preventDefault();
   const n = e.currentTarget, todos = [...document.querySelectorAll('#grade .cartao')], alvo = todos[todos.indexOf(n) + passo];
-  if (!alvo) return;
+  if (!alvo || alvo.closest('section') !== n.closest('section')) return;
   alvo[passo > 0 ? 'after' : 'before'](n); $('grade').ordem = null; guardarOrdem(); n.focus();
 }
 
@@ -211,6 +211,13 @@ async function separar(id) {
   try { await api('/api/depois', { id, sim: antes === 'esperando' }); } catch (e) { const x = acharCartao(id); if (x && x.estado === c.estado) x.estado = antes; desenhar(); alerta(e.message); }
 }
 
+const podePriorizar = (c) => c.tipo === 'tmux' || !!c.sid;       // aba do RDP sem Claude não dá para reconhecer depois
+/** Prioridade: grupo do dono. O cartão só entra e só sai por aqui, em qualquer estado. */
+async function priorizar(id) {
+  const c = acharCartao(id), sim = !c?.prioridade; if (!c) return;
+  c.prioridade = sim; desenhar();
+  try { await api('/api/prioridade', { id, sim }); } catch (e) { const x = acharCartao(id); if (x) x.prioridade = !sim; desenhar(); alerta(e.message); }
+}
 async function darOk(id) {
   const c = acharCartao(id);
   if (c?.estado !== 'pronto') return;
@@ -223,13 +230,12 @@ async function darOk(id) {
 const SOLTO = new URLSearchParams(location.search).has('solto') && decodeURIComponent(location.hash.slice(1));
 const fora = new Set(), radio = new BroadcastChannel('mosaico-janelas');
 const janela = (id) => 'mosaico-' + id;
-/** Onde o cartão fica na grade: quem está em outra janela sai de Esperando você; o estado dele continua escrito no cartão. */
-const grupoDe = (c) => (fora.has(c.id) ? 'separado' : c.estado);
+/** Onde o cartão fica na grade: Prioridade vence tudo, e quem está em outra janela sai de Esperando você. O estado continua escrito no cartão. */
+const grupoDe = (c) => (c.prioridade ? 'prioridade' : fora.has(c.id) ? 'separado' : c.estado);
 const avisarSolto = () => radio.postMessage({ solto: SOLTO });
 radio.onmessage = ({ data: m }) => {
   if (SOLTO) { if (m.quem) avisarSolto(); else if (m.voltar === SOLTO) window.close(); return; }
   if (m.solto && !fora.has(m.solto)) { fora.add(m.solto); if (aberto === m.solto) fecharFoco(); } else if (!m.saiu || !fora.delete(m.saiu)) return;
-  if (filtro === 'separado' && !fora.size) filtro = null;      // voltou o último: o filtro deixaria a grade vazia
   if (dados?.cartoes) desenhar();
 };
 if (SOLTO) { document.body.classList.add('solto'); addEventListener('pagehide', () => radio.postMessage({ saiu: SOLTO })); avisarSolto(); }
@@ -244,8 +250,8 @@ const trazerDeVolta = (id) => radio.postMessage({ voltar: id });
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
 function cartao(c) {
   let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4); } else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
-  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id)]);
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4); } else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id), c.prioridade]);
   if (n.marca === marca) return n;
   n.marca = marca;
   n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (c.semSinal ? ' mudo' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
@@ -253,7 +259,7 @@ function cartao(c) {
   const mudou = i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null;
   n.replaceChildren(
     el('span', { className: 'c-topo' },
-      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado), c.semSinal && el('span', { className: 'c-mudo', title: 'Está como Trabalhando, mas não grava nada há esse tempo. Abra e confira.' }, `sem sinal há ${c.semSinal} min`), c.git && el('span', { className: 'c-git', title: 'A pasta do projeto não está atualizada no GitHub' }, c.git)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
+      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado)), (c.semSinal || c.git) && el('span', { className: 'c-avisos' }, c.semSinal && el('span', { className: 'c-mudo', title: 'Está como Trabalhando, mas não grava nada há esse tempo. Abra e confira.' }, `sem sinal há ${c.semSinal} min`), c.git && el('span', { className: 'c-git', title: 'A pasta do projeto não está atualizada no GitHub' }, c.git)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
       el('span', { className: 'c-nome' }, c.nome),
       mostra('ativo') && c.ativo && el('span', { className: 'c-ativo', title: 'Projeto em que mais mexe' }, c.ativo),
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
@@ -282,7 +288,7 @@ function acoesDoMenu(c) {
       ['enviar', 'Enviar instrução', () => pedirInstrucao(c.id), !claude && semClaude],
       ['salvar', 'Salvar contexto', () => salvarContexto(c.id), !claude ? semClaude : c.estado === 'trabalhando' && 'Espere a resposta terminar']],
     [['arquivo', 'Documentos', null], ['pasta', 'Arquivos', () => arquivosDoTerminal(acharCartao(c.id) || c)]],
-    [DEPOIS[c.estado] && ['depois', DEPOIS[c.estado][0], () => separar(c.id)], c.estado === 'pronto' && ['pronto', 'OK, já vi', () => darOk(c.id)],
+    [['prioridade', c.prioridade ? 'Tirar da Prioridade' : 'Pôr em Prioridade', () => priorizar(c.id), !podePriorizar(c) && 'Aba do RDP sem Claude'], DEPOIS[c.estado] && ['depois', DEPOIS[c.estado][0], () => separar(c.id)], c.estado === 'pronto' && ['pronto', 'OK, já vi', () => darOk(c.id)],
       !longe && ['janela', 'Separar em outra janela', () => abrirJanela(c.id)]],
     [podeEncerrar && ['sair', 'Encerrar', () => pedirEncerrar(acharCartao(c.id))]],
   ].map((g) => g.filter(Boolean)).filter((g) => g.length);
@@ -361,13 +367,15 @@ function acoesCartao(c) {
     c.estado === 'fechar' && bt('Encerrar', 'Fecha o Claude e o terminal', ' c-encerrar'),
     c.tipo === 'rdp' && c.estado === 'livre' && bt('Fechar abas vazias', 'Fecha todas as abas do RDP que não têm nada rodando', ' c-vazias'),
     bt('⧉ Separar', 'Abre este terminal numa janela só dele, para levar a outro monitor', ' c-janela b-janela')].filter(Boolean);
+  if (podePriorizar(c)) l.push(el('span', { className: 'c-depois c-prio' + (c.prioridade ? ' ligada' : ''), title: c.prioridade ? 'Tirar da Prioridade: volta ao grupo do estado dele' : 'Pôr em Prioridade: fica no grupo do topo até você tirar' }, c.prioridade ? '★' : '☆', el('span', {}, ' Prioridade')));
   l.push(bt('⋯', 'Mais ações (ou clique com o botão direito no cartão)', ' c-mais'));
   return el('span', { className: 'c-sep' }, ...l);
 }
 function desenhar() {
   botaoCaidas(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
   const conta = (e) => dados.cartoes.filter((c) => grupoDe(c) === e).length;
-  const esperando = conta('esperando');
+  if (['prioridade', 'separado'].includes(filtro) && !conta(filtro)) filtro = null;   // saiu o último: o filtro deixaria a grade vazia
+  const esperando = dados.cartoes.filter((c) => c.estado === 'esperando' && !fora.has(c.id)).length;   // no título da aba, a prioridade que espera você também conta
   document.title = (dados.cartoes.some((c) => c.semSinal) ? '⚠ ' : '') + (esperando ? `(${esperando}) ` : '') + 'Mosaico';
   if ($('filtros').marca !== (filtro + ESTADOS.map(([e]) => conta(e)))) {
     $('filtros').marca = filtro + ESTADOS.map(([e]) => conta(e));
@@ -385,8 +393,8 @@ function desenhar() {
   const n = Number(q.match(/^#?(\d+)$/)?.[1]), porNumero = dados.cartoes.some((c) => c.numero === n);   // número que existe vence texto e filtro
   const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || grupoDe(c) === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
   const foco = document.activeElement;
-  const chats = lista.filter(ehChat), resto = lista.filter((c) => !ehChat(c));   // os chats ficam à parte, no topo, em qualquer ordem
-  const secoes = [['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, resto.filter((c) => grupoDe(c) === e)]) : [[chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
+  const prio = lista.filter((c) => c.prioridade), chats = lista.filter((c) => !c.prioridade && ehChat(c)), resto = lista.filter((c) => !c.prioridade && !ehChat(c));   // prioridade e chats ficam à parte, no topo, em qualquer ordem
+  const secoes = [['Prioridade', prio], ['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, resto.filter((c) => grupoDe(c) === e)]) : [[prio.length || chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
   const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
   const prontos = secoes.map(([nome, l]) => [nome, l.map(cartao)]);
   if ($('grade').ordem !== ordem && !pega?.movendo) {          // no meio do arrasto a grade não se mexe sozinha
@@ -502,12 +510,18 @@ function atualizarFoco() {
   // no terminal completo a pergunta já está na tela; no espelho ela ajuda, sobretudo no celular
   $('foco-pergunta').hidden = !(c.pergunta && c.tipo === 'rdp');
   if (c.pergunta) $('foco-pergunta').replaceChildren(el('b', {}, 'Pergunta:'), c.pergunta);
-  const chave = c.id + c.tipo + c.estado;
+  const chave = c.id + c.tipo + c.estado + !!c.prioridade;
   if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(botaoJanela(c), ...acoes(c)); }
   if (!palco) { if (c.tipo === 'tmux') completo(c); else espelho(c); }
   palco.atualizar?.(c);
 }
 function acoes(c) {
+  if (!podePriorizar(c)) return acoesDoEstado(c);
+  const p = el('button', { type: 'button', className: 'b-prio' + (c.prioridade ? ' ligada' : ''), title: c.prioridade ? 'Tirar da Prioridade' : 'Fica no grupo do topo até você tirar' }, c.prioridade ? '★ Prioridade' : '☆ Prioridade');
+  p.setAttribute('aria-pressed', !!c.prioridade); p.onclick = () => priorizar(c.id);
+  return [p, ...acoesDoEstado(c)];
+}
+function acoesDoEstado(c) {
   if (c.estado === 'pronto') {
     const ok = el('button', { type: 'button', className: 'acao', title: 'Já vi: vai para Pode fechar' }, 'OK'); ok.onclick = () => darOk(c.id);
     return [ok, ...acoesDe(c)];

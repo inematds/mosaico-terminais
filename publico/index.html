@@ -26,6 +26,7 @@
   <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M4 12 20 5l-5.5 15-3-6.5ZM11.5 13.5 20 5"/></symbol>
   <symbol id="i-salvar" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5ZM8.5 4v5h6V4M8.5 20v-6h7v6"/></symbol>
   <symbol id="i-janela" viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"/></symbol>
+  <symbol id="i-prioridade" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/></symbol>
   <symbol id="i-separado" viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0"/></symbol>
   <symbol id="i-grade" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
@@ -62,7 +63,7 @@
     <button id="abrir-chat">Chat</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
-  <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button><ul id="legenda" aria-label="O que as cores querem dizer"><li class="e-esperando" title="amarelo"><i></i>Esperando você</li><li class="e-pronto" title="turquesa"><i></i>Pronto: falta o seu OK</li><li class="e-trabalhando" title="azul"><i></i>Trabalhando</li><li class="e-fundo" title="lilás"><i></i>Rodando no fundo</li><li class="e-separado" title="rosa"><i></i>Em outra janela</li><li class="e-depois" title="areia"><i></i>Ver depois</li><li class="e-parado" title="verde"><i></i>Parado</li><li class="e-fechar" title="cinza claro"><i></i>Pode fechar</li><li class="e-livre" title="cinza"><i></i>Sem Claude</li><li class="e-alerta" title="laranja"><i></i>Sem sinal ou sem push</li><li class="e-erro" title="vermelho"><i></i>Contexto cheio (70%+)</li></ul></div>
+  <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button><ul id="legenda" aria-label="O que as cores querem dizer"><li class="e-prioridade" title="verde-limão"><i></i>Prioridade</li><li class="e-esperando" title="amarelo"><i></i>Esperando você</li><li class="e-pronto" title="turquesa"><i></i>Pronto: falta o seu OK</li><li class="e-trabalhando" title="azul"><i></i>Trabalhando</li><li class="e-fundo" title="lilás"><i></i>Rodando no fundo</li><li class="e-separado" title="rosa"><i></i>Em outra janela</li><li class="e-depois" title="areia"><i></i>Ver depois</li><li class="e-parado" title="verde"><i></i>Parado</li><li class="e-fechar" title="cinza claro"><i></i>Pode fechar</li><li class="e-livre" title="cinza"><i></i>Sem Claude</li><li class="e-alerta" title="laranja"><i></i>Sem sinal ou sem push</li><li class="e-erro" title="vermelho"><i></i>Contexto cheio (70%+)</li></ul></div>
   </div>
   <p id="aviso" role="status" hidden></p>
   <nav id="visoes" aria-label="O que mostrar no centro">
@@ -223,6 +224,7 @@
     </dl>
     <h3>O que cada estado quer dizer</h3>
     <dl>
+      <dt class="est e-prioridade"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prioridade"/></svg>Prioridade</dt><dd>Você marcou com <b>☆ Prioridade</b>. Fica no topo da grade, em qualquer estado, até você clicar de novo em <b>★ Prioridade</b>. O estado dele continua escrito no cartão. Numa aba do RDP, vale enquanto o Claude estiver aberto nela.</dd>
       <dt class="est e-esperando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-esperando"/></svg>Esperando você</dt><dd>Fez uma pergunta e quer a sua resposta.</dd>
       <dt class="est e-pronto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pronto"/></svg>Pronto</dt><dd>Terminou e espera o seu <b>OK</b> para ir para Pode fechar.</dd>
       <dt class="est e-trabalhando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trabalhando"/></svg>Trabalhando</dt><dd>O Claude ou o Codex está agindo agora. Se ficar muito tempo sem gravar nada, o cartão ganha o aviso <b>sem sinal há X min</b>: abra e confira.</dd>

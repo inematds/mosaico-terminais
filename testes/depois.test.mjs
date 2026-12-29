@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { criarDepois, criarOk } from '../depois.mjs';
+import { criarDepois, criarOk, criarPrioridade } from '../depois.mjs';
 
 const raiz = path.resolve(import.meta.dirname, '..'), PORTA = 18795, U = `http://127.0.0.1:${PORTA}`, SOQ = `mosaico-depois-${process.pid}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mosaico-depois-')), casa = path.join(tmp, 'casa'), pasta = path.join(tmp, 'p/projeto-a');
@@ -44,7 +44,12 @@ test('separa, guarda, volta a pedido e volta sozinha quando pergunta de novo', a
   for (const ruim of [{ id: 't:um' }, { id: 't:um', sim: 1 }, { id: 't:nada', sim: true }]) assert.equal(await pede(ruim), 409);
   assert.equal(await pede({ id: 't:um', sim: true }), 200); assert.equal(await estado(), 'depois'); assert.equal(await pede({ id: 't:um', sim: true }), 200);
   assert.equal(await pede({ id: 't:um', sim: false }), 200); assert.equal(await estado(), 'esperando');
-  await pede({ id: 't:um', sim: true }); sessao('busy', 2); assert.equal(await estado(), 'trabalhando'); assert.equal(await pede({ id: 't:um', sim: true }), 409);
+  // prioridade: marcada, não muda com o estado e só sai a pedido
+  const prio = async () => (await fetch(U + '/api/estado', { headers: cab }).then((r) => r.json())).cartoes.find((c) => c.id === 't:um')?.prioridade;
+  const marca = (o) => fetch(U + '/api/prioridade', { method: 'POST', headers: cab, body: JSON.stringify(o) }).then((r) => r.status);
+  for (const ruim of [{ id: 't:um' }, { id: 't:um', sim: 'x' }, { id: 't:nada', sim: true }]) assert.equal(await marca(ruim), 409);
+  assert.equal(await prio(), undefined); assert.equal(await marca({ id: 't:um', sim: true }), 200); assert.equal(await prio(), true); assert.equal(await estado(), 'esperando');
+  await pede({ id: 't:um', sim: true }); sessao('busy', 2); assert.equal(await prio(), true); assert.equal(await marca({ id: 't:um', sim: false }), 200); assert.equal(await prio(), undefined); assert.equal(await estado(), 'trabalhando'); assert.equal(await pede({ id: 't:um', sim: true }), 409);
   sessao('idle', 3); assert.equal(await estado(), 'esperando');
 });
 
@@ -54,4 +59,28 @@ test('quem terminou fica em Pronto até o OK, e o OK acaba quando a conversa vol
   assert.equal(ver('fechar', 1), 'pronto'); p.dar('a', { desde: 1 }); assert.equal(ver('fechar', 1), 'fechar');
   p = criarOk(d); assert.equal(ver('fechar', 1), 'fechar');          // sobrevive ao reinício
   assert.equal(ver('trabalhando', 2), 'trabalhando'); assert.equal(ver('fechar', 1), 'pronto');
+});
+
+test('prioridade só sai a pedido: segue o terminal no /clear e a conversa em outro terminal', () => {
+  const d = path.join(tmp, 'prio'); fs.mkdirSync(d); let p = criarPrioridade(d);
+  const ver = (...l) => { const c = l.map(([id, sid, estado = 'parado']) => ({ id, sid, estado })); p.aplicar(c); return c.filter((x) => x.prioridade).map((x) => x.id).join(); };
+  assert.equal(ver(['t:a', 's1'], ['t:b', 's2']), ''); p.mudar({ id: 't:a', sid: 's1' }, true); p.mudar({ id: 't:a', sid: 's1' }, true);
+  for (const e of ['esperando', 'pronto', 'trabalhando', 'fechar', 'livre']) assert.equal(ver(['t:a', 's1', e], ['t:b', 's2']), 't:a');
+  assert.equal(ver(['t:a', null], ['t:b', 's1']), 't:a');                 // Claude fechado ali: vale o terminal, e só ele
+  assert.equal(ver(['t:a', 's3']), 't:a'); p = criarPrioridade(d);        // /clear troca a conversa; e o serviço reinicia
+  assert.equal(ver(['t:b', 's2']), ''); assert.equal(ver(['t:c', 's3'], ['t:b', 's2']), 't:c');   // recuperada em outro terminal
+  p.mudar({ id: 't:c', sid: 's3' }, false); assert.equal(ver(['t:c', 's3']), ''); p = criarPrioridade(d); assert.equal(ver(['t:c', 's3']), '');
+  fs.writeFileSync(path.join(d, 'prioridade.json'), '[null,{"id":1},{"id":"t:z"}]'); p = criarPrioridade(d); assert.equal(ver(['t:z', null]), 't:z');
+});
+
+test('prioridade numa aba do RDP segue o Claude dela, nunca a posição, e o limite não expulsa quem está aberto', () => {
+  const d = path.join(tmp, 'prio-rdp'); fs.mkdirSync(d); const p = criarPrioridade(d), aba = (id, sid, proc) => ({ id, sid, proc, tipo: 'rdp' });
+  const ver = (...c) => { for (const x of c) delete x.prioridade; p.aplicar(c); return c.filter((x) => x.prioridade).map((x) => x.id).join(); };
+  p.mudar(aba('s:1', '1', '50:7'), true); assert.equal(ver(aba('s:2', '2', '50:7'), aba('s:9', '9', '51:7')), 's:2');   // /clear: outra conversa, mesmo processo
+  assert.equal(ver(aba('s:3', '3', '50:8')), '');                         // mesmo número de processo, outro programa
+  assert.equal(ver(aba('a:x:0', null, null), { id: 't:n', sid: '2', proc: '60:1', tipo: 'tmux' }), 't:n');   // trazida para o Mosaico
+  fs.writeFileSync(path.join(d, 'prioridade.json'), '[{"id":"a:x:1"}]'); const q = criarPrioridade(d), c = [aba('a:x:0', null, null), aba('a:x:1', null, null)]; q.aplicar(c); assert.ok(!c.some((x) => x.prioridade));
+  const t = (i) => ({ id: 't:' + i, sid: null, proc: null, tipo: 'tmux' }), aberto = t('fica'); p.mudar(aberto, true, [aberto]);
+  for (let i = 0; i < 320; i++) p.mudar(t(i), true, [aberto, t(i)]);
+  assert.equal(ver(aberto), 't:fica'); assert.ok(JSON.parse(fs.readFileSync(path.join(d, 'prioridade.json'), 'utf8')).length <= 300);
 });

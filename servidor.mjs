@@ -16,7 +16,7 @@ import { criarArquivos } from './arquivos.mjs';
 import { configChat } from './chat.mjs';
 import { criarPreferencias } from './preferencias.mjs';
 import { criarNumeros } from './numeros.mjs';
-import { criarDepois, criarOk } from './depois.mjs';
+import { criarDepois, criarOk, criarPrioridade, temIdentidade } from './depois.mjs';
 import { criarCotasCodex } from './codex.mjs';
 import { canais } from './canais.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
@@ -41,13 +41,14 @@ const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileS
 const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
 anotar(); setInterval(anotar, 20_000).unref();
 
-const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), oks = criarOk(ESTADO), cotasCodex = criarCotasCodex(homedir()), vigias = criarVigias(process.env.MOSAICO_VIGIAS), sistema = criarSistema(), chaveDe = (c) => c.sid ?? c.id;
+const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), oks = criarOk(ESTADO), prioridade = criarPrioridade(ESTADO), cotasCodex = criarCotasCodex(homedir()), vigias = criarVigias(process.env.MOSAICO_VIGIAS), sistema = criarSistema(), chaveDe = (c) => c.sid ?? c.id;
 async function retrato() {
   const [{ vivas, ...m }, abertos] = await Promise.all([mosaico(), apps.lista()]);
   numerar(m.cartoes, new Set(caiu.ver().map((c) => c.id)));
   for (const c of m.cartoes) { const nome = prefs.nomeDe(chaveDe(c)); c.corrigido = nome !== null; c.ativo = nome ?? c.ativo; }
   depois.aplicar(m.cartoes, chaveDe);
   oks.aplicar(m.cartoes, chaveDe);
+  prioridade.aplicar(m.cartoes);
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
@@ -160,6 +161,14 @@ const ACOES = {
     if (!b.sim) depois.voltar(chaveDe(c));
     else if (c.estado === 'esperando') depois.separar(chaveDe(c), c);
     else if (c.estado !== 'depois') throw new Aviso('Este terminal não está mais esperando você.');
+    return {};
+  },
+  '/api/prioridade': async (b) => {
+    if (typeof b.sim !== 'boolean') throw new Aviso('Pedido inválido.');
+    const { cartoes } = await retrato(), c = cartoes.find((x) => x.id === b.id);
+    if (!c) throw new Aviso('Este terminal não está mais aberto.');
+    if (b.sim && !temIdentidade(c)) throw new Aviso('Esta aba do RDP não tem Claude aberto, e sem ele não dá para reconhecê-la depois.');
+    prioridade.mudar(c, b.sim, cartoes);
     return {};
   },
   '/api/ok': async (b) => {
