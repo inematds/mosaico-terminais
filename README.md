@@ -124,9 +124,9 @@ A aba do RDP é só leitura de propósito: o GNOME Terminal não deixa mandar te
 
 **Recuperar o que caiu** mostra as conversas do Claude que estavam abertas quando a máquina reiniciou, no tmux ou em abas, com as que pararam no meio do trabalho primeiro. Cada uma volta com o histórico, na mesma pasta e conta, e fica parada: nada é enviado, então não gasta cota. Um comando que estava rodando dentro dela não volta; peça para continuar. Codex e Bash não entram na lista. Vale para reinício da máquina; se só o Claude fechou, use `claude --resume`.
 
-No terminal completo, `Shift`+arrastar seleciona, `Ctrl+C` copia o que estiver selecionado e `Ctrl+V` cola. PDF ou imagem (até 25 MB) também podem ser colados ou arrastados para o terminal: o Mosaico guarda uma cópia em `.state/anexos` (não apaga sozinho) e escreve o endereço dela. Para abrir o mesmo terminal numa aba do RDP: `./mosaico.sh entrar <nome>`.
+No terminal completo, `Shift`+arrastar seleciona, `Ctrl+C` copia o que estiver selecionado e `Ctrl+V` cola. PDF, imagem ou zip (até 25 MB) também podem ser colados ou arrastados para o terminal: o Mosaico guarda uma cópia em `.state/anexos` (não apaga sozinho) e escreve o endereço dela. Para abrir o mesmo terminal numa aba do RDP: `./mosaico.sh entrar <nome>`.
 
-Os arquivos enviados (PDF e imagem) **não são limpos sozinhos**: ficam em `.state/anexos`. Se quiser, crie um agendamento com `crontab -e`; esta linha apaga todo sábado, às 6h, o que tem mais de 7 dias (troque a pasta se instalou em outro lugar):
+Os arquivos enviados (PDF, imagem e zip) **não são limpos sozinhos**: ficam em `.state/anexos`. Se quiser, crie um agendamento com `crontab -e`; esta linha apaga todo sábado, às 6h, o que tem mais de 7 dias (troque a pasta se instalou em outro lugar):
 
 ```cron
 0 6 * * 6 [ -d "$HOME/mosaico-terminais/.state/anexos" ] && find "$HOME/mosaico-terminais/.state/anexos" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} +

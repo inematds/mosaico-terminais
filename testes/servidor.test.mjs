@@ -97,11 +97,13 @@ test('abre, digita, sobrevive ao servidor e encerra', async () => {
   assert.equal((await pede('/api/trazer', { corpo: { id: j.id } })).status, 409);
   assert.equal((await pede('/api/encerrar', { corpo: { id: j.id } })).status, 200); assert.throws(() => tmux('has-session', '-t', '=' + nome));
 });
-test('anexo: PDF é guardado com nome limpo; outro tipo, grande demais, sem login ou de fora são recusados', async () => {
+test('anexo: PDF e zip são guardados com nome limpo; outro tipo, grande demais, sem login ou de fora são recusados', async () => {
   const manda = (nome, body, cab = {}) => fetch(`${U}/api/anexo?nome=${encodeURIComponent(nome)}`, { method: 'POST', body, headers: { Origin: U, Cookie: cookie, ...cab } }).then(async (r) => ({ status: r.status, j: await r.json() }));
   const r = await manda('../../meu arquivo; rm $(x).pdf', 'conteudo'); assert.equal(r.status, 200);
   assert.ok(r.j.caminho.startsWith(path.join(tmp, 'e/anexos') + path.sep)); assert.match(path.basename(r.j.caminho), /^[\w.-]+\.pdf$/);
   assert.equal(fs.readFileSync(r.j.caminho, 'utf8'), 'conteudo'); assert.equal(fs.statSync(r.j.caminho).mode & 0o777, 0o600);
+  const zip = Buffer.from([0x50, 0x4b, 3, 4, 0, 0xff, 0x0a]), z = await manda('Meu Projeto.ZIP', zip); assert.equal(z.status, 200);
+  assert.equal(path.basename(z.j.caminho), 'Meu_Projeto.ZIP'); assert.deepEqual(fs.readFileSync(z.j.caminho), zip);
   assert.equal((await manda('a.sh', 'x')).status, 409); assert.equal((await manda('a.png', '')).status, 409);
   assert.equal((await manda('a.png', Buffer.alloc(25 * 1024 * 1024 + 1))).status, 409);
   assert.equal((await manda('a.pdf', 'x', { Cookie: '' })).status, 401); assert.equal((await manda('a.pdf', 'x', { Origin: 'http://mal.com' })).status, 403);

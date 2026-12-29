@@ -124,9 +124,9 @@ La pestaña del RDP es de solo lectura a propósito: GNOME Terminal no permite e
 
 **Recuperar o que caiu** muestra las conversaciones de Claude que estaban abiertas cuando la máquina se reinició, en el tmux o en pestañas, con las que se detuvieron en medio del trabajo primero. Cada una vuelve con el historial, en la misma carpeta y cuenta, y queda detenida: no se envía nada, así que no gasta cuota. Un comando que estaba corriendo dentro de ella no vuelve; pídele que continúe. Codex y Bash no entran en la lista. Vale para el reinicio de la máquina; si solo se cerró Claude, usa `claude --resume`.
 
-En la terminal completa, `Shift`+arrastrar selecciona, `Ctrl+C` copia lo que esté seleccionado y `Ctrl+V` pega. Para abrir la misma terminal en una pestaña del RDP: `./mosaico.sh entrar <nome>`. También se pueden pegar o arrastrar a la terminal PDF o imágenes (hasta 25 MB): Mosaico guarda una copia y escribe su ruta.
+En la terminal completa, `Shift`+arrastrar selecciona, `Ctrl+C` copia lo que esté seleccionado y `Ctrl+V` pega. Para abrir la misma terminal en una pestaña del RDP: `./mosaico.sh entrar <nome>`. También se pueden pegar o arrastrar a la terminal PDF, imágenes o zip (hasta 25 MB): Mosaico guarda una copia y escribe su ruta.
 
-Los archivos enviados (PDF e imágenes) **no se limpian solos**: quedan en `.state/anexos`. Si quieres, prográmalo con `crontab -e`; esta línea borra cada sábado, a las 6 h, lo que tenga más de 7 días (cambia la carpeta si lo instalaste en otro lugar):
+Los archivos enviados (PDF, imágenes y zip) **no se limpian solos**: quedan en `.state/anexos`. Si quieres, prográmalo con `crontab -e`; esta línea borra cada sábado, a las 6 h, lo que tenga más de 7 días (cambia la carpeta si lo instalaste en otro lugar):
 
 ```cron
 0 6 * * 6 [ -d "$HOME/mosaico-terminais/.state/anexos" ] && find "$HOME/mosaico-terminais/.state/anexos" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} +

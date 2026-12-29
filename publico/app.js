@@ -549,7 +549,7 @@ function completo(c) {
     };
   }
   term.onData((d) => manda({ d }));
-  // PDF e imagem colados ou arrastados: o navegador não sabe o endereço deles, então o Mosaico guarda uma cópia e escreve o dela
+  // PDF, imagem e zip colados ou arrastados: o navegador não sabe o endereço deles, então o Mosaico guarda uma cópia e escreve o dela
   const anexar = async (arquivos) => {
     try {
       for (const a of arquivos) {

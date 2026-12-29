@@ -1,3 +1,6 @@
+## 1.28.16 (29/12/2026)
+No terminal, agora dá para colar (`Ctrl+V`) ou arrastar também um **zip**, além de PDF e imagem, até 25 MB. O Mosaico guarda uma cópia e escreve o endereço dela.
+
 ## 1.27.16 (28/12/2026)
 **Rodando no fundo** agora conta também **agentes e fluxos de trabalho**, e não só comandos: antes o cartão ficava em **Trabalhando**. Se o Claude deixou uma pergunta e os agentes seguem rodando, o cartão vai para **Esperando você**, com a pergunta escrita.
 

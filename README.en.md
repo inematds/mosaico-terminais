@@ -124,9 +124,9 @@ The RDP tab is read-only on purpose: GNOME Terminal doesn't allow sending text t
 
 **Recuperar o que caiu** shows the Claude conversations that were open when the machine restarted, in tmux or in tabs, with the ones that stopped in the middle of work first. Each one comes back with its history, in the same folder and account, and stays idle: nothing is sent, so it doesn't use quota. A command that was running inside it doesn't come back; ask it to continue. Codex and Bash aren't included in the list. This applies to a machine restart; if only Claude closed, use `claude --resume`.
 
-In the full terminal, `Shift`+drag selects, `Ctrl+C` copies whatever is selected and `Ctrl+V` pastes. To open the same terminal in an RDP tab: `./mosaico.sh entrar <nome>`. PDFs and images (up to 25 MB) can also be pasted or dragged into the terminal: Mosaico keeps a copy and types its path.
+In the full terminal, `Shift`+drag selects, `Ctrl+C` copies whatever is selected and `Ctrl+V` pastes. To open the same terminal in an RDP tab: `./mosaico.sh entrar <nome>`. PDFs, images and zip files (up to 25 MB) can also be pasted or dragged into the terminal: Mosaico keeps a copy and types its path.
 
-The files you send (PDFs and images) are **not cleaned up automatically**: they stay in `.state/anexos`. If you want, schedule it with `crontab -e`; this line deletes, every Saturday at 6 a.m., anything older than 7 days (change the folder if you installed it elsewhere):
+The files you send (PDFs, images and zip files) are **not cleaned up automatically**: they stay in `.state/anexos`. If you want, schedule it with `crontab -e`; this line deletes, every Saturday at 6 a.m., anything older than 7 days (change the folder if you installed it elsewhere):
 
 ```cron
 0 6 * * 6 [ -d "$HOME/mosaico-terminais/.state/anexos" ] && find "$HOME/mosaico-terminais/.state/anexos" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} +
