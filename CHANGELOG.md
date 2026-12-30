@@ -1,3 +1,6 @@
+## 1.32.20 (30/12/2026)
+**Abrir o x4** no menu do centro, ao lado de **Abrir o x3**. No próprio computador abre `localhost:8240`; de outro aparelho, `ccc.inema.pro/x4`, com login.
+
 ## 1.32.19 (30/12/2026)
 **🔊 Terminei** agora anuncia a ação antes, sozinha e com pausa: "Terminei:", "Precisa de você:", "Sua resposta:", "Situação:", e só depois o conteúdo. Ação repetida é dita uma vez. E a fala não faz mais pausa no meio de "ep. 6".
 

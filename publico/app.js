@@ -427,6 +427,8 @@ tamanho(salvo);
 // ── marcas e lives (dados do x3) ────────────────────────────────────────────
 let visao = 'terminais', canaisDados = null;
 $('link-x3').href = `http://${location.hostname}:8090`;
+// O painel do x4 só escuta neste computador; de outro aparelho, vai pelo ccc, com o login dele.
+$('link-x4').href = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8240' : 'https://ccc.inema.pro/x4/';
 function tabela(titulos, linhas) {
   return el('div', { className: 'quadro' }, el('table', {}, el('thead', {}, el('tr', {}, ...titulos.map((t) => el('th', {}, t)))), el('tbody', {}, ...linhas.map((l) => el('tr', {}, ...l.map((x) => el('td', {}, x)))))));
 }
