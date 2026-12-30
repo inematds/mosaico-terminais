@@ -63,10 +63,9 @@ async function pastaDoRegistro(arq) {
 }
 
 /**
- * Última gravação do Codex naquela pasta (sessions/ano/mês/dia, os 3 dias mais novos).
- * Duas conversas na mesma pasta: vale a mais nova, então na dúvida não avisa.
+ * Os registros do Codex naquela pasta (sessions/ano/mês/dia, os 3 dias mais novos), do mais novo para o mais velho.
  */
-export async function atividadeCodex({ casa, pasta }) {
+export async function registrosCodex({ casa, pasta }) {
   let dias = [path.join(casa, 'sessions')];
   for (let nivel = 0; nivel < 3; nivel++) {
     const d = [];
@@ -77,13 +76,15 @@ export async function atividadeCodex({ casa, pasta }) {
     }
     dias = d.slice(0, 3);
   }
-  let novo = 0;
+  const achados = [];
   for (const dia of dias) {
     for (const nome of await fs.readdir(dia).catch(() => [])) {
       if (!nome.endsWith('.jsonl')) continue;
       const arq = path.join(dia, nome), em = await mtime(arq);
-      if (em > novo && (await pastaDoRegistro(arq)) === pasta) novo = em;
+      if (em && (await pastaDoRegistro(arq)) === pasta) achados.push({ arq, em });
     }
   }
-  return novo || null;
+  return achados.sort((a, b) => b.em - a.em);
 }
+/** Última gravação do Codex naquela pasta. Duas conversas na mesma pasta: vale a mais nova, então na dúvida não avisa. */
+export const atividadeCodex = async (cx) => (await registrosCodex(cx))[0]?.em ?? null;

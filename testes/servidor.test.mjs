@@ -101,6 +101,7 @@ test('menu do cartão: instrução não entra num bash, e documentos são só os
   const { j } = await pede('/api/novo', { corpo: { projeto: 'projeto-a', tipo: 'bash' } }), nome = j.id.slice(2);
   for (const corpo of [{ id: j.id, texto: 'touch nao-devia' }, { id: j.id, contexto: true }, { id: 't:nao-existe', texto: 'x' }, { id: j.id, texto: '' }]) assert.equal((await pede('/api/instruir', { corpo })).status, 409);
   assert.ok(!tmux('capture-pane', '-p', '-t', `=${nome}:`).includes('nao-devia'));
+  for (const corpo of [{ id: j.id, parte: 'resumo' }, { id: j.id, parte: 'x' }, { id: 't:nao-existe', parte: 'terminei' }]) assert.equal((await pede('/api/ouvir', { corpo })).status, 409);
   const p = path.join(tmp, 'p/projeto-a'), docs = async () => (await pede('/api/documentos', { corpo: { id: j.id } })).j;
   assert.deepEqual((await docs()).documentos, []);
   fs.writeFileSync(path.join(p, 'FALHAS.md'), 'x'); fs.writeFileSync(path.join(tmp, 'fora.md'), 'x'); fs.symlinkSync(path.join(tmp, 'fora.md'), path.join(p, 'CLAUDE.md'));   // atalho para fora não aparece

@@ -1,3 +1,6 @@
+## 1.32.18 (30/12/2026)
+**Ouvir:** os botões **🔊 Resumo** e **🔊 Terminei**, no cartão, no menu do botão direito e no terminal aberto, falam a última mensagem do Claude ou do Codex. **Resumo** lê o texto da mensagem; **Terminei** lê só os avisos do fim (Terminei, Próximo, Sua resposta, Situação). Código e tabela são só citados. Na Lista e no tamanho P, os botões do cartão ficam só no menu. A barra que aparece tem **Pausar**, **Parar**, velocidade e voz. Usa só voz em português instalada no aparelho onde a página está aberta: o texto não sai para a internet e nenhuma IA é chamada. No terminal aberto, o botão direito na barra de cima abre o menu do cartão; dentro do terminal ele continua sendo o do navegador, para colar.
+
 ## 1.31.18 (29/12/2026)
 Quem está **Em outra janela** aparece também no grupo do estado dele (**Esperando você**, **Pronto** e os outros), e conta no número de esperando. Com filtro ou busca, cada terminal aparece uma vez só. **Prioridade** continua valendo sozinha.
 

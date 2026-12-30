@@ -2,6 +2,7 @@
 import { PASTA_CHAT, prepararPasta } from './chat.mjs';
 import { pendenciaGit } from './git.mjs';
 import { escrever, limparPedido } from './instruir.mjs';
+import { aDaTela, frases, mensagemCodexEm, partes, semRodape, ultimaMensagem } from './ouvir.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -9,8 +10,8 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { casar, ehCodex, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, resumoDaTela, soAgentes, trecho } from './logica.mjs';
-import { atividadeClaude, atividadeCodex, codexDosPaineis, semSinal } from './sinal.mjs';
+import { casar, ehCodex, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, respostaCodex, resumoDaTela, soAgentes, trecho } from './logica.mjs';
+import { atividadeClaude, atividadeCodex, codexDosPaineis, registrosCodex, semSinal } from './sinal.mjs';
 import { criarLeitor } from './projeto.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -200,7 +201,7 @@ export async function mosaico() {
     if (sessao) noTmux.add(sessao.sessionId);
     const c = cartao({ id: 't:' + p.nome, tipo: 'tmux', nome: p.nome, titulo: p.titulo, texto: p.texto, sessao, extra: p, codex: !sessao && codex.get(p.pid) });
     c.tmux = p.nome;
-    cartoes.push(c); porId.set(c.id, { cartao: c, sessao, painel: p });
+    cartoes.push(c); porId.set(c.id, { cartao: c, sessao, painel: p, cx: codex.get(p.pid) });
   }
   const livres = lista.filter((s) => !noTmux.has(s.sessionId));
   const pares = casar(abas.abas || [], livres);
@@ -323,6 +324,26 @@ export async function instruir(id, sid, pedido, { soParado = false } = {}) {
   const vivo = async () => (await tmux('display-message', '-p', '-t', painel.alvo, '#{pane_pid}')).trim() === String(painel.pid) && !!sessaoDoPainel(painel, [sessao]);
   await escrever(tmux, painel.alvo, texto, (m) => { throw new Aviso(m); }, vivo);
   return {};
+}
+
+/** A resposta do Codex: a inteira, do registro que bate com a tela; na dúvida, só o trecho que aparece. */
+async function respostaDoCodex(c, cx) {
+  const regs = cx ? await registrosCodex(cx) : [];
+  const certa = aDaTela(await Promise.all(regs.map((r) => ultimaMensagem(r.arq, mensagemCodexEm))), c.tela);
+  return certa ? { texto: certa } : { texto: semRodape(respostaCodex(c.tela)), trecho: true };
+}
+/** A última mensagem em frases, para o navegador falar. */
+export async function ouvir(id, parte) {
+  if (!['resumo', 'terminei'].includes(parte)) throw new Aviso('Pedido inválido.');
+  await mosaico();
+  const { cartao: c, sessao: s, cx } = await achar(id);
+  if (!s && !c.codex) throw new Aviso('Não há Claude nem Codex aberto neste terminal.');
+  if (c.estado === 'trabalhando') throw new Aviso('Espere a resposta terminar para ouvir.');
+  const { texto, trecho: soTrecho } = s ? { texto: await ultimaMensagem(historico(s.conta, s.cwd, s.sessionId)) } : await respostaDoCodex(c, cx);
+  if (!texto?.trim()) throw new Aviso('Ainda não há mensagem para ouvir nesta conversa.');
+  const f = frases(partes(texto)[parte]);
+  if (!f.length) throw new Aviso(parte === 'terminei' ? 'A última mensagem não tem avisos (Terminei, Próximo, Situação). Use Ouvir resumo.' : 'A última mensagem só tem os avisos do fim. Use Ouvir Terminei.');
+  return { frases: soTrecho ? ['Só o que está na tela.', ...f] : f };
 }
 
 export async function encerrar(id) {

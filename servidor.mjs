@@ -21,7 +21,7 @@ import { criarCotasCodex } from './codex.mjs';
 import { canais } from './canais.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
-import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, chat, conversas, encerrar, fecharVazias, focar, instruir, mosaico, novo, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
+import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, chat, conversas, encerrar, fecharVazias, focar, instruir, mosaico, novo, ouvir, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -90,6 +90,7 @@ const ARQUIVOS = {
   '/': ['publico/index.html', 'text/html; charset=utf-8'],
   '/app.js': ['publico/app.js', 'text/javascript; charset=utf-8'],
   '/arquivos.js': ['publico/arquivos.js', 'text/javascript; charset=utf-8'],
+  '/ouvir.js': ['publico/ouvir.js', 'text/javascript; charset=utf-8'],
   '/estilo.css': ['publico/estilo.css', 'text/css; charset=utf-8'],
   '/icone.svg': ['publico/icone.svg', 'image/svg+xml'],
   '/v/xterm.js': [nm + '@xterm/xterm/lib/xterm.js', 'text/javascript'],
@@ -140,6 +141,7 @@ const ACOES = {
     return { projeto: null, documentos: [] };
   },
   '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : instruir(b.id, b.sid, b.texto)),
+  '/api/ouvir': (b) => ouvir(b.id, b.parte),
   '/api/app-encerrar': (b) => apps.encerrar(b.id),
   '/api/app-colar': (b) => apps.colar(b),
   '/api/app-copiado': (b) => apps.copiado(b),
