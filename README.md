@@ -78,7 +78,7 @@ Para o **Abrir app**: `sudo apt install xvfb x11vnc openbox xdotool xauth xclip 
 
 Para o **Ouvir** com voz própria: `sudo apt install ffmpeg`, `uv tool install piper-tts` (ou `pipx install piper-tts`) e os dois arquivos da voz [Faber](https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/faber/medium) (`.onnx` e `.onnx.json`) em `~/.local/share/piper/`. Outra voz do Piper: `MOSAICO_VOZ` com o caminho do `.onnx`; `MOSAICO_VOZ=navegador` usa a do aparelho.
 
-Para o **Falar**: `ffmpeg` e um Whisper que fique no ar nesta máquina e responda `GET /saude` (com `"device": "cuda"` ou `"cpu"`) e `POST /transcrever` (`{"audio": caminho, "lang": "pt"}` → `{"segments": [{"text": …}]}`). No serviço, `MOSAICO_WHISPER` aponta o programa que o sobe, `MOSAICO_WHISPER_PYTHON` o Python dele e `MOSAICO_WHISPER_PORTA` a porta (7871). `MOSAICO_WHISPER_FILA` é opcional: um comando que põe a transcrição na sua fila da GPU. No navegador de outro aparelho, abra `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, escreva o endereço do Mosaico, mude para **Enabled** e reinicie.
+Para o **Falar**: `ffmpeg` e um Whisper que fique no ar nesta máquina e responda `GET /saude` (com `"device": "cuda"` ou `"cpu"`) e `POST /transcrever` (`{"audio": caminho, "lang": "pt"}` → `{"segments": [{"text": …}]}`). No serviço, `MOSAICO_WHISPER` aponta o programa que o sobe, `MOSAICO_WHISPER_PYTHON` o Python dele e `MOSAICO_WHISPER_PORTA` a porta (7871). `MOSAICO_WHISPER_FILA` é opcional: um comando que põe a transcrição na sua fila da GPU.
 
 Testado em Ubuntu com GNOME Terminal, em X11 e por RDP. Em outro terminal gráfico, os terminais abertos pelo próprio Mosaico funcionam igual; as abas de fora não aparecem.
 
@@ -91,6 +91,17 @@ Para o seu lançador abrir nos dois lugares, ponha no começo dele:
 ```
 
 Só conversa vai para o tmux; `-p`, subcomandos, robôs e sessões com chave de API seguem direto. Fechar a aba não encerra o terminal: use **Encerrar** (o `/exit` fecha só o Claude e deixa um bash aberto). O cartão em "Pode fechar" tem o botão na própria grade, também para abas do RDP. Para pular uma vez, `NO_TMUX=1`. O selo "sem commit" ou "sem push" avisa que a pasta do projeto não está atualizada; "Fechar abas vazias" limpa as abas do RDP sem nada rodando.
+
+### Liberar o microfone no navegador
+
+Se você abre o Mosaico de outro computador, por um endereço `http://`, o Chrome e o Edge escondem o microfone e o **Falar** não grava. Libere uma vez em cada navegador:
+
+1. Abra `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (no Edge, `edge://flags/#unsafely-treat-insecure-origin-as-secure`).
+2. No item **Insecure origins treated as secure**, escreva o endereço do Mosaico com `http://` e a porta, por exemplo `http://IP-DO-COMPUTADOR:8796`. O `./mosaico.sh endereco` mostra o seu. Mais de um endereço: separe por vírgula.
+3. Mude o item para **Enabled** e reinicie o navegador pelo botão que aparece embaixo.
+4. Clique em **🎤 Falar** e permita o microfone quando o navegador perguntar.
+
+Ponha ali só o endereço do seu Mosaico: o navegador passa a tratá-lo como seguro mesmo sem https. Em `http://localhost:8796`, no próprio computador, nada disso é preciso.
 
 ## O processo, do início ao fim
 
