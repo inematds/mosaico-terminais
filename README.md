@@ -41,7 +41,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Robôs e vigias:** o que roda sem tela. Cada Claude ou Codex chamado por um programa, com o pedido que recebeu, o que fez por último e quem disparou; e os horários e serviços da máquina.
 - **Separar:** abre um terminal numa janela só dele, para levar a outro monitor; **Trazer de volta** fecha a janela. Enquanto está separado, o cartão aparece no grupo **Em outra janela** e também no do estado dele, como Esperando você ou Pronto. Vale entre janelas do mesmo navegador.
 - **Menu do cartão:** botão direito no cartão, ou o **⋯**: **Enviar instrução** ao Claude sem abrir o terminal, **Salvar contexto**, **Documentos** do projeto (CONTINUAR, FALHAS, LESSONS e CLAUDE), Arquivos, Separar e Encerrar. A instrução não é enviada se houver uma escolha aberta na tela ou um texto seu ainda não enviado.
-- **Ouvir:** os botões **🔊 Resumo** e **🔊 Terminei**, no cartão, no menu e no terminal aberto, falam a última mensagem: o texto dela, ou só os avisos do fim. Na Lista e no tamanho P, os botões do cartão ficam só no menu. Tem pausa, velocidade e escolha de voz. Precisa de uma voz em português instalada no aparelho; nada sai para a internet.
+- **Ouvir:** os botões **🔊 Resumo** e **🔊 Terminei**, no cartão, no menu e no terminal aberto, falam a última mensagem: o texto dela, ou só os avisos do fim. Na Lista e no tamanho P, os botões do cartão ficam só no menu. Tem pausa, velocidade e escolha de voz. Com o Piper instalado na máquina, o áudio é feito nela; sem ele, usa a voz em português do aparelho. Nada sai para a internet.
 - **Pronto:** quem terminou fica à parte até você dar **OK**; só então vai para Pode fechar.
 - **Chats no topo:** os terminais abertos pelo botão Chat têm um grupo próprio. A ordem só muda pelo menu **Ordenar**.
 - **Prioridade:** o botão **☆ Prioridade** põe o terminal num grupo no topo da grade. Ele fica lá em qualquer estado e só sai quando você clica de novo em **★ Prioridade**.
@@ -74,6 +74,8 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 ```
 
 Para o **Abrir app**: `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg dbus` e o Chromium ou o Google Chrome. Sem eles, o resto funciona igual.
+
+Para o **Ouvir** com voz própria: `sudo apt install ffmpeg`, `uv tool install piper-tts` (ou `pipx install piper-tts`) e os dois arquivos da voz [Faber](https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/faber/medium) (`.onnx` e `.onnx.json`) em `~/.local/share/piper/`. Outra voz do Piper: `MOSAICO_VOZ` com o caminho do `.onnx`; `MOSAICO_VOZ=navegador` usa a do aparelho.
 
 Testado em Ubuntu com GNOME Terminal, em X11 e por RDP. Em outro terminal gráfico, os terminais abertos pelo próprio Mosaico funcionam igual; as abas de fora não aparecem.
 

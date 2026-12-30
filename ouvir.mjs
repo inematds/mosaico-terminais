@@ -68,7 +68,7 @@ export function limparLinha(l) {
     .replace(/(\.[a-z][a-z0-9]{0,4}):\d+(?::\d+)?\b/g, '$1')
     .replace(/\*\*|__|`+|~~/g, '').replace(/(?<![\p{L}\p{N}])[*_]([^*_]{1,300})[*_](?![\p{L}\p{N}])/gu, '$1')
     .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
-    .replace(/\s+/g, ' ').replace(/ ?[→·] ?/g, ', ').trim();
+    .replace(/\s+/g, ' ').replace(/ ?[→·] ?/g, ', ').replace(/ ([.,;:!?])(?= |$)/g, '$1').trim();
 }
 
 /** Separa a mensagem: `resumo` é o texto; `terminei`, os avisos do fim (Terminei, Próximo, Sua resposta, Situação). */

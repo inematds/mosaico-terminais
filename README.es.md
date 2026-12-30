@@ -41,7 +41,7 @@ Este kit sirve para seguir y manejar varias terminales sin andar cazando pestañ
 - **Robôs e vigias (Robots y vigías):** lo que corre sin pantalla. Cada Claude o Codex llamado por un programa, con el pedido que recibió, lo último que hizo y quién lo disparó; y los horarios y servicios de la máquina.
 - **Separar:** abre una terminal en su propia ventana, para llevarla a otro monitor; **Trazer de volta** (Traer de vuelta) la cierra. Mientras está separada, la tarjeta aparece en el grupo **Em outra janela** (En otra ventana) y también en el de su estado, como Esperando você (Esperando por ti) o Pronto (Listo). Funciona entre ventanas del mismo navegador.
 - **Menú de la tarjeta:** clic derecho en la tarjeta, o el **⋯**: **Enviar instrução** (Enviar instrucción) a Claude sin abrir la terminal, **Salvar contexto** (Guardar contexto), **Documentos** (Documentos) del proyecto (CONTINUAR, FALHAS, LESSONS y CLAUDE), Archivos, Separar y Finalizar. La instrucción no se envía si hay una elección abierta en la pantalla o un texto tuyo aún sin enviar.
-- **Escuchar:** los botones **🔊 Resumo** (Resumen) y **🔊 Terminei** (Terminé), en la tarjeta, en el menú y en la terminal abierta, leen en voz alta el último mensaje: su texto, o solo los avisos del final. En la Lista y en el tamaño P, los botones de la tarjeta están solo en el menú. Tiene pausa, velocidad y elección de voz. Necesita una voz en portugués instalada en el dispositivo; nada sale a internet.
+- **Escuchar:** los botones **🔊 Resumo** (Resumen) y **🔊 Terminei** (Terminé), en la tarjeta, en el menú y en la terminal abierta, leen en voz alta el último mensaje: su texto, o solo los avisos del final. En la Lista y en el tamaño P, los botones de la tarjeta están solo en el menú. Tiene pausa, velocidad y elección de voz. Con Piper instalado en la computadora, el audio se hace en ella; sin él, usa la voz en portugués del dispositivo. Nada sale a internet.
 - **Pronto (Listo):** la terminal que terminó queda aparte hasta que hagas clic en **OK**; solo entonces pasa a Pode fechar (Puede cerrarse).
 - **Chats arriba:** las terminales abiertas con el botón Chat tienen su propio grupo. El orden solo cambia desde el menú **Ordenar**.
 - **Prioridad:** el botón **☆ Prioridade** (☆ Prioridad) pone la terminal en un grupo en la parte superior de la cuadrícula. Se queda allí en cualquier estado y solo sale cuando haces clic de nuevo en **★ Prioridade** (★ Prioridad).
@@ -74,6 +74,8 @@ git clone https://github.com/inematds/mosaico-terminais && cd mosaico-terminais
 ```
 
 Para **Abrir app** (Abrir app): `sudo apt install xvfb x11vnc openbox xdotool xauth xclip ffmpeg dbus` y Chromium o Google Chrome. Sin ellos, el resto funciona igual.
+
+Para **Escuchar** con voz propia: `sudo apt install ffmpeg`, `uv tool install piper-tts` (o `pipx install piper-tts`) y los dos archivos de la voz [Faber](https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/faber/medium) (`.onnx` y `.onnx.json`) en `~/.local/share/piper/`. Otra voz de Piper: `MOSAICO_VOZ` con la ruta del `.onnx`; `MOSAICO_VOZ=navegador` usa la del dispositivo.
 
 Probado en Ubuntu con GNOME Terminal, en X11 y por RDP. En otra terminal gráfica, las terminales abiertas por el propio Mosaico funcionan igual; las pestañas de afuera no aparecen.
 

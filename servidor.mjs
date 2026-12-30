@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
+import { criarVoz } from './voz.mjs';
 import { guardar } from './anexo.mjs';
 import { SALVAR_CONTEXTO } from './instruir.mjs';
 import { criarApps, ehApp } from './apps.mjs';
@@ -28,7 +29,7 @@ const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
 const RITMO = 2500;
 const VERSAO = JSON.parse(fs.readFileSync(path.join(aqui, 'package.json'), 'utf8')).version;
 const ESTADO = process.env.MOSAICO_ESTADO || path.join(aqui, '.state');
-const acesso = criarAcesso(ESTADO);
+const acesso = criarAcesso(ESTADO), voz = criarVoz();
 
 const prefs = criarPreferencias(ESTADO, (m) => { throw new Aviso(m); });
 // o desktop em uso: o do programa que fica aberto enquanto a sessão existe (MOSAICO_DESKTOP=:10|/caminho/.Xauthority aponta outro)
@@ -141,7 +142,8 @@ const ACOES = {
     return { projeto: null, documentos: [] };
   },
   '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : instruir(b.id, b.sid, b.texto)),
-  '/api/ouvir': (b) => ouvir(b.id, b.parte),
+  // `audio`: a chave do som feito aqui; sem o Piper vem null, e a página fala as frases com a voz do navegador
+  '/api/ouvir': async (b) => { const r = await ouvir(b.id, b.parte); return { ...r, audio: voz.preparar(r.frases, (m) => { throw new Aviso(m); }) }; },
   '/api/app-encerrar': (b) => apps.encerrar(b.id),
   '/api/app-colar': (b) => apps.colar(b),
   '/api/app-copiado': (b) => apps.copiado(b),
@@ -221,6 +223,7 @@ async function atender(req, res) {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
       return res.end(f);
     }
+    if (req.method === 'GET' && rota === '/api/ouvir-audio') return voz.entregar(req, res, busca.get('k')) || json(res, 404, { erro: 'Este áudio não está mais aqui.' });
     if (req.method === 'GET' && rota === '/api/chat') return json(res, 200, configChat(process.env.MOSAICO_CHAT));
     if (req.method === 'GET' && rota === '/api/menu') return json(res, 200, apps.menu());
     if (req.method === 'GET' && rota === '/api/icone') {
