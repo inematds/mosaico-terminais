@@ -102,11 +102,23 @@ export function partes(texto) {
   return { resumo: resumo.filter(Boolean), terminei: terminei.filter(Boolean) };
 }
 
+const NOMES = { sozinho: 'Roda sozinho', 'no bot': 'No bot', 'no terminal': 'No terminal', 'precisa de você': 'Precisa de você' };
+/** Os avisos como se anunciam: primeiro a ação, sozinha ("Terminei:"), depois o conteúdo. Ação repetida é dita uma vez. */
+export function anunciar(avisos) {
+  let antes = null;
+  return avisos.flatMap((l) => {
+    const m = /^(Terminei|Falhou|Próximo|Situação|Pendências|Sua resposta(?: \d+)?|sozinho|no bot|no terminal|precisa de você)\s*:\s*(.*)$/u.exec(l);
+    if (!m) return [l];
+    const acao = NOMES[m[1]] ?? m[1], nova = acao !== antes; antes = acao;
+    return [nova && `${acao}:`, m[2]].filter(Boolean);
+  });
+}
+
 /** Frases curtas: dá para pausar e mudar a velocidade entre uma e outra, e o navegador não corta no meio. */
 export function frases(linhas, max = 220) {
   const out = [];
   for (const l of linhas) {
-    for (let f of l.split(/(?<=[.!?…])\s+(?=\S)/)) {
+    for (let f of l.split(/(?<=[.!?…])\s+(?=[^\s\p{Ll}\p{N}])/u)) {
       while (f.length > max) {
         const p = Math.max(f.lastIndexOf(', ', max), f.lastIndexOf(' (', max)), corte = p > max / 3 ? p + 1 : f.lastIndexOf(' ', max) > 0 ? f.lastIndexOf(' ', max) : max;
         out.push(f.slice(0, corte).trim()); f = f.slice(corte).trim();

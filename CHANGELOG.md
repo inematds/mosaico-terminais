@@ -1,3 +1,6 @@
+## 1.32.19 (30/12/2026)
+**🔊 Terminei** agora anuncia a ação antes, sozinha e com pausa: "Terminei:", "Precisa de você:", "Sua resposta:", "Situação:", e só depois o conteúdo. Ação repetida é dita uma vez. E a fala não faz mais pausa no meio de "ep. 6".
+
 ## 1.32.18 (30/12/2026)
 **Ouvir:** os botões **🔊 Resumo** e **🔊 Terminei**, no cartão, no menu do botão direito e no terminal aberto, falam a última mensagem do Claude ou do Codex. **Resumo** lê o texto da mensagem; **Terminei** lê só os avisos do fim (Terminei, Próximo, Sua resposta, Situação). Código e tabela são só citados. Na Lista e no tamanho P, os botões do cartão ficam só no menu. A barra que aparece tem **Pausar**, **Parar**, velocidade e voz. Usa só voz em português instalada no aparelho onde a página está aberta: o texto não sai para a internet e nenhuma IA é chamada. No terminal aberto, o botão direito na barra de cima abre o menu do cartão; dentro do terminal ele continua sendo o do navegador, para colar.
 

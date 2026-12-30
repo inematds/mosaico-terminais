@@ -2,7 +2,7 @@
 import { PASTA_CHAT, prepararPasta } from './chat.mjs';
 import { pendenciaGit } from './git.mjs';
 import { escrever, limparPedido } from './instruir.mjs';
-import { aDaTela, frases, mensagemCodexEm, partes, semRodape, ultimaMensagem } from './ouvir.mjs';
+import { aDaTela, anunciar, frases, mensagemCodexEm, partes, semRodape, ultimaMensagem } from './ouvir.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -341,7 +341,7 @@ export async function ouvir(id, parte) {
   if (c.estado === 'trabalhando') throw new Aviso('Espere a resposta terminar para ouvir.');
   const { texto, trecho: soTrecho } = s ? { texto: await ultimaMensagem(historico(s.conta, s.cwd, s.sessionId)) } : await respostaDoCodex(c, cx);
   if (!texto?.trim()) throw new Aviso('Ainda não há mensagem para ouvir nesta conversa.');
-  const f = frases(partes(texto)[parte]);
+  const p = partes(texto), f = frases(parte === 'terminei' ? anunciar(p.terminei) : p.resumo);
   if (!f.length) throw new Aviso(parte === 'terminei' ? 'A última mensagem não tem avisos (Terminei, Próximo, Situação). Use Ouvir resumo.' : 'A última mensagem só tem os avisos do fim. Use Ouvir Terminei.');
   return { frases: soTrecho ? ['Só o que está na tela.', ...f] : f };
 }

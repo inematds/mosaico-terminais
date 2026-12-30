@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { aDaTela, estaNaTela, frases, limparLinha, mensagemCodexEm, mensagemEm, partes, semRodape, ultimaMensagem } from '../ouvir.mjs';
+import { aDaTela, anunciar, estaNaTela, frases, limparLinha, mensagemCodexEm, mensagemEm, partes, semRodape, ultimaMensagem } from '../ouvir.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mos-ouv-')); after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const fala = (id, texto, mais = {}) => JSON.stringify({ type: 'assistant', message: { id, content: [{ type: 'text', text: texto }] }, ...mais });
@@ -42,8 +42,12 @@ test('linha falada: sem endereço, caminho comprido, marcação nem emoji', () =
     ['meu_arquivo_novo e *isto*', 'meu_arquivo_novo e isto'], ['A → B', 'A, B'], ['[![capa](a.jpg)](https://x.y) <b>oi</b> 🇧🇷', 'oi'], ['se 3 < 5 e 7 > 2', 'se 3 < 5 e 7 > 2'], ['3. terceiro', '3. terceiro'],
   ]) assert.equal(limparLinha(a), b, a);
 });
+test('avisos: a ação é anunciada sozinha, antes do conteúdo, e uma vez só quando repete', () => {
+  assert.deepEqual(anunciar(['Terminei: a página', 'Terminei: o guia', 'sozinho: fila', 'precisa de você: ouvir', 'depois disso: plano', 'Sua resposta: pode?', 'Situação: pronto.']),
+    ['Terminei:', 'a página', 'o guia', 'Roda sozinho:', 'fila', 'Precisa de você:', 'ouvir', 'depois disso: plano', 'Sua resposta:', 'pode?', 'Situação:', 'pronto.']);
+});
 test('frases: curtas, na ordem e sem perder nada', () => {
-  assert.deepEqual(frases(['Um. Dois? Versão 1.2 pronta', '—']), ['Um.', 'Dois?', 'Versão 1.2 pronta']);
+  assert.deepEqual(frases(['Um. Dois? Versão 1.2 pronta', '—']), ['Um.', 'Dois?', 'Versão 1.2 pronta']); assert.deepEqual(frases(['Faço o ep. 6 da Lia? Sem resposta, não.']), ['Faço o ep. 6 da Lia?', 'Sem resposta, não.']);
   const longa = Array(60).fill('palavra comprida').join(', '), f = frases([longa, 'x'.repeat(500)]);
   assert.ok(f.every((x) => x.length <= 221)); assert.equal(f.join('').replace(/\s/g, ''), longa.replace(/\s/g, '') + 'x'.repeat(500));
 });
