@@ -115,7 +115,11 @@ export function anunciar(avisos) {
 }
 
 /** O que se fala, em itens de frases curtas: entre um item e outro há uma pausa, e o Voltar para no começo de cada um. */
-export const itens = (texto, parte) => { const p = partes(texto); return (parte === 'terminei' ? anunciar(p.terminei) : p.resumo.map((l) => [l])).map((i) => frases(i)).filter((i) => i.length); };
+export function itens(texto, parte) {
+  const p = partes(texto), l = (parte === 'terminei' ? anunciar(p.terminei) : p.resumo.map((x) => [x])).map((i) => frases(i)).filter((i) => i.length);
+  if (parte === 'resumo' && l.length) l[0].unshift('Resumo:');
+  return l;
+}
 
 /** Frases curtas: dá para pausar e mudar a velocidade entre uma e outra, e o navegador não corta no meio. */
 export function frases(linhas, max = 220) {

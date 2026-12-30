@@ -343,7 +343,8 @@ export async function ouvir(id, parte) {
   if (!texto?.trim()) throw new Aviso('Ainda não há mensagem para ouvir nesta conversa.');
   const f = itens(texto, parte);
   if (!f.length) throw new Aviso(parte === 'terminei' ? 'A última mensagem não tem avisos (Terminei, Próximo, Situação). Use Ouvir resumo.' : 'A última mensagem só tem os avisos do fim. Use Ouvir Terminei.');
-  return { itens: soTrecho ? [['Só o que está na tela.'], ...f] : f };
+  if (soTrecho) f[0].splice(f[0][0].endsWith(':') ? 1 : 0, 0, 'Só o que está na tela.');
+  return { itens: f };
 }
 
 export async function encerrar(id) {

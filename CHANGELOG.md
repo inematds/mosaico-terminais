@@ -1,3 +1,6 @@
+## 1.34.21 (30/12/2026)
+A primeira palavra do **Ouvir** não some mais em aparelho que demora a acordar o som: o áudio abre com um toque suave, e a palavra sai 1,6 s depois do começo. O **🔊 Resumo** começa dizendo "Resumo:", como o **🔊 Terminei** já dizia "Terminei:". A pausa depois da ação ficou um pouco maior.
+
 ## 1.34.20 (30/12/2026)
 **Ouvir com pausas e Voltar:** a ação ("Terminei:", "Sua resposta:") é dita, vem uma pausa curta e só então o conteúdo; entre uma resposta e outra a pausa é de cerca de 1 s. O botão **◀ Voltar** vai para o começo da resposta que está tocando e, de novo, para a anterior. A barra mostra o texto da resposta e, no fim, oferece **De novo** por 20 segundos.
 

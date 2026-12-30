@@ -45,19 +45,21 @@ function voltarFala() {
   irParaResposta(f, f.acabou || agora - f.marcas[k] > 2 ? k : Math.max(0, k - 1));
 }
 function irParaResposta(f, k) {
-  const s = f.som, t = Math.max(0, (f.marcas?.[k] ?? 0) - 0.3);       // um pouco antes: a pausa protege a primeira palavra
+  const s = f.som, t = k ? Math.max(0, (f.marcas?.[k] ?? 0) - 0.3) : 0;       // um pouco antes: a pausa protege a primeira palavra
   clearTimeout(f.sair); f.acabou = f.pausada = false; $('fala-pausar').textContent = 'Pausar';
   if (!f.inteiro) { f.inteiro = true; s.src = `${s.src}&inteiro=1`; }   // o que veio enquanto era gerado não aceita pulo; o arquivo pronto aceita
-  s.currentTime = t; s.play().catch(() => {});
+  s.currentTime = t; acertarRitmo(s, t); s.play().catch(() => {});
 }
+/** O toque do começo vai sempre na velocidade normal: acelerado, o aparelho não teria tempo de acordar. */
+function acertarRitmo(s, t = s.currentTime) { const r = t < 1.3 ? 1 : ritmo(); if (s.playbackRate !== r) s.defaultPlaybackRate = s.playbackRate = r; }
 const relogioDe = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** O áudio feito na máquina: um arquivo só, então não há corte entre uma frase e outra. */
 function tocar(chave) {
   const f = fala, s = f.som, minha = () => fala === f;
-  s.preservesPitch = true; s.defaultPlaybackRate = s.playbackRate = ritmo();
+  s.preservesPitch = true; acertarRitmo(s);
   $('fala-frase').textContent = 'Preparando a voz…';
   const mostra = () => { if (minha() && !f.acabou) $('fala-frase').textContent = `${relogioDe(s.currentTime)}${f.marcas ? ` · ${f.itens[itemEm(f, s.currentTime)].join(' ')}` : ''}`; };
-  s.ontimeupdate = mostra;
+  s.ontimeupdate = () => { if (minha()) acertarRitmo(s); mostra(); };
   // inteiro no servidor: agora dá para voltar
   api(`/api/ouvir-marcas?k=${chave}`).then((r) => { if (!minha() || r.marcas.length !== f.itens.length) return; f.marcas = r.marcas; $('fala-voltar').disabled = false; mostra(); }, () => { /* sem marcas, só não há Voltar */ });
   s.onwaiting = () => { if (minha() && s.currentTime) $('fala-frase').textContent = 'Esperando o resto do áudio…'; };
@@ -81,7 +83,7 @@ const ritmo = () => { const r = Number(guardado('mosaicoRitmo')); return RITMOS.
 let religar = 0;                                             // um só reinício marcado por vez: dois falariam a mesma frase em dobro
 function calar() { clearTimeout(religar); if (!fala) return; fala.vez++; clearTimeout(fala.sair); if (fala.som) fala.som.pause(); else window.speechSynthesis?.cancel(); }
 /** Recomeça a frase atual: a pausa do navegador não funciona no Android, e a velocidade só muda numa fala nova. */
-function refazer() { if (fala?.som) { fala.som.defaultPlaybackRate = fala.som.playbackRate = ritmo(); if (fala.pausada) fala.som.pause(); else if (!fala.acabou) fala.som.play().catch(() => {}); return; } calar(); religar = setTimeout(falar, 60); }
+function refazer() { if (fala?.som) { acertarRitmo(fala.som); if (fala.pausada) fala.som.pause(); else if (!fala.acabou) fala.som.play().catch(() => {}); return; } calar(); religar = setTimeout(falar, 60); }
 function pararFala() { if (!fala) return; const som = fala.som; calar(); fala = null; if (som) { som.removeAttribute('src'); som.load(); } $('fala')?.remove(); }
 
 function barraDaFala() {

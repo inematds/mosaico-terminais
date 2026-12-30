@@ -46,7 +46,7 @@ test('avisos: a ação é anunciada sozinha, antes do conteúdo, e uma vez só q
   assert.deepEqual(anunciar(['Terminei: a página', 'Terminei: o guia', 'sozinho: fila', 'precisa de você: ouvir', 'depois disso: plano', 'Sua resposta: pode?', 'Situação: pronto.']),
     [['Terminei:', 'a página'], ['o guia'], ['Roda sozinho:', 'fila'], ['Precisa de você:', 'ouvir'], ['depois disso: plano'], ['Sua resposta:', 'pode?'], ['Situação:', 'pronto.']]);
   const m = 'Um. Dois.\n\n- três\n\n```diff\n- Terminei: x. Y\n+ Situação: z\n```';
-  assert.deepEqual(itens(m, 'resumo'), [['Um.', 'Dois.'], ['três']]); assert.deepEqual(itens(m, 'terminei'), [['Terminei:', 'x.', 'Y'], ['Situação:', 'z']]);
+  assert.deepEqual(itens(m, 'resumo'), [['Resumo:', 'Um.', 'Dois.'], ['três']]); assert.deepEqual(itens('```diff\n- Terminei: x\n```', 'resumo'), []); assert.deepEqual(itens(m, 'terminei'), [['Terminei:', 'x.', 'Y'], ['Situação:', 'z']]);
 });
 test('frases: curtas, na ordem e sem perder nada', () => {
   assert.deepEqual(frases(['Um. Dois? Versão 1.2 pronta', '—']), ['Um.', 'Dois?', 'Versão 1.2 pronta']); assert.deepEqual(frases(['Faço o ep. 6 da Lia? Sem resposta, não.']), ['Faço o ep. 6 da Lia?', 'Sem resposta, não.']);
