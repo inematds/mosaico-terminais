@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { aDaTela, anunciar, estaNaTela, frases, limparLinha, mensagemCodexEm, mensagemEm, partes, semRodape, ultimaMensagem } from '../ouvir.mjs';
+import { aDaTela, anunciar, estaNaTela, frases, itens, limparLinha, mensagemCodexEm, mensagemEm, partes, semRodape, ultimaMensagem } from '../ouvir.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mos-ouv-')); after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const fala = (id, texto, mais = {}) => JSON.stringify({ type: 'assistant', message: { id, content: [{ type: 'text', text: texto }] }, ...mais });
@@ -44,7 +44,9 @@ test('linha falada: sem endereço, caminho comprido, marcação nem emoji', () =
 });
 test('avisos: a ação é anunciada sozinha, antes do conteúdo, e uma vez só quando repete', () => {
   assert.deepEqual(anunciar(['Terminei: a página', 'Terminei: o guia', 'sozinho: fila', 'precisa de você: ouvir', 'depois disso: plano', 'Sua resposta: pode?', 'Situação: pronto.']),
-    ['Terminei:', 'a página', 'o guia', 'Roda sozinho:', 'fila', 'Precisa de você:', 'ouvir', 'depois disso: plano', 'Sua resposta:', 'pode?', 'Situação:', 'pronto.']);
+    [['Terminei:', 'a página'], ['o guia'], ['Roda sozinho:', 'fila'], ['Precisa de você:', 'ouvir'], ['depois disso: plano'], ['Sua resposta:', 'pode?'], ['Situação:', 'pronto.']]);
+  const m = 'Um. Dois.\n\n- três\n\n```diff\n- Terminei: x. Y\n+ Situação: z\n```';
+  assert.deepEqual(itens(m, 'resumo'), [['Um.', 'Dois.'], ['três']]); assert.deepEqual(itens(m, 'terminei'), [['Terminei:', 'x.', 'Y'], ['Situação:', 'z']]);
 });
 test('frases: curtas, na ordem e sem perder nada', () => {
   assert.deepEqual(frases(['Um. Dois? Versão 1.2 pronta', '—']), ['Um.', 'Dois?', 'Versão 1.2 pronta']); assert.deepEqual(frases(['Faço o ep. 6 da Lia? Sem resposta, não.']), ['Faço o ep. 6 da Lia?', 'Sem resposta, não.']);
@@ -73,4 +75,9 @@ test('linha enorme e torta não segura o painel', () => {
     const t = performance.now(); frases(partes('A' + x.repeat(100_000) + 'B').resumo); partes(x.repeat(100_000)); const ms = performance.now() - t;
     assert.ok(ms < 1500, `${x}: ${Math.round(ms)} ms`);
   }
+});
+test('os arquivos da página dividem o mesmo espaço de nomes: função repetida passaria por cima da outra, calada', () => {
+  const onde = new Map(), dois = [];
+  for (const f of ['app.js', 'arquivos.js', 'ouvir.js']) for (const [, n] of fs.readFileSync(path.resolve(import.meta.dirname, '../publico', f), 'utf8').matchAll(/^(?:async )?(?:function|const|let) ([\w$]+)/gm)) { if (onde.has(n) && onde.get(n) !== f) dois.push(n); onde.set(n, f); }
+  assert.deepEqual(dois, []);
 });

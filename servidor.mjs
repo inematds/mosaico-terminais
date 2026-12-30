@@ -143,7 +143,7 @@ const ACOES = {
   },
   '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : instruir(b.id, b.sid, b.texto)),
   // `audio`: a chave do som feito aqui; sem o Piper vem null, e a página fala as frases com a voz do navegador
-  '/api/ouvir': async (b) => { const r = await ouvir(b.id, b.parte); return { ...r, audio: voz.preparar(r.frases, (m) => { throw new Aviso(m); }) }; },
+  '/api/ouvir': async (b) => { const r = await ouvir(b.id, b.parte); return { ...r, audio: voz.preparar(r.itens, (m) => { throw new Aviso(m); }) }; },
   '/api/app-encerrar': (b) => apps.encerrar(b.id),
   '/api/app-colar': (b) => apps.colar(b),
   '/api/app-copiado': (b) => apps.copiado(b),
@@ -224,6 +224,7 @@ async function atender(req, res) {
       return res.end(f);
     }
     if (req.method === 'GET' && rota === '/api/ouvir-audio') return voz.entregar(req, res, busca.get('k')) || json(res, 404, { erro: 'Este áudio não está mais aqui.' });
+    if (req.method === 'GET' && rota === '/api/ouvir-marcas') { const marcas = await voz.marcas(busca.get('k')); return marcas ? json(res, 200, { marcas }) : json(res, 404, { erro: 'Este áudio não está mais aqui.' }); }
     if (req.method === 'GET' && rota === '/api/chat') return json(res, 200, configChat(process.env.MOSAICO_CHAT));
     if (req.method === 'GET' && rota === '/api/menu') return json(res, 200, apps.menu());
     if (req.method === 'GET' && rota === '/api/icone') {

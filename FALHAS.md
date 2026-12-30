@@ -1,5 +1,6 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-30 | o botão Voltar do Ouvir não fazia nada: `irPara` já existia em `arquivos.js`, carregado depois, e valeu a de lá (pego no teste, antes de ir ao ar) | nome próprio, e um teste que recusa nome repetido entre os arquivos da página | infra |
 | 2026-12-30 | Ouvir cortava o começo, travava em frase longa e desistia: cada frase era uma fala separada da voz do navegador, e o teste usava uma voz simulada | um áudio só, gerado aqui com o Piper, com silêncio no começo; o teste confere que o áudio chega inteiro | infra |
 | 2026-12-29 | na Lista, "sem commit" ficava por cima do nome: o aviso dividia uma coluna fixa com o número e o estado | coluna própria para os avisos, medida em 6 larguras com todos os casos | infra |
 | 2026-12-29 | colar um zip pelo botão direito dividia o terminal em dois: o clique abria também o menu do tmux, e o "h" de `/home` era o atalho de dividir | a página não manda mais o botão direito para o tmux | infra |

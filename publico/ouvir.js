@@ -24,23 +24,45 @@ async function ouvir(id, parte) {
     dizer('Preparando a voz…');
     const r = await api('/api/ouvir', { id, parte });
     if (vez !== pedidoFala) return;
-    if (r.audio) { fala = { ...base, som: new Audio(`/api/ouvir-audio?k=${r.audio}`) }; barraDaFala(); return tocar(); }
+    if (r.audio) { fala = { ...base, itens: r.itens, som: new Audio(`/api/ouvir-audio?k=${r.audio}`) }; barraDaFala(); return tocar(r.audio); }
     const l = await vozes();
     if (vez !== pedidoFala) return;
     if (!l.length) throw new Error('Este navegador não tem voz em português instalada no aparelho. No Windows: Configurações → Hora e idioma → Fala → Adicionar vozes → Português (Brasil). Depois feche e abra o navegador.');
-    fala = { ...base, frases: r.frases, i: 0, vozes: l };
+    fala = { ...base, itens: r.itens, frases: r.itens.flat(), i: 0, vozes: l };
     barraDaFala(); falar();
   } catch (e) { if (vez === pedidoFala) alerta(e.message); }
 }
+const itemEm = (f, t) => Math.max(0, f.marcas.findLastIndex((m) => m <= t + 0.1));
+/** Para o começo desta resposta; quem está no começo vai para a anterior. */
+function voltarFala() {
+  const f = fala; if (!f) return;
+  if (!f.som) {                                              // voz do navegador: conta por frases
+    const comecos = f.itens.reduce((l, i) => [...l, l.at(-1) + i.length], [0]).slice(0, -1), k = Math.max(0, comecos.findLastIndex((x) => x < f.i));
+    f.i = comecos[k]; if (f.pausada) $('fala-frase').textContent = f.frases[f.i]; else refazer(); return;
+  }
+  if (!f.marcas) return;
+  const agora = f.acabou ? Infinity : f.som.currentTime, k = itemEm(f, agora);
+  irParaResposta(f, f.acabou || agora - f.marcas[k] > 2 ? k : Math.max(0, k - 1));
+}
+function irParaResposta(f, k) {
+  const s = f.som, t = Math.max(0, (f.marcas?.[k] ?? 0) - 0.3);       // um pouco antes: a pausa protege a primeira palavra
+  clearTimeout(f.sair); f.acabou = f.pausada = false; $('fala-pausar').textContent = 'Pausar';
+  if (!f.inteiro) { f.inteiro = true; s.src = `${s.src}&inteiro=1`; }   // o que veio enquanto era gerado não aceita pulo; o arquivo pronto aceita
+  s.currentTime = t; s.play().catch(() => {});
+}
 const relogioDe = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** O áudio feito na máquina: um arquivo só, então não há corte entre uma frase e outra. */
-function tocar() {
+function tocar(chave) {
   const f = fala, s = f.som, minha = () => fala === f;
   s.preservesPitch = true; s.defaultPlaybackRate = s.playbackRate = ritmo();
   $('fala-frase').textContent = 'Preparando a voz…';
-  s.ontimeupdate = () => { if (minha()) $('fala-frase').textContent = relogioDe(s.currentTime) + (Number.isFinite(s.duration) ? ` de ${relogioDe(s.duration)}` : ''); };
+  const mostra = () => { if (minha() && !f.acabou) $('fala-frase').textContent = `${relogioDe(s.currentTime)}${f.marcas ? ` · ${f.itens[itemEm(f, s.currentTime)].join(' ')}` : ''}`; };
+  s.ontimeupdate = mostra;
+  // inteiro no servidor: agora dá para voltar
+  api(`/api/ouvir-marcas?k=${chave}`).then((r) => { if (!minha() || r.marcas.length !== f.itens.length) return; f.marcas = r.marcas; $('fala-voltar').disabled = false; mostra(); }, () => { /* sem marcas, só não há Voltar */ });
   s.onwaiting = () => { if (minha() && s.currentTime) $('fala-frase').textContent = 'Esperando o resto do áudio…'; };
-  s.onended = () => { if (minha()) pararFala(); };
+  // no fim a barra ainda fica um pouco, para quem quer ouvir de novo
+  s.onended = () => { if (!minha()) return; f.acabou = true; $('fala-frase').textContent = 'Fim'; $('fala-pausar').textContent = 'De novo'; f.sair = setTimeout(() => { if (minha() && f.acabou) pararFala(); }, 20_000); };
   const erro = () => { if (minha()) { pararFala(); alerta('O áudio não chegou inteiro. Clique de novo para ouvir.'); } };
   s.onerror = erro; s.play().catch((e) => { if (e.name !== 'AbortError') erro(); });
 }
@@ -57,20 +79,21 @@ function falar() {
 }
 const ritmo = () => { const r = Number(guardado('mosaicoRitmo')); return RITMOS.includes(r) ? r : 1; };
 let religar = 0;                                             // um só reinício marcado por vez: dois falariam a mesma frase em dobro
-function calar() { clearTimeout(religar); if (!fala) return; fala.vez++; if (fala.som) fala.som.pause(); else window.speechSynthesis?.cancel(); }
+function calar() { clearTimeout(religar); if (!fala) return; fala.vez++; clearTimeout(fala.sair); if (fala.som) fala.som.pause(); else window.speechSynthesis?.cancel(); }
 /** Recomeça a frase atual: a pausa do navegador não funciona no Android, e a velocidade só muda numa fala nova. */
-function refazer() { if (fala?.som) { fala.som.playbackRate = ritmo(); if (fala.pausada) fala.som.pause(); else fala.som.play().catch(() => {}); return; } calar(); religar = setTimeout(falar, 60); }
+function refazer() { if (fala?.som) { fala.som.defaultPlaybackRate = fala.som.playbackRate = ritmo(); if (fala.pausada) fala.som.pause(); else if (!fala.acabou) fala.som.play().catch(() => {}); return; } calar(); religar = setTimeout(falar, 60); }
 function pararFala() { if (!fala) return; const som = fala.som; calar(); fala = null; if (som) { som.removeAttribute('src'); som.load(); } $('fala')?.remove(); }
 
 function barraDaFala() {
   const bt = (nome, faz) => { const b = el('button', { type: 'button' }, nome); b.onclick = faz; return b; };
-  const pausa = bt('Pausar', () => { fala.pausada = !fala.pausada; pausa.textContent = fala.pausada ? 'Continuar' : 'Pausar'; refazer(); });
+  const pausa = bt('Pausar', () => { if (fala.acabou) return irParaResposta(fala, 0); fala.pausada = !fala.pausada; pausa.textContent = fala.pausada ? 'Continuar' : 'Pausar'; refazer(); });
+  pausa.id = 'fala-pausar'; const volta = bt('◀ Voltar', voltarFala); volta.id = 'fala-voltar'; volta.title = 'Volta ao começo desta resposta; de novo, à anterior'; volta.disabled = !!fala.som;
   const escolha = (nome, itens, atual, chave) => { const s = el('select', { 'aria-label': nome, title: nome }, ...itens.map(([v, t]) => el('option', { value: v }, t))); s.value = atual; s.onchange = () => { guardar(chave, s.value); refazer(); }; return s; };
   const voz = fala.vozes?.find((v) => v.voiceURI === guardado('mosaicoVoz')) || fala.vozes?.[0];
   $('fala')?.remove();
   document.body.append(el('div', { id: 'fala', role: 'region', 'aria-label': 'Ouvindo' }, icone('som'),
     el('div', { className: 'fala-texto' }, el('b', {}, `${fala.titulo} · ${PARTES[fala.parte]}`), el('span', { id: 'fala-frase' })),
-    pausa, bt('Parar', pararFala),
+    volta, pausa, bt('Parar', pararFala),
     escolha('Velocidade', RITMOS.map((r) => [String(r), `${String(r).replace('.', ',')}×`]), String(ritmo()), 'mosaicoRitmo'),
     fala.vozes?.length > 1 && escolha('Voz', fala.vozes.map((v) => [v.voiceURI, v.name]), voz.voiceURI, 'mosaicoVoz')));
   lugarDaFala();

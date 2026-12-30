@@ -1,3 +1,6 @@
+## 1.34.20 (30/12/2026)
+**Ouvir com pausas e Voltar:** a ação ("Terminei:", "Sua resposta:") é dita, vem uma pausa curta e só então o conteúdo; entre uma resposta e outra a pausa é de cerca de 1 s. O botão **◀ Voltar** vai para o começo da resposta que está tocando e, de novo, para a anterior. A barra mostra o texto da resposta e, no fim, oferece **De novo** por 20 segundos.
+
 ## 1.33.20 (30/12/2026)
 **Ouvir com voz própria:** com o **Piper** instalado na máquina (voz Faber, em português), os botões **🔊 Resumo** e **🔊 Terminei** tocam um áudio só, feito aqui, sem GPU e sem internet. Antes cada frase era uma fala separada da voz do navegador, que cortava o começo, travava em frase longa e às vezes desistia. O áudio começa com 0,6 s de silêncio, para o som do aparelho acordar antes da primeira palavra, e toca enquanto o resto é gerado. Sem o Piper, continua a voz do navegador. `MOSAICO_VOZ` aponta outro modelo do Piper, ou `navegador` para não usar.
 

@@ -103,16 +103,19 @@ export function partes(texto) {
 }
 
 const NOMES = { sozinho: 'Roda sozinho', 'no bot': 'No bot', 'no terminal': 'No terminal', 'precisa de você': 'Precisa de você' };
-/** Os avisos como se anunciam: primeiro a ação, sozinha ("Terminei:"), depois o conteúdo. Ação repetida é dita uma vez. */
+/** Cada aviso é um item: primeiro a ação, sozinha ("Terminei:"), depois o conteúdo. Ação repetida é dita uma vez. */
 export function anunciar(avisos) {
   let antes = null;
-  return avisos.flatMap((l) => {
+  return avisos.map((l) => {
     const m = /^(Terminei|Falhou|Próximo|Situação|Pendências|Sua resposta(?: \d+)?|sozinho|no bot|no terminal|precisa de você)\s*:\s*(.*)$/u.exec(l);
     if (!m) return [l];
     const acao = NOMES[m[1]] ?? m[1], nova = acao !== antes; antes = acao;
     return [nova && `${acao}:`, m[2]].filter(Boolean);
   });
 }
+
+/** O que se fala, em itens de frases curtas: entre um item e outro há uma pausa, e o Voltar para no começo de cada um. */
+export const itens = (texto, parte) => { const p = partes(texto); return (parte === 'terminei' ? anunciar(p.terminei) : p.resumo.map((l) => [l])).map((i) => frases(i)).filter((i) => i.length); };
 
 /** Frases curtas: dá para pausar e mudar a velocidade entre uma e outra, e o navegador não corta no meio. */
 export function frases(linhas, max = 220) {
