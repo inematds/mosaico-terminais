@@ -1,3 +1,6 @@
+## 1.31.18 (29/12/2026)
+Quem está **Em outra janela** aparece também no grupo do estado dele (**Esperando você**, **Pronto** e os outros), e conta no número de esperando. Com filtro ou busca, cada terminal aparece uma vez só. **Prioridade** continua valendo sozinha.
+
 ## 1.30.18 (29/12/2026)
 Grupo **Prioridade**, no topo da grade: o botão **☆ Prioridade** (no cartão, no menu e no terminal aberto) põe o terminal lá, e ele só sai quando você clica de novo. Não vai para Esperando você, Pronto nem outro grupo; o estado continua escrito no cartão. Vale em todos os aparelhos e sobrevive a `/clear`, ao Claude fechado e ao reinício.
 

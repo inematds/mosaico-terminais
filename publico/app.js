@@ -230,8 +230,9 @@ async function darOk(id) {
 const SOLTO = new URLSearchParams(location.search).has('solto') && decodeURIComponent(location.hash.slice(1));
 const fora = new Set(), radio = new BroadcastChannel('mosaico-janelas');
 const janela = (id) => 'mosaico-' + id;
-/** Onde o cartão fica na grade: Prioridade vence tudo, e quem está em outra janela sai de Esperando você. O estado continua escrito no cartão. */
-const grupoDe = (c) => (c.prioridade ? 'prioridade' : fora.has(c.id) ? 'separado' : c.estado);
+/** Onde o cartão fica na grade: Prioridade vence tudo; quem está em outra janela aparece no grupo do estado dele e também em Em outra janela. */
+const grupoDe = (c) => (c.prioridade ? 'prioridade' : c.estado);
+const noGrupo = (c, e) => (e === 'separado' ? !c.prioridade && fora.has(c.id) : grupoDe(c) === e);
 const avisarSolto = () => radio.postMessage({ solto: SOLTO });
 radio.onmessage = ({ data: m }) => {
   if (SOLTO) { if (m.quem) avisarSolto(); else if (m.voltar === SOLTO) window.close(); return; }
@@ -248,9 +249,10 @@ const trazerDeVolta = (id) => radio.postMessage({ voltar: id });
 
 // ── grade ───────────────────────────────────────────────────────────────────
 const nos = new Map();                                       // cartões são reaproveitados: sem piscar nem perder o foco
-function cartao(c) {
-  let n = nos.get(c.id);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4); } else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(c.id, n); }
+const COPIA = '\0janela';                                    // o mesmo terminal, repetido em Em outra janela
+function cartao(c, copia) {
+  const lugar = copia ? c.id + COPIA : c.id; let n = nos.get(lugar);
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY, n); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4, n); } else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(lugar, n); }
   const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id), c.prioridade]);
   if (n.marca === marca) return n;
   n.marca = marca;
@@ -276,8 +278,8 @@ function cartao(c) {
 let menuAberto = null;
 function fecharMenu(voltarFoco) {
   if (!menuAberto) return;
-  const { n, id } = menuAberto; menuAberto = null; n.remove();
-  if (voltarFoco) nos.get(id)?.focus({ preventScroll: true });
+  const { n, id, de } = menuAberto; menuAberto = null; n.remove();
+  if (voltarFoco) (de?.isConnected ? de : nos.get(id))?.focus({ preventScroll: true });
 }
 /** As ações deste terminal agora, em grupos: [ícone, nome, o que faz, por que não dá]. */
 function acoesDoMenu(c) {
@@ -293,7 +295,7 @@ function acoesDoMenu(c) {
     [podeEncerrar && ['sair', 'Encerrar', () => pedirEncerrar(acharCartao(c.id))]],
   ].map((g) => g.filter(Boolean)).filter((g) => g.length);
 }
-function abrirMenu(id, x, y) {
+function abrirMenu(id, x, y, de) {
   const c = acharCartao(id); fecharMenu(); if (!c) return;
   const item = ([ic, nome, faz, nao]) => {
     const b = el('button', { type: 'button', role: 'menuitem', tabIndex: -1, className: ic === 'sair' ? 'm-sair' : '' }, icone(ic), el('span', {}, nome, nao && el('small', {}, nao)));
@@ -306,7 +308,7 @@ function abrirMenu(id, x, y) {
     el('div', { className: 'm-topo' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado)), el('b', {}, c.nome)),
     ...acoesDoMenu(c).map((g) => el('div', { role: 'group' }, ...g.map(item))));
   n.oncontextmenu = (e) => e.preventDefault();
-  document.body.append(n); menuAberto = { n, id, x, y }; encaixarMenu(); n.querySelector('[role=menuitem]').focus({ preventScroll: true });
+  document.body.append(n); menuAberto = { n, id, x, y, de }; encaixarMenu(); n.querySelector('[role=menuitem]').focus({ preventScroll: true });
 }
 /** Dentro da tela, perto de onde se clicou. */
 function encaixarMenu() {
@@ -373,9 +375,9 @@ function acoesCartao(c) {
 }
 function desenhar() {
   botaoCaidas(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
-  const conta = (e) => dados.cartoes.filter((c) => grupoDe(c) === e).length;
+  const conta = (e) => dados.cartoes.filter((c) => noGrupo(c, e)).length;
   if (['prioridade', 'separado'].includes(filtro) && !conta(filtro)) filtro = null;   // saiu o último: o filtro deixaria a grade vazia
-  const esperando = dados.cartoes.filter((c) => c.estado === 'esperando' && !fora.has(c.id)).length;   // no título da aba, a prioridade que espera você também conta
+  const esperando = dados.cartoes.filter((c) => c.estado === 'esperando').length;   // no título da aba contam todos: também os de Prioridade
   document.title = (dados.cartoes.some((c) => c.semSinal) ? '⚠ ' : '') + (esperando ? `(${esperando}) ` : '') + 'Mosaico';
   if ($('filtros').marca !== (filtro + ESTADOS.map(([e]) => conta(e)))) {
     $('filtros').marca = filtro + ESTADOS.map(([e]) => conta(e));
@@ -391,12 +393,14 @@ function desenhar() {
   $('abrir-fundo').textContent = ['Robôs e vigias', dados.semTela && `${dados.semTela} ${dados.semTela > 1 ? 'robôs' : 'robô'}`, dados.vigias && `${dados.vigias.rodando + dados.vigias.esperando} vigias`].filter(Boolean).join(' · ');
   const q = $('busca').value.trim().toLocaleLowerCase();
   const n = Number(q.match(/^#?(\d+)$/)?.[1]), porNumero = dados.cartoes.some((c) => c.numero === n);   // número que existe vence texto e filtro
-  const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || grupoDe(c) === filtro) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
+  const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || noGrupo(c, filtro)) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
   const foco = document.activeElement;
   const prio = lista.filter((c) => c.prioridade), chats = lista.filter((c) => !c.prioridade && ehChat(c)), resto = lista.filter((c) => !c.prioridade && !ehChat(c));   // prioridade e chats ficam à parte, no topo, em qualquer ordem
-  const secoes = [['Prioridade', prio], ['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.map(([e, nome]) => [nome, resto.filter((c) => grupoDe(c) === e)]) : [[prio.length || chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
+  // com filtro ou busca, cada terminal aparece uma vez só
+  const mostrar = (e) => (filtro === 'separado' && !porNumero ? e === 'separado' : e !== 'separado' || (!filtro && !q));
+  const secoes = [['Prioridade', prio], ['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.filter(([e]) => mostrar(e)).map(([e, nome]) => [nome, (e === 'separado' && !filtro ? lista : resto).filter((c) => noGrupo(c, e))]) : [[prio.length || chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
   const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
-  const prontos = secoes.map(([nome, l]) => [nome, l.map(cartao)]);
+  const prontos = secoes.map(([nome, l]) => [nome, l.map((c) => cartao(c, nome === NOMES.separado && filtro !== 'separado'))]);
   if ($('grade').ordem !== ordem && !pega?.movendo) {          // no meio do arrasto a grade não se mexe sozinha
     $('grade').ordem = ordem; const altura = scrollY;          // quem muda de grupo ou fecha não leva a página junto
     $('grade').replaceChildren(...(prontos.length ? prontos.map(([nome, l]) => el('section', {}, nome ? el('h2', {}, nome, el('span', {}, String(l.length))) : el('div', { className: 'respiro' }), el('div', { className: 'cartoes' }, ...l)))
@@ -405,7 +409,7 @@ function desenhar() {
     if (scrollY !== altura) scrollTo({ top: altura, behavior: 'instant' });
   }
   const vivos = new Set(dados.cartoes.map((c) => c.id));
-  for (const id of nos.keys()) if (!vivos.has(id)) nos.delete(id);
+  for (const id of nos.keys()) if (!vivos.has(id.replace(COPIA, ''))) nos.delete(id);
   if (aberto) atualizarFoco();
 }
 $('busca').oninput = desenhar;

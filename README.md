@@ -39,7 +39,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
 - **Cota de cada conta:** no topo, quanto já foi usado do Claude e do Codex, nas 5 horas e na semana, e quando zera.
 - **Robôs e vigias:** o que roda sem tela. Cada Claude ou Codex chamado por um programa, com o pedido que recebeu, o que fez por último e quem disparou; e os horários e serviços da máquina.
-- **Separar:** abre um terminal numa janela só dele, para levar a outro monitor; **Trazer de volta** fecha a janela. Enquanto está separado, o cartão fica no grupo **Em outra janela**, fora de Esperando você. Vale entre janelas do mesmo navegador.
+- **Separar:** abre um terminal numa janela só dele, para levar a outro monitor; **Trazer de volta** fecha a janela. Enquanto está separado, o cartão aparece no grupo **Em outra janela** e também no do estado dele, como Esperando você ou Pronto. Vale entre janelas do mesmo navegador.
 - **Menu do cartão:** botão direito no cartão, ou o **⋯**: **Enviar instrução** ao Claude sem abrir o terminal, **Salvar contexto**, **Documentos** do projeto (CONTINUAR, FALHAS, LESSONS e CLAUDE), Arquivos, Separar e Encerrar. A instrução não é enviada se houver uma escolha aberta na tela ou um texto seu ainda não enviado.
 - **Pronto:** quem terminou fica à parte até você dar **OK**; só então vai para Pode fechar.
 - **Chats no topo:** os terminais abertos pelo botão Chat têm um grupo próprio. A ordem só muda pelo menu **Ordenar**.
