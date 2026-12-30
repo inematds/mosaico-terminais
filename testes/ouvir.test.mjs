@@ -78,6 +78,6 @@ test('linha enorme e torta não segura o painel', () => {
 });
 test('os arquivos da página dividem o mesmo espaço de nomes: função repetida passaria por cima da outra, calada', () => {
   const onde = new Map(), dois = [];
-  for (const f of ['app.js', 'arquivos.js', 'ouvir.js']) for (const [, n] of fs.readFileSync(path.resolve(import.meta.dirname, '../publico', f), 'utf8').matchAll(/^(?:async )?(?:function|const|let) ([\w$]+)/gm)) { if (onde.has(n) && onde.get(n) !== f) dois.push(n); onde.set(n, f); }
+  for (const f of ['app.js', 'arquivos.js', 'ouvir.js', 'falar.js']) for (const [, n] of fs.readFileSync(path.resolve(import.meta.dirname, '../publico', f), 'utf8').matchAll(/^(?:async )?(?:function|const|let) ([\w$]+)/gm)) { if (onde.has(n) && onde.get(n) !== f) dois.push(n); onde.set(n, f); }
   assert.deepEqual(dois, []);
 });

@@ -319,3 +319,13 @@ body.ver-canais #grade, body.ver-canais #apps { display: none; }
 .fala-texto { flex: 1; min-width: 0; display: grid; } .fala-texto > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #fala-frase { color: var(--mut); font-size: 14px; } #fala select { max-width: 170px; background: var(--bg2); color: var(--txt); border: 1px solid var(--line2); border-radius: 10px; padding: 8px 10px; font: 14px Inter, sans-serif; }
 @media (max-width: 760px) { #fala { flex-wrap: wrap; } .fala-texto { flex-basis: calc(100% - 40px); } }
+
+/* falar */
+#falar { width: min(640px, calc(100vw - 24px)); }
+#falar textarea { width: 100%; resize: vertical; min-height: 150px; background: var(--bg2); color: var(--txt); border: 1px solid var(--line2); border-radius: 10px; padding: 10px 12px; font: 17px/1.5 Inter, sans-serif; }
+#falar textarea:not([readonly]) { border-color: var(--amb); }
+.falar-topo { display: flex; justify-content: space-between; align-items: start; } .falar-topo button { padding: 5px 10px; }
+#falar .dica { display: flex; align-items: center; gap: 12px; min-height: 26px; margin-top: 8px; } #falar-nivel { flex: 1; max-width: 220px; height: 12px; }
+.falar-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .falar-botoes button { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; }
+.falar-botoes svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#falar-gravar { border-color: var(--amb); } #falar-gravar.gravando { background: var(--bad); border-color: var(--bad); color: var(--tinta); } #falar-enviar { margin-left: auto; padding-inline: 22px; }

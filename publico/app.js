@@ -252,7 +252,7 @@ const nos = new Map();                                       // cartões são re
 const COPIA = '\0janela';                                    // o mesmo terminal, repetido em Em outra janela
 function cartao(c, copia) {
   const lugar = copia ? c.id + COPIA : c.id; let n = nos.get(lugar);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY, n); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4, n); } else if (e.target.closest('.c-ouvir')) ouvir(c.id, e.target.closest('.c-ouvir').dataset.parte); else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(lugar, n); }
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY, n); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4, n); } else if (e.target.closest('.c-falar')) abrirFalar(c.id); else if (e.target.closest('.c-ouvir')) ouvir(c.id, e.target.closest('.c-ouvir').dataset.parte); else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(lugar, n); }
   const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id), c.prioridade]);
   if (n.marca === marca) return n;
   n.marca = marca;
@@ -288,6 +288,7 @@ function acoesDoMenu(c) {
   return [
     [longe ? ['janela', 'Trazer de volta', () => trazerDeVolta(c.id)] : ['abrir', 'Abrir', () => abrir(c.id)],
       ['enviar', 'Enviar instrução', () => pedirInstrucao(c.id), !claude && semClaude],
+      podeFalar(c) && ['mic', 'Falar', () => abrirFalar(c.id)],
       ['salvar', 'Salvar contexto', () => salvarContexto(c.id), !claude ? semClaude : c.estado === 'trabalhando' && 'Espere a resposta terminar']],
     podeOuvir(c) && Object.entries(PARTES).map(([p, nome]) => ['som', `Ouvir ${nome}`, () => ouvir(c.id, p), c.estado === 'trabalhando' && 'Espere a resposta terminar']),
     [['arquivo', 'Documentos', null], ['pasta', 'Arquivos', () => arquivosDoTerminal(acharCartao(c.id) || c)]],
@@ -372,6 +373,7 @@ function acoesCartao(c) {
     bt('⧉ Separar', 'Abre este terminal numa janela só dele, para levar a outro monitor', ' c-janela b-janela')].filter(Boolean);
   if (podePriorizar(c)) l.push(el('span', { className: 'c-depois c-prio' + (c.prioridade ? ' ligada' : ''), title: c.prioridade ? 'Tirar da Prioridade: volta ao grupo do estado dele' : 'Pôr em Prioridade: fica no grupo do topo até você tirar' }, c.prioridade ? '★' : '☆', el('span', {}, ' Prioridade')));
   if (podeOuvir(c) && c.estado !== 'trabalhando') l.push(...Object.entries(PARTES).map(([p, nome]) => { const b = el('span', { className: 'c-depois c-ouvir', title: `Ouvir ${nome}: ${DICAS[p]}` }, icone('som'), nome[0].toUpperCase() + nome.slice(1)); b.dataset.parte = p; return b; }));
+  if (podeFalar(c)) l.push(el('span', { className: 'c-depois c-ouvir c-falar', title: 'Falar em vez de digitar: você confere o texto antes de enviar' }, icone('mic'), 'Falar'));
   l.push(bt('⋯', 'Mais ações (ou clique com o botão direito no cartão)', ' c-mais'));
   return el('span', { className: 'c-sep' }, ...l);
 }
@@ -520,8 +522,8 @@ function atualizarFoco() {
   // no terminal completo a pergunta já está na tela; no espelho ela ajuda, sobretudo no celular
   $('foco-pergunta').hidden = !(c.pergunta && c.tipo === 'rdp');
   if (c.pergunta) $('foco-pergunta').replaceChildren(el('b', {}, 'Pergunta:'), c.pergunta);
-  const chave = c.id + c.tipo + c.estado + !!c.prioridade + podeOuvir(c);
-  if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(botaoJanela(c), ...botoesOuvir(c), ...acoes(c)); }
+  const chave = c.id + c.tipo + c.estado + !!c.prioridade + podeOuvir(c) + podeFalar(c);
+  if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(botaoJanela(c), ...botoesOuvir(c), ...botaoFalar(c), ...acoes(c)); }
   if (!palco) { if (c.tipo === 'tmux') completo(c); else espelho(c); }
   palco.atualizar?.(c);
 }

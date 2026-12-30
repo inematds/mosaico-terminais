@@ -1,3 +1,6 @@
+## 1.35.21 (30/12/2026)
+**🎤 Falar**, no cartão, no menu e no terminal aberto: você fala, o Whisper desta máquina transcreve, e o texto espera numa caixa com cinco botões. **Continuar** acrescenta mais fala, **Ler** lê o que ficou, **Corrigir** deixa digitar, **Limpar** apaga (e vira **Desfazer** por 10 segundos) e **Enviar** manda ao Claude. Nada vai sem o Enviar. Fechar a caixa guarda o texto, e se a transcrição falhar a gravação continua lá para tentar de novo. O áudio não sai da máquina e é apagado depois de transcrito. Só aparece com `MOSAICO_WHISPER` ligado; vale para terminal completo com o Claude aberto. Fora de `localhost`, o navegador só libera o microfone com um ajuste, que a própria caixa explica.
+
 ## 1.34.21 (30/12/2026)
 A primeira palavra do **Ouvir** não some mais em aparelho que demora a acordar o som: o áudio abre com um toque suave, e a palavra sai 1,6 s depois do começo. O **🔊 Resumo** começa dizendo "Resumo:", como o **🔊 Terminei** já dizia "Terminei:". A pausa depois da ação ficou um pouco maior.
 

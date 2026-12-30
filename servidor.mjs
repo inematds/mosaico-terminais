@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import pty from 'node-pty';
 import { WebSocketServer } from 'ws';
 import { criarAcesso } from './acesso.mjs';
+import { criarFalar } from './falar.mjs';
+import { frases } from './ouvir.mjs';
 import { criarVoz } from './voz.mjs';
 import { guardar } from './anexo.mjs';
 import { SALVAR_CONTEXTO } from './instruir.mjs';
@@ -30,6 +32,7 @@ const RITMO = 2500;
 const VERSAO = JSON.parse(fs.readFileSync(path.join(aqui, 'package.json'), 'utf8')).version;
 const ESTADO = process.env.MOSAICO_ESTADO || path.join(aqui, '.state');
 const acesso = criarAcesso(ESTADO), voz = criarVoz();
+const escuta = criarFalar(ESTADO, (m) => { throw new Aviso(m); });
 
 const prefs = criarPreferencias(ESTADO, (m) => { throw new Aviso(m); });
 // o desktop em uso: o do programa que fica aberto enquanto a sessão existe (MOSAICO_DESKTOP=:10|/caminho/.Xauthority aponta outro)
@@ -53,7 +56,7 @@ async function retrato() {
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
-  return { ...m, apps: abertos, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, caidas, prefs: prefs.ver() };
+  return { ...m, apps: abertos, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, falar: escuta.ligado(), caidas, prefs: prefs.ver() };
 }
 
 /** Tudo o que roda sem tela; com `tipo` e `id`, os detalhes de um só. */
@@ -91,6 +94,7 @@ const ARQUIVOS = {
   '/': ['publico/index.html', 'text/html; charset=utf-8'],
   '/app.js': ['publico/app.js', 'text/javascript; charset=utf-8'],
   '/arquivos.js': ['publico/arquivos.js', 'text/javascript; charset=utf-8'],
+  '/falar.js': ['publico/falar.js', 'text/javascript; charset=utf-8'],
   '/ouvir.js': ['publico/ouvir.js', 'text/javascript; charset=utf-8'],
   '/estilo.css': ['publico/estilo.css', 'text/css; charset=utf-8'],
   '/icone.svg': ['publico/icone.svg', 'image/svg+xml'],
@@ -144,6 +148,13 @@ const ACOES = {
   '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : instruir(b.id, b.sid, b.texto)),
   // `audio`: a chave do som feito aqui; sem o Piper vem null, e a página fala as frases com a voz do navegador
   '/api/ouvir': async (b) => { const r = await ouvir(b.id, b.parte); return { ...r, audio: voz.preparar(r.itens, (m) => { throw new Aviso(m); }) }; },
+  '/api/falar-aquecer': () => escuta.aquecer(),
+  // o que a pessoa falou, lido de volta antes de enviar
+  '/api/ler': (b) => {
+    if (typeof b.texto !== 'string' || !b.texto.trim() || b.texto.length > 8000) throw new Aviso('Não há texto para ler.');
+    const l = b.texto.split('\n').map((x) => frases([x.trim()])).filter((x) => x.length); if (!l.length) throw new Aviso('Não há texto para ler.');
+    l[0].unshift('Entendi:'); return { audio: voz.preparar(l, (m) => { throw new Aviso(m); }) };
+  },
   '/api/app-encerrar': (b) => apps.encerrar(b.id),
   '/api/app-colar': (b) => apps.colar(b),
   '/api/app-copiado': (b) => apps.copiado(b),
@@ -244,6 +255,7 @@ async function atender(req, res) {
       for (const c of wss.clients) if (c.chave === chave) c.close(1008);
       return json(res, 200, { ok: true });
     }
+    if (req.method === 'POST' && rota === '/api/falar') return json(res, 200, { ok: true, ...await escuta.transcrever(req) });
     if (req.method === 'POST' && rota === '/api/anexo') return json(res, 200, { ok: true, caminho: await guardar(ESTADO, busca.get('nome'), req, (m) => { throw new Aviso(m); }) });
     if (req.method === 'POST' && Object.hasOwn(ACOES, rota)) {
       const r = await ACOES[rota](await corpoDe(req, rota === '/api/app-colar' ? 1e6 : undefined));
