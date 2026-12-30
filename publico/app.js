@@ -234,16 +234,24 @@ const janela = (id) => 'mosaico-' + id;
 const grupoDe = (c) => (c.prioridade ? 'prioridade' : c.estado);
 const noGrupo = (c, e) => (e === 'separado' ? !c.prioridade && fora.has(c.id) : grupoDe(c) === e);
 const avisarSolto = () => radio.postMessage({ solto: SOLTO });
+let saindo = false;
+/** Avisa antes de fechar: sem a aba que abriu a janela, o aviso do pagehide se perde. */
+const sairSolto = () => { saindo = true; radio.postMessage({ saiu: SOLTO }); setTimeout(() => window.close(), 60); };
 radio.onmessage = ({ data: m }) => {
-  if (SOLTO) { if (m.quem) avisarSolto(); else if (m.voltar === SOLTO) window.close(); return; }
-  if (m.solto && !fora.has(m.solto)) { fora.add(m.solto); if (aberto === m.solto) fecharFoco(); } else if (!m.saiu || !fora.delete(m.saiu)) return;
+  if (SOLTO) { if (m.quem && !saindo) avisarSolto(); else if (m.voltar === SOLTO) sairSolto(); return; }
+  if (m.solto && !fora.has(m.solto)) { fora.add(m.solto); if (aberto === m.solto) fecharFoco(); } else if (!m.saiu || !fora.delete(m.saiu)) return; else radio.postMessage({ quem: true });   // a janela pode ter sido trocada por outra do mesmo terminal
   if (dados?.cartoes) desenhar();
 };
 if (SOLTO) { document.body.classList.add('solto'); addEventListener('pagehide', () => radio.postMessage({ saiu: SOLTO })); avisarSolto(); }
 else radio.postMessage({ quem: true });
+/** Põe o terminal na janela dele. O navegador só acha pelo nome a janela que esta mesma aba abriu; nas outras vem uma em branco: ela recebe o terminal e a antiga fecha. */
 function abrirJanela(id) {
-  const w = window.open(`${location.pathname}?solto=1#${encodeURIComponent(id)}`, janela(id), 'popup,width=1000,height=680');
-  if (!w) alerta('O navegador bloqueou a janela. Libere os pop-ups deste endereço.');
+  const w = window.open('', janela(id), 'popup,width=1000,height=680');
+  if (!w) return alerta('O navegador bloqueou a janela. Libere os pop-ups deste endereço.');
+  let vazia = true; try { vazia = w.location.href === 'about:blank'; } catch { /* página de erro do navegador: carrega de novo */ }
+  if (!vazia) return w.focus();
+  if (fora.has(id)) trazerDeVolta(id);
+  w.location.replace(`${location.origin}${location.pathname}?solto=1#${encodeURIComponent(id)}`);
 }
 const trazerDeVolta = (id) => radio.postMessage({ voltar: id });
 
@@ -468,14 +476,14 @@ setInterval(() => { if (visao !== 'terminais' && !document.hidden) lerCanais(); 
 const acharCartao = (id) => dados.cartoes.find((c) => c.id === id) || dados.apps?.find((a) => a.id === id);
 function abrir(id) {
   if (aberto === id || (SOLTO && id !== SOLTO)) return;
-  if (fora.has(id)) { window.open('', janela(id))?.focus(); return; }
+  if (fora.has(id)) return abrirJanela(id);
   fecharPalco(); aberto = id; $('cheio').hidden = false; lugarDaFala();
   if (location.hash !== '#' + encodeURIComponent(id)) history[location.hash ? 'replaceState' : 'pushState'](null, '', '#' + encodeURIComponent(id));
   atualizarFoco();
 }
 function fecharPalco() { palco?.fechar(); palco = null; $('palco').replaceChildren(); $('teclas').hidden = true; }
 function fecharFoco() {
-  if (SOLTO) return window.close();
+  if (SOLTO) return sairSolto();
   if (!aberto) return;
   const id = aberto; aberto = null; fecharPalco(); $('cheio').hidden = true; lugarDaFala();
   if (location.hash) history.replaceState(null, '', location.pathname);

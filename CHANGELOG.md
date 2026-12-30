@@ -1,3 +1,6 @@
+## 1.35.22 (30/12/2026)
+Clicar num terminal que está **em outra janela** não abre mais uma aba em branco. Se foi esta aba do Mosaico que abriu a janela, ela vem para a frente; se foi outra (ou o Mosaico foi recarregado em aba nova), o terminal abre numa janela nova e a antiga fecha. E **Trazer de volta** tira o cartão de "Em outra janela" mesmo quando a aba que abriu a janela já foi fechada.
+
 ## 1.35.21 (30/12/2026)
 **🎤 Falar**, no cartão, no menu e no terminal aberto: você fala, o Whisper desta máquina transcreve, e o texto espera numa caixa com cinco botões. **Continuar** acrescenta mais fala, **Ler** lê o que ficou, **Corrigir** deixa digitar, **Limpar** apaga (e vira **Desfazer** por 10 segundos) e **Enviar** manda ao Claude. Nada vai sem o Enviar. Fechar a caixa guarda o texto, e se a transcrição falhar a gravação continua lá para tentar de novo. O áudio não sai da máquina e é apagado depois de transcrito. Só aparece com `MOSAICO_WHISPER` ligado; vale para terminal completo com o Claude aberto. Fora de `localhost`, o navegador só libera o microfone com um ajuste, que a própria caixa explica.
 

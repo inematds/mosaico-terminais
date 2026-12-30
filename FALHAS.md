@@ -1,5 +1,6 @@
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-30 | clicar num terminal separado abria uma aba em branco: `window.open('', nome)` só acha a janela aberta por aquela mesma aba; e, com essa aba fechada, o aviso do `pagehide` se perdia e o cartão ficava preso em "Em outra janela" | se vier em branco, carregar o terminal nela e fechar a antiga; a janela avisa antes de fechar | infra |
 | 2026-12-30 | no Ouvir, a palavra "Terminei" não era ouvida: estava no áudio, mas o som do PC levava mais de 1 s para acordar, e 0,6 s de silêncio não o acordava | toque suave no começo e a primeira palavra só em 1,6 s, sempre em velocidade normal | infra |
 | 2026-12-30 | o botão Voltar do Ouvir não fazia nada: `irPara` já existia em `arquivos.js`, carregado depois, e valeu a de lá (pego no teste, antes de ir ao ar) | nome próprio, e um teste que recusa nome repetido entre os arquivos da página | infra |
 | 2026-12-30 | Ouvir cortava o começo, travava em frase longa e desistia: cada frase era uma fala separada da voz do navegador, e o teste usava uma voz simulada | um áudio só, gerado aqui com o Piper, com silêncio no começo; o teste confere que o áudio chega inteiro | infra |
