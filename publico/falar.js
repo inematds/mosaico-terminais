@@ -118,7 +118,7 @@ async function enviarFala(e) {
   if (!erro) { if (falados.get(id) === texto) falados.delete(id); if (falarAberto(id)) caixaFalar().close(); return dizer('Enviado ao Claude.'); }
   if (falarAberto(id)) { pintarFalar('Não foi enviado. O texto continua aqui.'); erroFalar(erro); } else alerta(erro);
 }
-const botaoFalar = (c) => { if (!podeFalar(c)) return []; const b = el('button', { type: 'button', className: 'b-ouvir', title: 'Falar em vez de digitar: você confere o texto antes de enviar' }, icone('mic'), 'Falar'); b.onclick = () => abrirFalar(c.id); return [b]; };
+const botaoFalar = (c) => { if (!podeFalar(c)) return []; const b = el('button', { type: 'button', className: 'b-ouvir so-largo', title: 'Falar em vez de digitar: você confere o texto antes de enviar' }, icone('mic'), 'Falar'); b.onclick = () => abrirFalar(c.id); return [b]; };
 
 addEventListener('DOMContentLoaded', () => {
   $('falar-gravar').onclick = () => (gravacao ? acabarDeFalar() : guardadas.has(idFalar()) ? transcrever(idFalar()) : gravar());

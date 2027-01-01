@@ -384,27 +384,46 @@ $('bot').onclose = () => { clearTimeout(relogioBot); botAberto = null; };
 let menuAberto = null;
 function fecharMenu(voltarFoco) {
   if (!menuAberto) return;
-  const { n, id, de } = menuAberto; menuAberto = null; n.remove();
+  const { n, id, de } = menuAberto; menuAberto = null; n.remove(); if (de?.hasAttribute?.('aria-haspopup')) de.setAttribute('aria-expanded', 'false');
   if (voltarFoco) (de?.isConnected ? de : nos.get(id))?.focus({ preventScroll: true });
 }
-/** As ações deste terminal agora, em grupos: [ícone, nome, o que faz, por que não dá]. */
+/**
+ * As ações deste terminal agora, por assunto: [título, [ícone, nome, o que faz, por que não dá]…].
+ * É um menu só: o do cartão (botão direito ou ⋯) e o Mais, da barra do terminal aberto, que não repete o que já está nela.
+ */
 function acoesDoMenu(c) {
   const longe = fora.has(c.id), claude = c.tipo === 'tmux' && c.sid, semClaude = c.tipo === 'tmux' ? 'Sem Claude aberto neste terminal' : 'Só no terminal completo';
-  const podeEncerrar = c.tipo === 'tmux' || c.estado === 'fechar';
+  const dentro = aberto === c.id, naBarra = dentro && !matchMedia('(max-width: 760px)').matches, toque = matchMedia('(pointer: coarse)').matches, agora = () => acharCartao(c.id) || c;
+  const ocupado = c.estado === 'trabalhando' && 'Espere a resposta terminar', chat = c.tipo === 'tmux' && ehChat(c);
   return [
-    [longe ? ['janela', 'Trazer de volta', () => trazerDeVolta(c.id)] : ['abrir', 'Abrir', () => abrir(c.id)],
-      temSugestao(c) && ['pronto', 'Aceitar sugestão', () => conferirSugestoes(c.id)],
+    [null, !dentro && (longe ? ['janela', 'Trazer de volta', () => trazerDeVolta(c.id)] : ['abrir', 'Abrir', () => abrir(c.id)]),
+      !dentro && c.estado === 'pronto' && ['pronto', 'OK, já vi', () => darOk(c.id)]],
+    ['Conversa', dentro && !naBarra && podeTrazer(c) && ['abrir', 'Trazer para cá', () => pedirTrazer(c), !paradoNoRdp(c) && 'Espere a conversa parar'], temSugestao(c) && ['pronto', 'Aceitar sugestão', () => conferirSugestoes(c.id)],
+      podeFalar(c) && !naBarra && ['mic', 'Falar', () => abrirFalar(c.id)],
+      ...(podeOuvir(c) && !naBarra ? menuOuvir(c) : []),
       ['enviar', 'Enviar instrução', () => pedirInstrucao(c.id), !claude && semClaude],
-      podeFalar(c) && ['mic', 'Falar', () => abrirFalar(c.id)],
-      ['salvar', 'Salvar contexto', () => salvarContexto(c.id), !claude ? semClaude : c.estado === 'trabalhando' && 'Espere a resposta terminar']],
-    podeOuvir(c) && Object.entries(PARTES).map(([p, nome]) => ['som', `Ouvir ${nome}`, () => ouvir(c.id, p), c.estado === 'trabalhando' && 'Espere a resposta terminar']),
-    [['arquivo', 'Documentos', null], ['pasta', 'Arquivos', () => arquivosDoTerminal(acharCartao(c.id) || c)]],
-    [['prioridade', c.prioridade ? 'Tirar da Prioridade' : 'Pôr em Prioridade', () => priorizar(c.id), !podePriorizar(c) && 'Aba do RDP sem Claude'], DEPOIS[c.estado] && ['depois', DEPOIS[c.estado][0], () => separar(c.id)], c.estado === 'pronto' && ['pronto', 'OK, já vi', () => darOk(c.id)], (c.fechaEm || c.mantido) && ['fechar', c.mantido ? 'Deixar fechar sozinho' : 'Manter aberto', () => manter(c.id)],
-      !longe && ['janela', 'Separar em outra janela', () => abrirJanela(c.id)]],
-    [podeEncerrar && ['sair', 'Encerrar', () => pedirEncerrar(acharCartao(c.id))]],
-  ].filter(Boolean).map((g) => g.filter(Boolean)).filter((g) => g.length);
+      ['salvar', 'Salvar contexto', () => salvarContexto(c.id), !claude ? semClaude : ocupado],
+      dentro && chat && ['lixo', 'Limpar o chat', () => limparChat(c), ocupado]],
+    ['Arquivos', ['arquivo', 'Documentos', null], ['pasta', 'Arquivos do projeto', () => arquivosDoTerminal(agora())]],
+    ['Organizar', ['prioridade', c.prioridade ? 'Tirar da Prioridade' : 'Pôr em Prioridade', () => priorizar(c.id), !podePriorizar(c) && 'Aba do RDP sem Claude'],
+      DEPOIS[c.estado] && ['depois', DEPOIS[c.estado][0], () => separar(c.id)],
+      (c.fechaEm || c.mantido) && ['fechar', c.mantido ? 'Deixar fechar sozinho' : 'Manter aberto', () => manter(c.id)],
+      ['lapis', 'Nome do projeto', () => nomear(agora())], ['cor', 'Cor', () => escolherCor(agora())]],
+    ['Tela', SOLTO ? ['janela', 'Trazer de volta', () => window.close()] : !longe && !(dentro && toque) && ['janela', 'Separar em outra janela', () => abrirJanela(c.id)],
+      c.tipo !== 'tmux' && ['desktop', 'Mostrar no RDP', () => mostrarNoRdp(c.id)], c.tipo !== 'tmux' && c.estado === 'livre' && ['lixo', 'Fechar abas vazias', pedirVazias],
+      dentro && ['ajuda', 'Ajuda', () => $('foco-ajuda').click()]],
+    [null, (c.tipo === 'tmux' || c.estado === 'fechar') && ['sair', 'Encerrar', () => pedirEncerrar(agora())]],
+  ].map(([titulo, ...g]) => [titulo, ...g.filter(Boolean)]).filter((g) => g.length > 1);
 }
-function abrirMenu(id, x, y, de) {
+const menuOuvir = (c) => Object.entries(PARTES).map(([p, nome]) => ['som', `Ouvir ${nome}`, () => ouvir(c.id, p), c.estado === 'trabalhando' && 'Espere a resposta terminar']);
+async function mostrarNoRdp(id) { try { await api('/api/focar', { id }); dizer('Aberta no RDP.'); } catch (e) { alerta(e.message); } }
+/** Botão da barra que abre um menu embaixo dele; clicar de novo fecha. */
+function botaoMenu(c, classe, titulo, grupos, ...filhos) {
+  const b = el('button', { type: 'button', className: classe, title: titulo, 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, ...filhos);
+  b.onclick = () => { if (menuAberto?.de === b) return fecharMenu(true); const r = b.getBoundingClientRect(); abrirMenu(c.id, r.right - 292, r.bottom + 6, b, grupos); };
+  return b;
+}
+function abrirMenu(id, x, y, de, grupos = () => acoesDoMenu(acharCartao(id))) {
   const c = acharCartao(id); fecharMenu(); if (!c) return;
   const item = ([ic, nome, faz, nao]) => {
     const b = el('button', { type: 'button', role: 'menuitem', tabIndex: -1, className: ic === 'sair' ? 'm-sair' : '' }, icone(ic), el('span', {}, nome, nao && el('small', {}, nao)));
@@ -415,8 +434,9 @@ function abrirMenu(id, x, y, de) {
   };
   const n = el('div', { id: 'menu-cartao', role: 'menu', 'aria-label': `Ações do terminal ${c.numero}` },
     el('div', { className: 'm-topo' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado)), el('b', {}, c.nome)),
-    ...acoesDoMenu(c).map((g) => el('div', { role: 'group' }, ...g.map(item))));
+    ...grupos().map(([titulo, ...g]) => el('div', { role: 'group', 'aria-label': titulo }, titulo && el('p', { className: 'm-titulo', 'aria-hidden': 'true' }, titulo), ...g.map(item))));
   n.oncontextmenu = (e) => e.preventDefault();
+  if (de?.hasAttribute?.('aria-haspopup')) de.setAttribute('aria-expanded', 'true');
   document.body.append(n); menuAberto = { n, id, x, y, de }; encaixarMenu(); n.querySelector('[role=menuitem]').focus({ preventScroll: true });
 }
 /** Dentro da tela, perto de onde se clicou. */
@@ -435,7 +455,8 @@ async function abrirDocumentos(id, b) {
   }));
   encaixarMenu();
 }
-addEventListener('pointerdown', (e) => { if (menuAberto && !menuAberto.n.contains(e.target)) fecharMenu(); }, true);
+// o botão que abriu fecha sozinho, no clique dele: fechar aqui faria o clique abrir de novo
+addEventListener('pointerdown', (e) => { if (menuAberto && !menuAberto.n.contains(e.target) && !(menuAberto.de?.hasAttribute?.('aria-haspopup') && menuAberto.de.contains(e.target))) fecharMenu(); }, true);
 // só quando a pessoa rola: a página também se ajeita sozinha quando um cartão muda de grupo
 for (const t of ['wheel', 'touchmove']) addEventListener(t, (e) => { if (menuAberto && !menuAberto.n.contains(e.target)) fecharMenu(); }, { capture: true, passive: true });
 addEventListener('resize', () => fecharMenu()); addEventListener('blur', () => fecharMenu());
@@ -620,6 +641,7 @@ function atualizarFoco() {
     if (trocou) $('trilho').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });   // só ao abrir outro
   }
   if (!c) { if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
+  $('foco-ajuda').hidden = !c.app;                           // no terminal, a Ajuda está em Mais
   if (c.app) return focoApp(c);
   if (SOLTO) document.title = `${c.numero} · ${c.nome}`;
   $('foco-estado').replaceChildren(selo(c.estado));
@@ -629,30 +651,21 @@ function atualizarFoco() {
   // no terminal completo a pergunta já está na tela; no espelho ela ajuda, sobretudo no celular
   $('foco-pergunta').hidden = !(c.pergunta && c.tipo === 'rdp');
   if (c.pergunta) $('foco-pergunta').replaceChildren(el('b', {}, 'Pergunta:'), c.pergunta);
-  const chave = c.id + c.tipo + c.estado + !!c.prioridade + podeOuvir(c) + podeFalar(c);
-  if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(botaoJanela(c), ...botoesOuvir(c), ...botaoFalar(c), ...acoes(c)); }
+  const chave = c.id + c.tipo + c.estado + !!(c.info || c.conta) + podeOuvir(c) + podeFalar(c);
+  if ($('foco-acoes').chave !== chave || !$('foco-acoes').children.length) { $('foco-acoes').chave = chave; $('foco-acoes').replaceChildren(...acoes(c)); }
   if (!palco) { if (c.tipo === 'tmux') completo(c); else espelho(c); }
   palco.atualizar?.(c);
 }
+/** Na barra só fica o que se usa a toda hora; o resto está em Mais. */
 function acoes(c) {
-  if (!podePriorizar(c)) return acoesDoEstado(c);
-  const p = el('button', { type: 'button', className: 'b-prio' + (c.prioridade ? ' ligada' : ''), title: c.prioridade ? 'Tirar da Prioridade' : 'Fica no grupo do topo até você tirar' }, c.prioridade ? '★ Prioridade' : '☆ Prioridade');
-  p.setAttribute('aria-pressed', !!c.prioridade); p.onclick = () => priorizar(c.id);
-  return [p, ...acoesDoEstado(c)];
-}
-function acoesDoEstado(c) {
-  if (c.estado === 'pronto') {
-    const ok = el('button', { type: 'button', className: 'acao', title: 'Já vi: vai para Pode fechar' }, 'OK'); ok.onclick = () => darOk(c.id);
-    return [ok, ...acoesDe(c)];
-  }
-  if (!DEPOIS[c.estado]) return acoesDe(c);
-  const b = el('button', { type: 'button', title: DEPOIS[c.estado][1] }, DEPOIS[c.estado][0]); b.onclick = () => separar(c.id);
-  return [b, ...acoesDe(c)];
-}
-function botaoJanela(c) {
-  const b = el('button', { type: 'button', className: 'b-janela', title: SOLTO ? 'Fecha esta janela; o terminal continua no painel' : 'Abre este terminal numa janela só dele, para levar a outro monitor' }, SOLTO ? 'Trazer de volta' : '⧉ Separar');
-  b.onclick = () => (SOLTO ? window.close() : abrirJanela(c.id));
-  return b;
+  const l = [];
+  if (c.estado === 'pronto') { const ok = el('button', { type: 'button', className: 'acao', title: 'Já vi: vai para Pode fechar' }, 'OK'); ok.onclick = () => darOk(c.id); l.push(ok); }
+  if (c.tipo === 'tmux' && ehChat(c)) l.push(botaoSalvarChat(c));
+  if (podeTrazer(c)) l.push(botaoTrazer(c));
+  l.push(...botaoFalar(c));
+  if (podeOuvir(c)) l.push(botaoMenu(c, 'b-ouvir so-largo', 'Ouvir a última resposta', () => [[null, ...menuOuvir(acharCartao(c.id) || c)]], icone('som'), 'Ouvir ▾'));
+  l.push(botaoMenu(c, 'b-mais', 'Todas as ações deste terminal', undefined, '⋯ Mais'));
+  return l;
 }
 function pedirEncerrar(c) {
   if (!c) return;
@@ -663,31 +676,16 @@ function pedirEncerrar(c) {
 function pedirVazias() {
   confirmar('Fechar todas as abas vazias?', 'Fecham as abas do RDP que não têm Claude nem comando rodando. O que ficou escrito na tela delas se perde.', 'Fechar', async () => { await api('/api/abas-vazias', {}); fecharFoco(); });
 }
-function acoesDe(c) {
-  const arq = el('button', { type: 'button', title: 'Os arquivos do projeto deste terminal' }, 'Arquivos'); arq.onclick = () => arquivosDoTerminal(acharCartao(c.id) || c);
-  const cor = el('button', { type: 'button' }, 'Cor'); cor.onclick = () => escolherCor(acharCartao(c.id) || c);
-  const nome = el('button', { type: 'button' }, 'Projeto'); nome.onclick = () => nomear(acharCartao(c.id) || c);
-  if (c.tipo === 'tmux') {
-    const b = el('button', { type: 'button' }, 'Encerrar');
-    b.onclick = () => pedirEncerrar(c);
-    return ehChat(c) ? [...acoesChat(c), arq, nome, cor, b] : [arq, nome, cor, b];
-  }
-  const ver = el('button', { type: 'button' }, 'Mostrar no RDP');
-  ver.onclick = async () => { ver.disabled = true; try { await api('/api/focar', { id: c.id }); ver.textContent = 'Aberta no RDP'; } catch (e) { alerta(e.message); } setTimeout(() => { ver.disabled = false; ver.textContent = 'Mostrar no RDP'; }, 2500); };
-  if (c.estado === 'livre') { const v = el('button', { type: 'button' }, 'Fechar abas vazias'); v.onclick = pedirVazias; return [arq, nome, cor, ver, v]; }
-  if (!c.info && !c.conta) return [arq, nome, cor, ver];
-  const pode = ['parado', 'pronto', 'fechar', 'esperando', 'depois'].includes(c.estado);
-  const traz = el('button', { type: 'button', className: 'acao', disabled: !pode, title: pode ? '' : 'Espere a conversa parar' }, 'Trazer para cá');
-  traz.onclick = () => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
-  if (c.estado !== 'fechar') return [arq, nome, cor, ver, traz];
-  const fim = el('button', { type: 'button' }, 'Encerrar'); fim.onclick = () => pedirEncerrar(c);
-  return [arq, nome, cor, ver, traz, fim];
+const podeTrazer = (c) => c.tipo !== 'tmux' && c.estado !== 'livre' && !!(c.info || c.conta), paradoNoRdp = (c) => ['parado', 'pronto', 'fechar', 'esperando', 'depois'].includes(c.estado);
+const pedirTrazer = (c) => confirmar('Trazer esta conversa para o Mosaico?', 'O Claude fecha na aba do RDP e a mesma conversa continua aqui, com teclado, celular e sem depender do RDP. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.', 'Trazer', async () => { const r = await api('/api/trazer', { id: c.id }); await esperarCartao(r.id); });
+function botaoTrazer(c) {
+  const b = el('button', { type: 'button', className: 'acao so-largo', disabled: !paradoNoRdp(c), title: paradoNoRdp(c) ? '' : 'Espere a conversa parar' }, 'Trazer para cá'); b.onclick = () => pedirTrazer(c);
+  return b;
 }
 /** Limpar e Salvar: o pedido é digitado no próprio terminal do chat, só com a conversa parada. */
-function acoesChat(c) {
+const limparChat = (c) => confirmar('Limpar o chat?', 'A conversa na tela recomeça do zero. O que você não salvou sai do contexto.', 'Limpar', async () => { digitarNoChat(c.id, '/clear'); });
+function botaoSalvarChat(c) {
   const parado = c.estado !== 'trabalhando', titulo = parado ? '' : 'Espere a resposta terminar';
-  const limpar = el('button', { type: 'button', disabled: !parado, title: titulo }, 'Limpar');
-  limpar.onclick = () => confirmar('Limpar o chat?', 'A conversa na tela recomeça do zero. O que você não salvou sai do contexto.', 'Limpar', async () => { digitarNoChat(c.id, '/clear'); });
   const salvar = el('button', { type: 'button', className: 'acao', disabled: !parado, title: titulo }, 'Salvar');
   salvar.onclick = async () => {
     try {
@@ -697,7 +695,7 @@ function acoesChat(c) {
       $('salvar-nota').value = ''; $('salvar').dataset.id = c.id; $('salvar').showModal();
     } catch (e) { alerta(e.message); }
   };
-  return [limpar, salvar];
+  return salvar;
 }
 let destinosChat = [];
 function digitarNoChat(id, texto) {

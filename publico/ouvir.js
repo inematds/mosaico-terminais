@@ -102,11 +102,4 @@ function barraDaFala() {
 }
 /** Na grade a barra flutua embaixo; no terminal aberto ela ocupa uma linha, para não cobrir onde se digita. */
 function lugarDaFala() { const n = $('fala'); if (n) (aberto ? $('foco') : document.body).append(n); }
-function botoesOuvir(c) {
-  if (!podeOuvir(c)) return [];
-  return Object.entries(PARTES).map(([p, nome]) => {
-    const b = el('button', { type: 'button', className: 'b-ouvir', disabled: c.estado === 'trabalhando', title: c.estado === 'trabalhando' ? 'Espere a resposta terminar' : `Ouvir ${DICAS[p]}` }, icone('som'), nome[0].toUpperCase() + nome.slice(1));
-    b.onclick = () => ouvir(c.id, p); return b;
-  });
-}
 addEventListener('pagehide', pararFala);

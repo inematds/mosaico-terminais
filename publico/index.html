@@ -23,6 +23,8 @@
   <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></symbol>
   <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 16.8v.1"/></symbol>
+  <symbol id="i-cor" viewBox="0 0 24 24"><path d="M12 3.5s6 6.3 6 10.6a6 6 0 0 1-12 0C6 9.8 12 3.5 12 3.5Z"/></symbol>
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19ZM13.5 7.5l3 3"/></symbol>
   <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
   <symbol id="i-arquivo" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6Z"/><path d="M14 3v5h5"/></symbol>
@@ -85,13 +87,13 @@
   <aside id="trilho" aria-label="Todos os terminais"></aside>
   <section id="foco">
     <header id="foco-topo">
-      <button id="voltar">Todos</button>
-      <button type="button" id="ver-trilho" aria-controls="trilho" aria-pressed="false" title="Mostrar ou esconder o menu da esquerda">☰ Menu</button>
+      <button id="voltar">← Todos</button>
+      <button type="button" id="ver-trilho" aria-controls="trilho" aria-pressed="false" title="Mostrar ou esconder a lista de terminais da esquerda" aria-label="Lista de terminais">☰</button>
       <span id="foco-estado"></span>
       <div class="foco-nome"><h2 id="foco-nome"></h2><p id="foco-sub"></p></div>
       <div id="foco-info"></div>
       <div id="foco-acoes"></div>
-      <button data-ajuda>Ajuda</button>
+      <button id="foco-ajuda" data-ajuda hidden>Ajuda</button>
     </header>
     <p id="foco-pergunta" hidden></p>
     <div id="palco"></div>
@@ -256,7 +258,7 @@
       <dt class="est e-fundo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fundo"/></svg>Rodando no fundo</dt><dd>O Claude parou, mas um comando dele continua.</dd>
       <dt class="est e-separado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-separado"/></svg>Em outra janela</dt><dd>Você abriu com <b>⧉ Separar</b>. Aparece neste grupo e também no do estado dele, como Esperando você ou Pronto. <b>Trazer de volta</b> fecha a janela e tira daqui.</dd>
       <dt>Aceitar sugestão</dt><dd>Aparece quando o Claude parou e deixou uma sugestão na pergunta. Um clique responde <b>1 ok</b> por você. Com mais de uma pergunta, a resposta vem escrita para conferir antes de enviar.</dd>
-      <dt class="est e-depois"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-depois"/></svg>Ver depois</dt><dd>Você separou a pergunta com o botão <b>Ver depois</b>. Se a conversa andar e perguntar de novo, volta sozinha para Esperando você.</dd>
+      <dt class="est e-depois"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-depois"/></svg>Ver depois</dt><dd>Você separou a pergunta com <b>Ver depois</b>, no cartão ou em <b>⋯ Mais</b>. Se a conversa andar e perguntar de novo, volta sozinha para Esperando você.</dd>
       <dt class="est e-parado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-parado"/></svg>Parado</dt><dd>Parou, sem perguntar nada nem dizer que pode fechar.</dd>
       <dt class="est e-fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fechar"/></svg>Pode fechar</dt><dd>Terminou, não tem pergunta e avisou que pode fechar.</dd>
       <dt class="est e-livre"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-livre"/></svg>Sem Claude</dt><dd>Terminal comum, Codex ou Claude já fechado.</dd>
@@ -271,7 +273,8 @@
     </dl>
     <h3>Dentro do terminal</h3>
     <dl>
-      <dt>Abrir e voltar</dt><dd>Clique no cartão. <b>Todos</b> volta para a grade.</dd>
+      <dt>Abrir e voltar</dt><dd>Clique no cartão. <b>← Todos</b> volta para a grade; <b>☰</b> mostra a lista de terminais ao lado.</dd>
+      <dt>⋯ Mais</dt><dd>Todas as outras ações, por assunto: conversa, arquivos, prioridade, nome e cor, outra janela e Encerrar. É o mesmo menu do botão direito no cartão. No celular, <b>Falar</b> e <b>Ouvir</b> também ficam aqui.</dd>
       <dt>Trocar</dt><dd><kbd>Alt</kbd>+<kbd>PageDown</kbd> vai para o próximo e <kbd>Alt</kbd>+<kbd>PageUp</kbd> para o anterior.</dd>
       <dt>Marcar</dt><dd>Segure <kbd>Shift</kbd> e arraste o mouse.</dd>
       <dt>Copiar e colar</dt><dd><kbd>Ctrl</kbd>+<kbd>C</kbd> copia o que está marcado; <kbd>Ctrl</kbd>+<kbd>V</kbd> cola. Sem nada marcado, <kbd>Ctrl</kbd>+<kbd>C</kbd> interrompe o que está rodando.</dd>
