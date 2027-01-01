@@ -4,7 +4,7 @@ import { pendenciaGit } from './git.mjs';
 import { escrever, limparPedido } from './instruir.mjs';
 import { aDaTela, itens, mensagemCodexEm, semRodape, ultimaMensagem } from './ouvir.mjs';
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
+import { createReadStream, existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -88,21 +88,23 @@ export async function conversas() {
   }));
 }
 
-/** Onde está uma conversa de que só se sabe o número. Com o mesmo histórico em várias contas, `conta` vem vazia: quem escolhe é o programa de abrir, como num terminal novo. */
+/** A pasta de uma conversa, lida do histórico: a primeira que corresponde à pasta onde ele está guardado. Para no achado, sem carregar o arquivo. */
+async function pastaDoHistorico(arq, p) {
+  const f = createReadStream(arq), linhas = createInterface({ input: f, crlfDelay: Infinity });
+  try {
+    for await (const l of linhas) for (const [, cru] of l.matchAll(/"cwd":("(?:[^"\\]|\\.)*")/g)) { try { const pasta = JSON.parse(cru); if (pastaDoTranscript(pasta) === p) return pasta; } catch { /* trecho de texto, não é o campo */ } }
+  } finally { linhas.close(); f.destroy(); }
+  return null;
+}
+/** Onde está uma conversa de que só se sabe o número. `livre`: todas as contas com login nesta máquina veem o mesmo histórico, então vale a conta ativa, como num terminal novo. */
 export async function acharConversa(sid) {
-  const l = [];
+  const l = [], comLogin = contas().filter((c) => existsSync(path.join(c, '.credentials.json')));
   for (const conta of contas()) {
     let pastas = []; try { pastas = await fs.readdir(path.join(conta, 'projects')); } catch { continue; }
     for (const p of pastas) { const arq = path.join(conta, 'projects', p, sid + '.jsonl'); try { l.push({ conta, p, arq: await fs.realpath(arq), em: (await fs.stat(arq)).mtimeMs }); } catch { /* não é nesta pasta */ } }
   }
   l.sort((a, b) => b.em - a.em);
-  for (const { conta, p, arq } of l) {
-    const f = await fs.open(arq), { buffer, bytesRead } = await f.read(Buffer.alloc(1 << 20), 0, 1 << 20, 0).finally(() => f.close());
-    for (const [, cru] of buffer.toString('utf8', 0, bytesRead).matchAll(/"cwd":("(?:[^"\\]|\\.)*")/g)) {
-      let pasta; try { pasta = JSON.parse(cru); } catch { continue; }
-      if (pastaDoTranscript(pasta) === p) return { pasta, conta, livre: l.filter((x) => x.arq === arq).length > 1 };
-    }
-  }
+  for (const { conta, p, arq } of l) { const pasta = await pastaDoHistorico(arq, p); if (pasta) return { pasta, conta, livre: comLogin.length > 1 && comLogin.every((c) => l.some((x) => x.conta === c && x.arq === arq)) }; }
   return null;
 }
 
@@ -113,18 +115,19 @@ async function ondeAbre(sid) {
   const abre = (p) => { try { const l = readFileSync(`/proc/${p.pid}/cmdline`, 'utf8'); return l.includes('--resume') && l.includes(sid); } catch { return false; } };   // o programa saiu: sobra um bash comum
   return tm.find((p) => abre(p) && !sessaoDoPainel(p, lista))?.nome ?? null;
 }
-/** Reabre no tmux uma conversa que caiu, parada: nenhuma mensagem é enviada. */
-export async function reabrir(c) {
+/** Reabre no tmux uma conversa que caiu, parada: nenhuma mensagem é enviada. `confere` roda por último, colado na abertura, e pode desistir com um Aviso. */
+export async function reabrir(c, confere) {
   if ((await sessoes()).some((s) => s.sessionId === c.id)) throw new Aviso('Esta conversa já está aberta.');
   const antes = await ondeAbre(c.id);
   if (antes) throw new Aviso(`Esta conversa ainda está abrindo no terminal “${antes}”, na grade.`);
   if (!contas().includes(c.conta)) throw new Aviso('A conta desta conversa não existe mais nesta máquina.');
   if (!temHistorico(c.conta, c.pasta, c.id)) throw new Aviso('O histórico desta conversa não está mais em disco.');
   if (!existsSync(c.pasta)) throw new Aviso('A pasta desta conversa não existe mais.');
+  await confere?.();
   const r = await retomar({ base: limparTitulo(c.nome) || path.basename(c.pasta), pasta: c.pasta, conta: c.livre ? null : c.conta, sid: c.id });
   // abrir o terminal não prova nada: só vale quando o Claude registra a sessão
   for (const ate = Date.now() + ESPERA_VOLTA; Date.now() < ate; await espera(300)) if ((await sessoes()).some((s) => s.sessionId === c.id)) return r;
-  throw new Aviso(`O Claude não confirmou a volta. Veja o motivo no terminal “${r.id.slice(2)}”, na grade. Para tentar à mão: cd ${c.pasta} && claude --resume ${c.id}`);
+  throw new Aviso(`O Claude não confirmou a volta. Veja o motivo no terminal “${r.id.slice(2)}”, na grade.${confere ? '' : ` Para tentar à mão: cd ${c.pasta} && claude --resume ${c.id}`}`);
 }
 const ESPERA_VOLTA = Number(process.env.MOSAICO_ESPERA || 25_000);
 
