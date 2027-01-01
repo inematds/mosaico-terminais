@@ -295,6 +295,51 @@ function cartao(c, copia) {
       !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP'))].filter(Boolean));
   return n;
 }
+// ── bots: um cartão para cada um, no topo da grade. Não são terminais: não têm número, ordem nem menu ──
+const BOT_ESTADO = { rodando: ['trabalhando', 'Trabalhando'], fila: ['depois', 'Na fila'], travado: ['erro', 'Travado'], falhou: ['erro', 'O último falhou'], parado: ['parado', 'Sem trabalho agora'], 'sem-leitura': ['erro', 'Não consegui ler'], lendo: ['depois', 'Lendo…'] };
+const PEDIDO_ESTADO = { rodando: ['trabalhando', 'trabalhando'], fila: ['depois', 'na fila'], travado: ['erro', 'travado'], falhou: ['erro', 'falhou'], feito: ['parado', 'terminou'], cancelado: ['livre', 'cancelado'] };
+const nosBots = new Map();
+/** Hora se foi hoje; senão, o dia. */
+const quandoBot = (t) => { if (!t) return '--:--'; const d = new Date(t); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
+function cartaoBot(b) {
+  let n = nosBots.get(b.id); if (!n) { n = el('button', { type: 'button', title: 'Ver os pedidos e as respostas' }); n.onclick = () => abrirBot(b.id); nosBots.set(b.id, n); }
+  const marca = JSON.stringify([b, ha(b.ultimo)]); if (n.marca === marca) return n;
+  n.marca = marca; n.className = `cartao c-bot pintado cor-${b.cor}`;
+  const [e, nome] = BOT_ESTADO[b.estado], resumo = [b.rodando && `${b.rodando} rodando`, b.fila && `${b.fila} na fila`].filter(Boolean).join(' · ') || (b.hoje ? `${b.hoje}${b.hoje >= 40 ? ' ou mais' : ''} ${b.hoje > 1 ? 'pedidos' : 'pedido'} hoje` : b.ultimo ? `último em ${quandoBot(b.ultimo)}` : 'nenhum pedido ainda');
+  n.replaceChildren(
+    el('span', { className: 'c-topo' },
+      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, icone('bot'), el('span', { className: 'est e-' + e }, icone(e), nome)), el('span', { className: 'c-quando' }, ha(b.ultimo))),
+      el('span', { className: 'c-nome' }, b.nome), el('span', { className: 'c-proj' }, el('span', { className: 'tag' }, resumo))),
+    el('span', { className: 'c-tela' }, el('span', {}, ...b.itens.map((i) => { const [x, fim] = PEDIDO_ESTADO[i.estado]; return el('span', { className: 'b-item' }, el('time', {}, quandoBot(i.criado)), el('span', { className: 'e-' + x, role: 'img', 'aria-label': fim, title: fim }, icone(x)), el('span', {}, i.pedido)); }))),
+    el('span', { className: 'c-perg quieta' }, el('span', {}, b.erro || b.frase || (b.rodando ? 'Trabalhando no pedido.' : 'Sem resposta para mostrar.'))));
+  return n;
+}
+function secaoBots(q) {
+  const l = filtro || q || SOLTO ? [] : dados.bots || [];
+  for (const id of nosBots.keys()) if (!(dados.bots || []).some((b) => b.id === id)) nosBots.delete(id);
+  return { ids: l.map((b) => b.id), nos: l.map(cartaoBot) };
+}
+let botAberto = null, botDados = null, relogioBot = null; const pedidosAbertos = new Set();
+function desenharBot() {
+  $('bot-nome').textContent = botDados?.nome ?? ''; $('bot-dica').textContent = botDados?.erro ? `Não consegui ler agora: ${botDados.erro}` : 'Os últimos pedidos, do mais novo para o mais antigo. Clique para ver a resposta.';
+  const marca = JSON.stringify([botDados, [...pedidosAbertos]]); if ($('bot-lista').marca === marca || (getSelection()?.toString() && $('bot-lista').contains(getSelection().anchorNode))) return;
+  const rolagem = $('bot-lista').scrollTop, foco = document.activeElement?.dataset?.pedido; $('bot-lista').marca = marca;
+  $('bot-lista').replaceChildren(...(botDados?.itens.length ? botDados.itens.flatMap((i) => {
+    const [x, fim] = PEDIDO_ESTADO[i.estado], sim = pedidosAbertos.has(i.id), dura = i.inicio && i.fim ? Math.max(1, Math.round((i.fim - i.inicio) / 60000)) : null;
+    const b = el('button', { type: 'button', className: 'f-linha' }, el('span', { className: 'e-' + x }, icone(x)), el('span', { className: sim ? '' : 'b-corta' }, i.pedido), el('span', { className: 'f-lado' }, [quandoBot(i.criado), fim, dura && `${dura} min`].filter(Boolean).join(' · ')));
+    b.dataset.pedido = i.id; b.setAttribute('aria-expanded', sim); b.onclick = () => { if (sim) pedidosAbertos.delete(i.id); else pedidosAbertos.add(i.id); desenharBot(); };
+    return sim ? [b, el('div', { className: 'b-resposta' + (i.estado === 'falhou' ? ' ruim' : '') }, (i.estado === 'falhou' && i.erro) || i.resposta || i.erro || 'Ainda sem resposta.')] : [b];
+  }) : [el('p', { className: 'vazio' }, botDados ? 'Nenhum pedido ainda.' : 'Lendo…')]));
+  $('bot-lista').scrollTop = rolagem; if (foco) $('bot-lista').querySelector(`[data-pedido="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+}
+async function lerBot() {
+  clearTimeout(relogioBot); const id = botAberto;
+  try { const d = await api(`/api/bot?id=${encodeURIComponent(id)}`); if (id !== botAberto) return; botDados = d; desenharBot(); } catch (e) { if (id === botAberto) $('bot-dica').textContent = e.message; }
+  if ($('bot').open && id === botAberto) relogioBot = setTimeout(lerBot, document.hidden ? 20000 : 5000);
+}
+function abrirBot(id) { botAberto = id; botDados = null; pedidosAbertos.clear(); $('bot').showModal(); desenharBot(); $('bot-nome').textContent = dados.bots?.find((b) => b.id === id)?.nome ?? ''; lerBot(); }
+$('bot').onclose = () => { clearTimeout(relogioBot); botAberto = null; };
+
 // ── menu do cartão: botão direito, tecla de menu ou ⋯ ────────────────────────
 // Fica no corpo da página, e não no cartão, que é redesenhado a cada mudança da tela dele.
 let menuAberto = null;
@@ -421,16 +466,16 @@ function desenhar() {
   const q = $('busca').value.trim().toLocaleLowerCase();
   const n = Number(q.match(/^#?(\d+)$/)?.[1]), porNumero = dados.cartoes.some((c) => c.numero === n);   // número que existe vence texto e filtro
   const lista = emOrdem().filter((c) => (porNumero ? c.numero === n : (!filtro || noGrupo(c, filtro)) && (!q || `${c.nome} ${projetoDe(c)}`.toLocaleLowerCase().includes(q))));
-  const foco = document.activeElement;
+  const foco = document.activeElement, bots = secaoBots(q);
   const prio = lista.filter((c) => c.prioridade), chats = lista.filter((c) => !c.prioridade && ehChat(c)), resto = lista.filter((c) => !c.prioridade && !ehChat(c));   // prioridade e chats ficam à parte, no topo, em qualquer ordem
   // com filtro ou busca, cada terminal aparece uma vez só
   const mostrar = (e) => (filtro === 'separado' && !porNumero ? e === 'separado' : e !== 'separado' || (!filtro && !q));
-  const secoes = [['Prioridade', prio], ['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.filter(([e]) => mostrar(e)).map(([e, nome]) => [nome, (e === 'separado' && !filtro ? lista : resto).filter((c) => noGrupo(c, e))]) : [[prio.length || chats.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
-  const ordem = JSON.stringify(secoes.map(([n, l]) => [n, l.map((c) => c.id)]));
+  const secoes = [['Prioridade', prio], ['Chats', chats], ...(ordenar === 'estado' ? ESTADOS.filter(([e]) => mostrar(e)).map(([e, nome]) => [nome, (e === 'separado' && !filtro ? lista : resto).filter((c) => noGrupo(c, e))]) : [[prio.length || chats.length || bots.ids.length ? 'Terminais' : '', resto]])].filter(([, l]) => l.length);
+  const ordem = JSON.stringify([bots.ids, secoes.map(([n, l]) => [n, l.map((c) => c.id)])]);
   const prontos = secoes.map(([nome, l]) => [nome, l.map((c) => cartao(c, nome === NOMES.separado && filtro !== 'separado'))]);
   if ($('grade').ordem !== ordem && !pega?.movendo) {          // no meio do arrasto a grade não se mexe sozinha
     $('grade').ordem = ordem; const altura = scrollY;          // quem muda de grupo ou fecha não leva a página junto
-    $('grade').replaceChildren(...(prontos.length ? prontos.map(([nome, l]) => el('section', {}, nome ? el('h2', {}, nome, el('span', {}, String(l.length))) : el('div', { className: 'respiro' }), el('div', { className: 'cartoes' }, ...l)))
+    $('grade').replaceChildren(...(bots.nos.length ? [el('section', {}, el('h2', {}, 'Bots', el('span', {}, String(bots.nos.length))), el('div', { className: 'cartoes' }, ...bots.nos))] : []), ...(prontos.length ? prontos.map(([nome, l]) => el('section', {}, nome ? el('h2', {}, nome, el('span', {}, String(l.length))) : el('div', { className: 'respiro' }), el('div', { className: 'cartoes' }, ...l)))
       : [el('p', { className: 'vazio' }, dados.cartoes.length ? 'Nenhum terminal com esse filtro.' : 'Nenhum terminal aberto. Use Novo terminal para começar.')]));
     if (foco?.classList?.contains('cartao') && foco.isConnected) foco.focus({ preventScroll: true });
     if (scrollY !== altura) scrollTo({ top: altura, behavior: 'instant' });

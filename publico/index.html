@@ -35,6 +35,7 @@
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0"/></symbol>
   <symbol id="i-grade" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
   <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4.5M9 12.6v1.6M15 12.6v1.6M2 12.5v3M22 12.5v3"/></symbol>
   <symbol id="i-livre" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
 </svg>
 
@@ -173,6 +174,12 @@
   <input type="file" id="arq-envio" multiple hidden>
 </dialog>
 
+<dialog id="bot">
+  <div class="fundo-topo"><h2 id="bot-nome"></h2><button type="button" data-fechar>Fechar</button></div>
+  <p class="dica" id="bot-dica"></p>
+  <div id="bot-lista" tabindex="0"></div>
+</dialog>
+
 <dialog id="fundo">
   <div class="fundo-topo"><h2>Robôs e vigias</h2><input id="fundo-busca" type="search" placeholder="Buscar" aria-label="Buscar em robôs, vigias, agendados e serviços"><button type="button" data-fechar>Fechar</button></div>
   <nav id="fundo-abas" aria-label="O que mostrar"></nav>
@@ -255,6 +262,7 @@
     </dl>
     <h3>O que roda sem tela</h3>
     <dl>
+      <dt>Bots</dt><dd>Um cartão para cada bot, no topo, com os últimos pedidos. Clique para ver as respostas. Com filtro ou busca, eles saem da frente.</dd>
       <dt>Robôs e vigias</dt><dd>O botão fica na linha das cotas. Clique numa linha para ver os detalhes.</dd>
       <dt>Robôs</dt><dd>Claude ou Codex chamado por um programa: o que recebeu para fazer, o que fez por último e quem disparou.</dd>
       <dt>Vigias</dt><dd>Trabalhos que esperam algo ficar pronto para abrir uma sessão nova, e como terminaram os do último dia.</dd>

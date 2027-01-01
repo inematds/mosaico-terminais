@@ -1,3 +1,6 @@
+## 1.37.23 (01/01/2027)
+**Bots na grade:** um cartão para cada bot, no topo, com o estado (trabalhando, na fila, travado, o último falhou), os três pedidos mais recentes e a última resposta. Clicar abre a lista com os pedidos e as respostas inteiras. O que está rodando não some atrás de pedidos mais novos, e a leitura é feita fora do painel, com prazo, para não segurar os terminais. O cartão fica lá depois que o trabalho termina. Os bots são do dono: `MOSAICO_BOTS` aponta um JSON com o banco de cada um e a consulta, e o Mosaico só lê. Sem ele, nada aparece. Precisa do Node 22.13 ou mais novo.
+
 ## 1.36.23 (01/01/2027)
 **Fechar sozinho** e a lista **Fechados**. Em **Personalizar**, escolha em quanto tempo fecha o terminal completo em que o Claude terminou e disse que pode fechar: um prazo com o seu OK, outro sem. Vem desligado. O cartão mostra a hora, e **Manter aberto** cancela. Antes de fechar, ele lê tudo de novo: pergunta aberta, algo rodando, comando ou servidor dentro dele, outro painel, texto não enviado, Prioridade ou aberto numa tela seguram, e o cartão diz o motivo. Vale com a página fechada. Ligar o recurso ou mudar o prazo recomeça a conta; reiniciar o serviço dá pelo menos 5 minutos.
 
