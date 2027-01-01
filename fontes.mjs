@@ -103,7 +103,8 @@ export async function acharConversa(sid) {
     let pastas = []; try { pastas = await fs.readdir(path.join(conta, 'projects')); } catch { continue; }
     for (const p of pastas) { const arq = path.join(conta, 'projects', p, sid + '.jsonl'); try { l.push({ conta, p, arq: await fs.realpath(arq), em: (await fs.stat(arq)).mtimeMs }); } catch { /* não é nesta pasta */ } }
   }
-  l.sort((a, b) => b.em - a.em);
+  // conta com login primeiro: a pasta de outro programa pode enxergar o mesmo histórico, e sem login não abre
+  l.sort((a, b) => comLogin.includes(b.conta) - comLogin.includes(a.conta) || b.em - a.em);
   for (const { conta, p, arq } of l) { const pasta = await pastaDoHistorico(arq, p); if (pasta) return { pasta, conta, livre: comLogin.length > 1 && comLogin.every((c) => l.some((x) => x.conta === c && x.arq === arq)) }; }
   return null;
 }

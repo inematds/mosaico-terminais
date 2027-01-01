@@ -319,7 +319,7 @@ function secaoBots(q) {
   for (const id of nosBots.keys()) if (!(dados.bots || []).some((b) => b.id === id)) nosBots.delete(id);
   return { ids: l.map((b) => b.id), nos: l.map(cartaoBot) };
 }
-let botAberto = null, botDados = null, relogioBot = null; const pedidosAbertos = new Set(), abrindoPedido = new Map();   // bot + pedido → '' enquanto abre, ou o motivo de não ter aberto
+let botAberto = null, botDados = null, relogioBot = null; const chaveAbrir = (bot, pedido) => JSON.stringify([bot, pedido]), pedidosAbertos = new Set(), abrindoPedido = new Map();   // bot + pedido → '' enquanto abre, ou o motivo de não ter aberto
 function desenharBot() {
   $('bot-nome').textContent = botDados?.nome ?? ''; $('bot-dica').textContent = botDados?.erro ? `Não consegui ler agora: ${botDados.erro}` : 'Os últimos pedidos, do mais novo para o mais antigo. Clique para ver a resposta.';
   const marca = JSON.stringify([botDados, [...pedidosAbertos], [...abrindoPedido]]); if ($('bot-lista').marca === marca || (getSelection()?.toString() && $('bot-lista').contains(getSelection().anchorNode))) return;
@@ -334,13 +334,13 @@ function desenharBot() {
 }
 /** Continuar o pedido num terminal da grade. Travado enquanto o bot trabalha: dois na mesma conversa se atropelam. */
 function barraPedido(i) {
-  const ocupado = i.terminal === 'ocupado', erro = abrindoPedido.get(`${botAberto} ${i.id}`), indo = erro === '';
+  const ocupado = i.terminal === 'ocupado', erro = abrindoPedido.get(chaveAbrir(botAberto, i.id)), indo = erro === '';
   const b = el('button', { type: 'button', disabled: ocupado || indo }, icone('abrir'), indo ? 'Abrindo…' : 'Abrir no terminal');
   b.dataset.pedido = 'abrir ' + i.id; b.onclick = () => abrirPedido(i.id);
   return el('div', { className: 'b-abrir' }, b, el('span', { className: erro ? 'erro' : 'dica', role: 'status' }, erro || (ocupado ? 'O bot está trabalhando. Libera quando ele terminar.' : 'Continua a conversa inteira num cartão da grade. Com ela aberta, não mande pedido pelo bot: os dois escreveriam na mesma conversa.')));
 }
 async function abrirPedido(pedido) {
-  const bot = botAberto, chave = `${bot} ${pedido}`; abrindoPedido.set(chave, ''); desenharBot();
+  const bot = botAberto, chave = chaveAbrir(bot, pedido); abrindoPedido.set(chave, ''); desenharBot();
   try {
     const r = await api('/api/bot-abrir', { bot, pedido }); abrindoPedido.delete(chave);
     if (botAberto === bot) { $('bot').close(); await esperarCartao(r.id); } else dizer('A conversa do bot está na grade.');

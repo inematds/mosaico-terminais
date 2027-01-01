@@ -50,6 +50,15 @@ sleep 30; :
   assert.match(tmux('capture-pane', '-p', '-J', '-t', `=${id.slice(2)}:`), /ABRI --resume comum-0001 conta=padrao auto=livre/);   // histórico comum às contas: nenhuma é forçada
   const outra = await abre('5'); assert.equal(outra.status, 200); assert.equal(outra.id, id);                                     // já aberta: leva ao mesmo terminal
   assert.equal(tmux('list-sessions').trim().split('\n').length, 1);
+  // entre o clique e a abertura o pedido passou para outra conversa: não abre a antiga. Um histórico enorme dá tempo de trocar
+  historico('.claude', 'lenta-0008', pasta, `${JSON.stringify({ x: 'y'.repeat(1 << 20) })}\n`.repeat(150)); nasce("INSERT INTO t VALUES (8, 'troca', 'feito', 'lenta-0008')");
+  // com a máquina cheia a troca pode chegar antes da primeira leitura: aí vai ao terminal já aberto da conversa nova, e tenta outra vez
+  let mudou = null;
+  for (let n = 0; n < 6 && !mudou; n++) {
+    nasce("UPDATE t SET sessao = 'lenta-0008' WHERE id = 8"); const troca = abre('8'); await new Promise((ok) => setTimeout(ok, 60 + n * 30)); nasce("UPDATE t SET sessao = 'comum-0001' WHERE id = 8");
+    const r = await troca; if (r.erro) mudou = r.erro; else assert.equal(r.id, id);
+  }
+  assert.match(mudou, /mudou a conversa/);
   const ruim = await abre('7'); assert.equal(ruim.status, 409); assert.match(ruim.erro, /não confirmou a volta/); assert.ok(!ruim.erro.includes('quebra-0007'));
 });
 test('a conta: a ativa só quando todas veem o mesmo histórico; senão, a que tem a conversa', async () => {
@@ -59,6 +68,9 @@ test('a conta: a ativa só quando todas veem o mesmo histórico; senão, a que t
   const onde = () => JSON.parse(execFileSync('node', ['-e', "import('./fontes.mjs').then(async (m) => { console.log(JSON.stringify(await m.acharConversa('duas-0001'))); process.exit(); })"], { cwd: raiz, env: { ...process.env, HOME: c }, encoding: 'utf8' }));
   const a = onde(); assert.equal(a.pasta, pasta); assert.match(a.conta, /\.claude-[bc]$/); assert.equal(a.livre, false);      // a principal não tem a conversa: nada de deixar por conta do lançador
   fs.symlinkSync('../.claude-b/projects', h('.claude')); assert.equal(onde().livre, true);
+  // um login só, e a pasta de outro programa enxergando o mesmo histórico: vale a que tem login
+  for (const x of ['.claude', '.claude-b']) fs.rmSync(path.join(c, x, '.credentials.json')); fs.symlinkSync('../.claude-b/projects', h('.claude-programa'));
+  const um = onde(); assert.match(um.conta, /\.claude-c$/); assert.equal(um.livre, false);
 });
 test('a conferência final roda colada na abertura: se o bot começou, nenhum terminal nasce', () => {
   const c = path.join(tmp, 'contas'), soq = SOQ + '-n';

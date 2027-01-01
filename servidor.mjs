@@ -307,12 +307,13 @@ const ACOES = {
   // a página manda só o bot e o pedido; o número da conversa sai do banco dele
   '/api/bot-abrir': async (b) => {
     const livre = async () => { const r = await bots.conversa(b.bot, b.pedido); if (r.erro) throw new Aviso(r.erro); return r; }, r = await livre();
+    const confere = async () => { if ((await livre()).sid !== r.sid) throw new Aviso('O bot mudou a conversa deste pedido agora mesmo. Clique de novo.'); };
     const ja = (await lerTerminais()).find((c) => c.sid === r.sid); if (ja) return { id: ja.id };
     if (reabrindo.has(r.sid)) throw new Aviso('Esta conversa já está sendo aberta.');
     reabrindo.add(r.sid);
     try {
       const onde = await acharConversa(r.sid); if (!onde) throw new Aviso('O histórico desta conversa não está mais em disco.');
-      return await reabrir({ id: r.sid, nome: r.nome, ...onde }, livre);      // confere de novo na hora de abrir: o bot pode ter começado enquanto se procurava
+      return await reabrir({ id: r.sid, nome: r.nome, ...onde }, confere);      // confere de novo na hora de abrir: o bot pode ter começado enquanto se procurava
     } finally { reabrindo.delete(r.sid); }
   },
   '/api/fechado-visto': (b) => { fechados.visto(b.id); return {}; },
