@@ -81,7 +81,7 @@ function semear() {
     fechados.semear(l);
   }).finally(() => { semeando = false; });
 }
-const registroDe = (c, conversa, quem) => ({ ...conversa, nome: c.nome, projeto: c.ativo ?? c.projeto, nomeConta: c.conta, numero: c.numero ?? null, em: Date.now(), quem, pergunta: c.pergunta ?? null, ficou: c.situacao ?? null, git: c.git ?? null, ctx: c.info?.ctx ?? null });
+const registroDe = (c, conversa, quem) => ({ ...conversa, nome: c.nome, projeto: c.ativo ?? c.projeto, nomeConta: c.conta, numero: c.numero ?? null, em: Date.now(), quem, pergunta: c.pergunta ?? null, ficou: c.situacao ?? null, git: c.git ?? null, ctx: c.info?.ctx || null, ctxTokens: c.info?.ctxTokens || null });
 /** Anota e só então fecha. Sem conseguir anotar, não fecha; se não fechou, a anotação sai. */
 const fechando = new Set();
 async function encerrarAnotando(c, conversa, quem, visto, fecha) {

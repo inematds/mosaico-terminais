@@ -909,16 +909,22 @@ const pendencia = (x) => (x.pergunta ? ['esperando', 'ficou pergunta'] : x.falho
 const TIPOS = { video: ['▶', 'vídeo', 'vídeos'], imagem: ['▣', 'imagem', 'imagens'], pagina: ['↗', 'página', 'páginas'] };
 const quando = (ms) => { const d = new Date(ms), hoje = new Date(); return d.toDateString() === hoje.toDateString() ? `hoje ${relogio(ms)}` : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${relogio(ms)}`; };
 const durou = (x) => { const m = x.inicio && Math.round((x.em - x.inicio) / 60000); return !m || m < 1 ? null : m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} dias`; };
+/** "contexto 182 mil (18%)"; nas antigas só há o tamanho. */
+function contextoDe(x) {
+  const n = x.ctxTokens, tamanho = !n ? '' : n >= 999_500 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1000 ? `${Math.round(n / 1000)} mil` : String(n);
+  const parte = x.ctx == null ? '' : `${Math.round(x.ctx)}%`;
+  return tamanho || parte ? `contexto ${tamanho && parte ? `${tamanho} (${parte})` : tamanho || parte}` : null;
+}
 function etiquetasDe(x) {
   const t = (texto, title, classe = '') => el('span', { className: 'chip' + classe, title }, texto), n = (tipo) => x.links.filter((l) => l.tipo === tipo).length;
-  return [t(FECHOU[x.quem], DICA_QUEM[x.quem], ` q-${x.quem}`), ...(x.etiquetas || []).map((e) => t(e, `Achado no histórico: ${e}`)),
+  return [t(FECHOU[x.quem], DICA_QUEM[x.quem], ` q-${x.quem}`), contextoDe(x) && t(contextoDe(x), 'Tamanho da conversa ao fechar, em tokens. Quanto maior, mais cota ela gasta ao continuar'), ...(x.etiquetas || []).map((e) => t(e, `Achado no histórico: ${e}`)),
     ...Object.entries(TIPOS).filter(([k]) => n(k)).map(([k, [s, um, varios]]) => t(`${s} ${n(k)} ${n(k) > 1 ? varios : um}`, 'Citados na conversa. Clique na linha para abrir')),
     ...x.portas.filter((p) => p.noAr).map((p) => t(`● ${p.porta}`, 'Porta citada na conversa e no ar agora', ' no-ar')),
     x.vigias && t(`vigias ${x.vigias.ativos} de ${x.vigias.total}`, 'Ativos agora, dos que esta conversa criou'), x.git && t(x.git, 'Como o projeto estava no git ao fechar')].filter(Boolean);
 }
 function detalhesFechado(x) {
   const abre = (l) => { const nome = l.local ? l.em : l.em.replace(/^https?:\/\/(www\.)?/, ''); if (!l.local) return el('a', { href: l.em, target: '_blank', rel: 'noopener noreferrer' }, nome); const b = el('button', { type: 'button', className: 'f-link' }, nome); b.onclick = () => abrirCaminho(l.em); return b; };
-  const info = [x.nomeConta && `conta ${x.nomeConta}`, x.modelo, x.ctx != null && `contexto ${Math.round(x.ctx)}%`, x.mensagens && `${x.mensagens} ${x.mensagens > 1 ? 'mensagens suas' : 'mensagem sua'}`, durou(x) && `durou ${durou(x)}`, x.numero && `era o terminal ${x.numero}`].filter(Boolean).join(' · ');
+  const info = [x.nomeConta && `conta ${x.nomeConta}`, x.modelo, x.mensagens && `${x.mensagens} ${x.mensagens > 1 ? 'mensagens suas' : 'mensagem sua'}`, durou(x) && `durou ${durou(x)}`, x.numero && `era o terminal ${x.numero}`].filter(Boolean).join(' · ');
   return [x.pergunta && bloco('Pergunta que ficou', el('pre', {}, x.pergunta)), x.pediu && bloco('Seu último pedido', el('pre', {}, x.pediu)),
     x.links.length && bloco('Links citados', el('ul', {}, ...x.links.map((l) => el('li', {}, `${TIPOS[l.tipo][1]}: `, abre(l))))),
     x.portas.length && bloco('Portas citadas', el('ul', {}, ...x.portas.map((p) => el('li', {}, `${p.porta}: ${p.noAr ? 'no ar agora' : 'fora do ar'}`)))),

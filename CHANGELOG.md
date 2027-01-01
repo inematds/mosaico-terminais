@@ -1,7 +1,7 @@
 ## 1.36.23 (01/01/2027)
 **Fechar sozinho** e a lista **Fechados**. Em **Personalizar**, escolha em quanto tempo fecha o terminal completo em que o Claude terminou e disse que pode fechar: um prazo com o seu OK, outro sem. Vem desligado. O cartão mostra a hora, e **Manter aberto** cancela. Antes de fechar, ele lê tudo de novo: pergunta aberta, algo rodando, comando ou servidor dentro dele, outro painel, texto não enviado, Prioridade ou aberto numa tela seguram, e o cartão diz o motivo. Vale com a página fechada. Ligar o recurso ou mudar o prazo recomeça a conta; reiniciar o serviço dá pelo menos 5 minutos.
 
-**Fechados**, na linha das cotas, mostra as conversas do Claude que fecharam: quem fechou (você, o automático ou por fora), como ficou, o seu último pedido, a pergunta que sobrou, os links citados, as portas e os vigias, com filtro e busca. **Reabrir** traz a conversa de volta, parada. O que fechou sem o seu OK fica no topo, em Ainda não vistos. `MOSAICO_ETIQUETAS` cria etiquetas suas, lidas do histórico.
+**Fechados**, na linha das cotas, mostra as conversas do Claude que fecharam: quem fechou (você, o automático ou por fora), como ficou, o tamanho do contexto, o seu último pedido, a pergunta que sobrou, os links citados, as portas e os vigias, com filtro e busca. **Reabrir** traz a conversa de volta, parada. O que fechou sem o seu OK fica no topo, em Ainda não vistos. `MOSAICO_ETIQUETAS` cria etiquetas suas, lidas do histórico.
 
 O Mosaico também reconhece a pergunta numerada: com 🛑 PARO o cartão vai para Esperando você; com 🔵 CONTINUO a pergunta aparece no cartão, e sem o seu OK ele não fecha.
 

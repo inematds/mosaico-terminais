@@ -69,6 +69,8 @@ export function criarResumo({ etiquetas = [], vigias: ehVigia = null } = {}, nom
       }
       if (d.message?.model === '<synthetic>') return;         // aviso do próprio Claude Code, não é resposta
       if (typeof d.message?.model === 'string') r.modelo = curto(d.message.model, 60);
+      const u = d.message?.usage, usado = u ? [u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens, u.output_tokens].reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0) : 0;
+      if (usado) r.ctxTokens = usado;                         // o que a última resposta leu e escreveu: é o tamanho com que a conversa volta
       const fala = textos(c).join('\n').trim();
       if (fala) {
         ultima = fala; verPortas(fala);
