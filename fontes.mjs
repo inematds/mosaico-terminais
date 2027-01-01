@@ -4,6 +4,7 @@ import { pendenciaGit } from './git.mjs';
 import { escrever, limparPedido } from './instruir.mjs';
 import { aDaTela, itens, mensagemCodexEm, semRodape, ultimaMensagem } from './ouvir.mjs';
 import { execFile, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, promises as fs, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -200,6 +201,12 @@ function sessaoDoPainel(painel, lista) {
 // ── o mosaico ──────────────────────────────────────────────────────────────
 const curto = (p) => (p || '').replace(PROJETOS + '/', '').replace(casa, '~');
 
+/** A chave diz qual é a pergunta: a conversa, o quadro inteiro e quando ela parou. Com agentes no fundo a hora muda sozinha, então fica de fora. */
+function comChave(s, sessao) {
+  if (!s) return null;
+  const { quadro, ...resto } = s;
+  return { ...resto, chave: createHash('sha256').update(JSON.stringify([sessao.sessionId, sessao.status === 'idle' ? sessao.statusUpdatedAt ?? null : null, quadro])).digest('hex').slice(0, 24) };
+}
 function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
   const r = sessao?.retrato, parou = sessao && (sessao.status !== 'busy' || soAgentes(texto));
   // no terminal completo quem diz é o processo; na aba do RDP, só a tela
@@ -213,7 +220,7 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
     pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
     linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
     pergunta: sessao ? (parou ? pergunta(texto) : null) : cx ? perguntaCodex(titulo, texto) : null,
-    sugestao: parou && tipo === 'tmux' ? sugestoes(texto) : null,
+    sugestao: parou && tipo === 'tmux' ? comChave(sugestoes(texto), sessao) : null,
     situacao: parou ? trecho(texto, 'Situação:') : null,
     desde: sessao?.statusUpdatedAt ?? extra?.criado ?? null, aberto: sessao?.startedAt ?? extra?.criado ?? 0,
     conta: sessao ? nomeDaConta(sessao) : null,

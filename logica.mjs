@@ -84,14 +84,18 @@ export function pergunta(texto) {
 
 /**
  * As sugestões que dá para aceitar: "⏸ PARO E ESPERO a resposta 1: …. Para aceitar o padrão (publicar hoje), digite: 1 ok".
- * `sozinha`: é a única pergunta que segura o trabalho, então um clique responde tudo. Só vale se a pergunta de mesmo número estiver na resposta.
+ * `sozinha`: um clique responde tudo. Só quando é a única que segura o trabalho e todas as perguntas, da 1 em diante, estão na tela: o começo da resposta pode ter rolado.
+ * `quadro`: as perguntas inteiras, para saber se ainda são as que a pessoa leu.
  */
 export function sugestoes(texto) {
-  const resp = ultimaResposta(texto).split('\n').map(semNumero).join(' ').replace(/`/g, '').replace(/\s+/g, ' ');
-  const paradas = [...resp.matchAll(/⏸\uFE0F? ?PARO E ESPERO a resposta (\d+):((?:(?!⏸|▶|Sua resposta \d+:).)*)/gu)].filter(([, n]) => resp.includes(`Sua resposta ${n}:`));
-  if (new Set(paradas.map(([, n]) => n)).size !== paradas.length) return null;      // número repetido: não dá para saber qual o "ok" responde
-  const itens = paradas.flatMap(([, n, t]) => { const m = /Para aceitar o padrão \((.+)\), digite: (\d+) ok\b/u.exec(t); return m && m[2] === n ? [{ n: Number(n), texto: m[1].trim() }] : []; });
-  return itens.length ? { itens, sozinha: paradas.length === 1 } : null;
+  const resp = ultimaResposta(texto).split('\n').map((l) => l.trim()).join(' '), SINAL = '⏸\\uFE0F? *PARO E ESPERO a resposta \\d+:|▶\\uFE0F? *CONTINUO sem a resposta \\d+:|Sua resposta \\d+:';
+  const numeros = new Set([...resp.matchAll(/Sua resposta (\d+):/g)].map((m) => Number(m[1])));
+  const paradas = [...resp.matchAll(new RegExp(`⏸\\uFE0F? *PARO E ESPERO a resposta (\\d+):((?:(?!${SINAL}).)*)`, 'gu'))].map(([, n, t]) => ({ n: Number(n), t }));
+  if (new Set(paradas.map((p) => p.n)).size !== paradas.length) return null;      // número repetido: não dá para saber qual o "ok" responde
+  const itens = paradas.flatMap(({ n, t }) => { const m = numeros.has(n) && /Para aceitar o padrão \((.+)\), digite: (\d+) ok\b/u.exec(t); return m && Number(m[2]) === n ? [{ n, texto: m[1].trim() }] : []; });
+  if (!itens.length) return null;
+  const todas = Array.from({ length: Math.max(...numeros) }, (_, k) => k + 1).every((n) => numeros.has(n));
+  return { itens, sozinha: paradas.length === 1 && todas, quadro: resp.slice(resp.search(new RegExp(SINAL, 'u'))) };
 }
 
 /** Linha de tela sem recuo nem o número de linha do bloco diff; número do próprio texto ("16.000") fica. */

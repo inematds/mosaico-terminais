@@ -17,7 +17,7 @@ fs.writeFileSync('${casa}/.claude/sessions/' + process.pid + '.json', JSON.strin
 const des = () => process.stdout.write('\\x1b[2J\\x1b[H' + (antes + '\\n\\n' + R + '\\n❯\\u00a0' + t + '\\n' + R + '\\n  rodapé').replace(/\\n/g, '\\r\\n'));
 process.stdin.setRawMode(true); process.stdout.write('\\x1b[?2004h'); setInterval(() => { const x = fs.readFileSync(T + '/tela', 'utf8'); if (x !== antes) { antes = x; des(); } }, 50);
 process.stdin.on('data', (d) => { d = String(d); const c = /\\x1b\\[200~([\\s\\S]*?)\\x1b\\[201~/.exec(d); if (c) t += c[1]; else if (d === '\\r') { fs.appendFileSync(T + '/recebeu', t + '\\n'); t = ''; } des(); });`;
-const quadro = (...l) => fs.writeFileSync(path.join(tmp, 'tela'), `❯ vai\n\n⏺ Feito.\n\n${l.map(([n, x]) => `  P${n}: Sua resposta ${n}: qual título?\n  ⏸ PARO E ESPERO a resposta ${n}: parado. RESPONDA, estou esperando. Para aceitar o\n  padrão (${x}), digite: ${n} ok`).join('\n\n')}\n\n  ! Situação (17:40): NÃO feche o terminal`);
+const quadro = (...l) => fs.writeFileSync(path.join(tmp, 'tela'), `❯ vai\n\n⏺ Feito.\n\n${l.map(([n, x, q = 'qual título?']) => `  P${n}: Sua resposta ${n}: ${q}\n  ⏸ PARO E ESPERO a resposta ${n}: parado. RESPONDA, estou esperando. Para aceitar o\n  padrão (${x}), digite: ${n} ok`).join('\n\n')}\n\n  ! Situação (17:40): NÃO feche o terminal`);
 
 test('um clique responde "1 ok"; pergunta trocada, número errado, outra conversa ou mais de uma pergunta não passam', async () => {
   for (const d of [estado, path.join(casa, '.claude/sessions'), path.join(tmp, 'p/projeto-a')]) fs.mkdirSync(d, { recursive: true });
@@ -30,11 +30,17 @@ test('um clique responde "1 ok"; pergunta trocada, número errado, outra convers
   const { id } = await (await pede('/api/novo', { projeto: 'projeto-a', tipo: 'claude' })).json();
   const cartao = () => fetch(U + '/api/estado', { headers: cab }).then((r) => r.json()).then((e) => e.cartoes.find((c) => c.id === id)), recebeu = () => fs.readFileSync(path.join(tmp, 'recebeu'), 'utf8');
   const c = await ate(async () => { const x = await cartao(); return x?.sugestao && x; }); assert.equal(c.estado, 'esperando');
-  assert.deepEqual(c.sugestao, { itens: [{ n: 1, texto: 'publicar com o primeiro' }], sozinha: true });
-  const certo = { id, sid: c.sid, n: 1, texto: 'publicar com o primeiro' };
-  for (const x of [{ texto: 'outra coisa' }, { n: 2 }, { n: '1' }, { n: '1; rm x' }, { sid: 'sessao-9999' }, { texto: undefined }]) assert.equal((await pede('/api/aceitar', { ...certo, ...x })).status, 409);
-  quadro([1, 'apagar tudo']); await ate(async () => (await cartao()).sugestao?.itens[0].texto === 'apagar tudo'); assert.match((await (await pede('/api/aceitar', certo)).json()).erro, /A pergunta mudou/);
-  quadro([1, 'publicar com o primeiro'], [2, 'sim']); await ate(async () => (await cartao()).sugestao?.sozinha === false); assert.equal((await pede('/api/aceitar', certo)).status, 409);
+  const { chave, ...visto } = c.sugestao; assert.deepEqual(visto, { itens: [{ n: 1, texto: 'publicar com o primeiro' }], sozinha: true });
+  const certo = { id, sid: c.sid, chave }, espera = (f) => ate(async () => { const s = (await cartao()).sugestao; return s && f(s) && s; }), erro = async (rota, corpo) => { const r = await pede(rota, corpo); assert.equal(r.status, 409); return (await r.json()).erro; };
+  for (const x of [{ chave: 'outra' }, { chave: '' }, { chave: undefined }, { chave: 1 }, { sid: 'sessao-9999' }, { id: 't:nao-existe' }]) await erro('/api/aceitar', { ...certo, ...x });
+  // outra pergunta com a mesma sugestão: nem o clique, nem a resposta já escrita em Enviar instrução
+  quadro([1, 'publicar com o primeiro', 'apago o antigo?']); await espera((s) => s.chave !== chave);
+  assert.match(await erro('/api/aceitar', certo), /A pergunta mudou/); assert.match(await erro('/api/instruir', { ...certo, texto: '1 ok' }), /A pergunta mudou/);
+  quadro([1, 'publicar com o primeiro'], [2, 'sim']); const duas = await espera((s) => s.itens.length === 2); assert.match(await erro('/api/aceitar', { ...certo, chave: duas.chave }), /mais de uma/);
   assert.equal(recebeu(), '');
-  quadro([1, 'publicar com o primeiro']); await ate(async () => (await cartao()).sugestao?.sozinha); assert.equal((await pede('/api/aceitar', certo)).status, 200); assert.equal(recebeu(), '1 ok\n');
+  assert.equal((await pede('/api/instruir', { ...certo, chave: duas.chave, texto: '1 ok, 2 não' })).status, 200);
+  // a tela demora a mudar depois do envio: o segundo clique, de qualquer aba, não repete
+  quadro([1, 'publicar com o primeiro']); await espera((s) => s.chave === chave);
+  const dois = await Promise.all([1, 2].map(() => pede('/api/aceitar', certo))); assert.deepEqual(dois.map((r) => r.status).sort(), [200, 409]);
+  assert.match(await erro('/api/aceitar', certo), /já foi respondida/); assert.equal(recebeu(), '1 ok, 2 não\n1 ok\n');
 });

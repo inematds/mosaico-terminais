@@ -104,13 +104,15 @@ test('pergunta numerada: 🛑 espera você; 🔵 mostra a pergunta e continua po
 
 test('a sugestão que dá para aceitar: inteira, do número certo, e sozinha só quando é a única que segura o trabalho', () => {
   const p = (n, t) => `  P${n}: Sua resposta ${n}: qual?\n  ⏸ PARO E ESPERO a resposta ${n}: ${t}`, padrao = (n, x) => `parado. RESPONDA, estou esperando. Para aceitar o\n  padrão (${x}), digite: ${n} ok`;
-  const s = (...l) => sugestoes(tela(`❯ vai\n\n⏺ Feito.\n\n${l.join('\n\n')}\n\n  ! Situação (17:40): NÃO feche`)), segue = '  P9: Sua resposta 9: tiro?\n  ▶ CONTINUO sem a resposta 9: ficam. Responda só se quiser mudar';
+  const s = (...l) => { const r = sugestoes(tela(`❯ vai\n\n⏺ Feito.\n\n${l.join('\n\n')}\n\n  ! Situação (17:40): NÃO feche`)); if (!r) return r; const { quadro, ...resto } = r; assert.ok(quadro.includes('Sua resposta') && quadro.includes('Situação')); return resto; }, segue = (n) => `  P${n}: Sua resposta ${n}: tiro?\n  ▶ CONTINUO sem a resposta ${n}: ficam. Responda só se quiser mudar`;
   assert.deepEqual(s(p(1, padrao(1, 'publicar com o\n  primeiro (o azul)'))), { itens: [{ n: 1, texto: 'publicar com o primeiro (o azul)' }], sozinha: true });
-  assert.deepEqual(s(segue, p(2, padrao(2, 'sim'))), { itens: [{ n: 2, texto: 'sim' }], sozinha: true });                  // a que continua não segura
+  assert.deepEqual(s(segue(1), p(2, padrao(2, 'sim'))), { itens: [{ n: 2, texto: 'sim' }], sozinha: true });               // a que continua não segura
   assert.deepEqual(s(p(1, padrao(1, 'a')), p(2, padrao(2, 'b'))), { itens: [{ n: 1, texto: 'a' }, { n: 2, texto: 'b' }], sozinha: false });
   assert.deepEqual(s(p(1, 'parado. RESPONDA, estou esperando'), p(2, padrao(2, 'b'))), { itens: [{ n: 2, texto: 'b' }], sozinha: false });   // a 1 só a pessoa sabe
-  assert.equal(s(p(1, padrao(2, 'a'))), null); assert.equal(s(p(1, 'parado')), null); assert.equal(s(segue), null);          // número trocado, sem sugestão, ou que continua
+  assert.equal(s(p(2, padrao(2, 'b'))).sozinha, false); assert.equal(s('  ⏸ PARO E ESPERO a resposta 1: parado', p(2, padrao(2, 'b'))).sozinha, false);   // a 1 rolou para fora da tela, inteira ou pela metade
+  assert.equal(s(p(1, padrao(1, 'usar ▶ e `arquivo  novo.txt` no ⏸'))).itens[0].texto, 'usar ▶ e `arquivo  novo.txt` no ⏸');
+  assert.equal(s(p(1, padrao(2, 'a'))), null); assert.equal(s(p(1, 'parado')), null); assert.equal(s(segue(1)), null);      // número trocado, sem sugestão, ou que continua
   assert.equal(s(p(1, padrao(1, 'a')), p(1, padrao(1, 'b'))), null);                                                        // número repetido
   assert.equal(s('  Exemplo: ⏸ PARO E ESPERO a resposta 3: x. Para aceitar o padrão (y), digite: 3 ok'), null);              // sem a pergunta
-  assert.equal(sugestoes(tela(`⏺ Feito.\n\n${p(1, padrao(1, 'a'))}\n\n❯ 1 ok\n\n⏺ Certo.`)), null);                     // já respondida
+  assert.equal(sugestoes(tela(`⏺ Feito.\n\n${p(1, padrao(1, 'a'))}\n\n❯ 1 ok\n\n⏺ Certo.`)), null);                         // já respondida
 });

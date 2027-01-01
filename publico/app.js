@@ -236,14 +236,14 @@ function faixaSugestao(c) {
 async function aceitar(id) {
   const c = acharCartao(id); if (!temSugestao(c) || aceitando.has(id)) return;
   if (!c.sugestao.sozinha) return conferirSugestoes(id);
-  const [{ n, texto }] = c.sugestao.itens; aceitando.add(id); desenhar();
-  try { await api('/api/aceitar', { id, sid: c.sid, n, texto }); dizer(`Resposta enviada: ${n} ok.`); } catch (e) { alerta(e.message); }
+  const [{ n }] = c.sugestao.itens; aceitando.add(id); desenhar();
+  try { await api('/api/aceitar', { id, sid: c.sid, chave: c.sugestao.chave }); dizer(`Resposta enviada: ${n} ok.`); } catch (e) { alerta(e.message); }
   aceitando.delete(id); desenhar();
 }
 /** Com várias perguntas, ou pelo menu: a resposta já vem escrita, e a pessoa completa e envia. */
 function conferirSugestoes(id) {
   const c = acharCartao(id); if (!temSugestao(c)) return;
-  const s = c.sugestao, resposta = s.itens.map((i) => `${i.n} ok`).join(', '); pedirInstrucao(id);
+  const s = c.sugestao, resposta = s.itens.map((i) => `${i.n} ok`).join(', '); pedirInstrucao(id); $('instruir').dataset.chave = s.chave;
   $('instruir-dica').textContent = `Sugestão ${listaSugestoes(s)}.${s.sozinha ? '' : ' Confira se falta responder outra pergunta dele.'}`;
   if (!rascunhos.get(id)) $('instruir-texto').value = resposta;
 }
@@ -451,17 +451,17 @@ function dizer(t) { aviso(t); setTimeout(() => { if ($('aviso').textContent === 
 const rascunhos = new Map();                                 // fechou sem enviar: o texto volta ao abrir de novo
 function pedirInstrucao(id) {
   const c = acharCartao(id); if (!c) return;
-  $('instruir').dataset.id = id; $('instruir').dataset.sid = c.sid; $('instruir-para').textContent = `${c.numero} · ${c.nome}`; $('instruir-erro').textContent = '';
+  $('instruir').dataset.id = id; $('instruir').dataset.sid = c.sid; delete $('instruir').dataset.chave; $('instruir-para').textContent = `${c.numero} · ${c.nome}`; $('instruir-erro').textContent = '';
   $('instruir-dica').textContent = c.estado === 'trabalhando' ? 'Ele está trabalhando: a instrução entra na fila e ele lê assim que puder.' : c.pergunta ? `Ele perguntou: ${c.pergunta}` : 'Vai direto para a conversa, como se você digitasse lá.';
   $('instruir-texto').value = rascunhos.get(id) || ''; $('instruir-enviar').disabled = false; $('instruir').showModal(); $('instruir-texto').focus();
 }
 $('instruir-texto').oninput = () => rascunhos.set($('instruir').dataset.id, $('instruir-texto').value);
 $('instruir-texto').onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('form-instruir').requestSubmit(); } };
 $('form-instruir').onsubmit = async (e) => {
-  e.preventDefault(); const { id, sid } = $('instruir').dataset, texto = $('instruir-texto').value, b = $('instruir-enviar'), aqui = () => $('instruir').open && $('instruir').dataset.id === id;
+  e.preventDefault(); const { id, sid, chave } = $('instruir').dataset, texto = $('instruir-texto').value, b = $('instruir-enviar'), aqui = () => $('instruir').open && $('instruir').dataset.id === id;
   if (b.disabled) return;
   b.disabled = true; $('instruir-erro').textContent = '';
-  try { await api('/api/instruir', { id, sid, texto }); if (rascunhos.get(id) === texto) rascunhos.delete(id); if (aqui() && $('instruir-texto').value === texto) $('instruir').close(); dizer('Instrução enviada.'); } catch (x) { if (aqui()) $('instruir-erro').textContent = x.message; else alerta(x.message); }
+  try { await api('/api/instruir', { id, sid, texto, chave }); if (rascunhos.get(id) === texto) rascunhos.delete(id); if (aqui() && $('instruir-texto').value === texto) $('instruir').close(); dizer('Instrução enviada.'); } catch (x) { if (aqui()) $('instruir-erro').textContent = x.message; else alerta(x.message); }
   if (aqui() || !$('instruir').open) b.disabled = false;
 };
 async function salvarContexto(id) {

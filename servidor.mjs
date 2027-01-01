@@ -203,6 +203,18 @@ async function corpoDe(req, max = 20000) { req.setEncoding('utf8'); let t = ''; 
 
 function paginaDe(rel) { const f = arquivos.dentro(rel); if (!/\.html?$/i.test(f)) throw new Aviso('Só página .html abre no navegador.'); return f; }
 const reabrindo = new Set();
+/** Resposta a uma sugestão. `chave` é a pergunta que estava no cartão: se a da tela for outra, ou se já foi respondida há pouco (outra aba, clique repetido), não vai. */
+const respondidas = new Map();                               // chave → quando
+async function aceitar({ id, sid, chave }, resposta) {
+  if (typeof chave !== 'string' || !chave) throw new Aviso('Pedido inválido.');
+  const c = (await mosaico()).cartoes.find((x) => x.id === id);
+  for (const [k, em] of respondidas) if (Date.now() - em > 60_000) respondidas.delete(k);
+  const confere = (x) => { if (x?.sugestao?.chave !== chave || x.estado === 'trabalhando') throw new Aviso('A pergunta mudou, então não enviei. Leia o cartão de novo.'); };
+  confere(c); const texto = resposta(c.sugestao);
+  if (respondidas.has(chave)) throw new Aviso('Esta pergunta já foi respondida agora há pouco.');
+  respondidas.set(chave, Date.now());
+  try { return await instruir(id, sid, texto, { confere }); } catch (e) { respondidas.delete(chave); throw e; }
+}
 const DOCUMENTOS = ['CONTINUAR.md', 'FALHAS.md', 'LESSONS.md', 'CLAUDE.md'];
 const ACOES = {
   '/api/novo': (b) => novo(b),
@@ -230,12 +242,9 @@ const ACOES = {
     }
     return { projeto: null, documentos: [] };
   },
-  '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : instruir(b.id, b.sid, b.texto)),
-  // um clique no cartão: só vai se a sugestão que a pessoa leu ainda for a da tela, e a única pergunta que segura o trabalho
-  '/api/aceitar': (b) => {
-    if (!Number.isInteger(b.n)) throw new Aviso('Pedido inválido.');
-    return instruir(b.id, b.sid, `${b.n} ok`, { confere: ({ sugestao: s, estado }) => { if (estado === 'trabalhando' || !s?.sozinha || s.itens[0].n !== b.n || s.itens[0].texto !== b.texto) throw new Aviso('A pergunta mudou, então não enviei. Leia o cartão de novo.'); } });
-  },
+  '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : b.chave === undefined ? instruir(b.id, b.sid, b.texto) : aceitar(b, () => b.texto)),
+  // um clique no cartão responde "1 ok", mas só à pergunta que a pessoa leu
+  '/api/aceitar': (b) => aceitar(b, (s) => { if (!s.sozinha) throw new Aviso('Há mais de uma pergunta. Confira antes de responder.'); return `${s.itens[0].n} ok`; }),
   // `audio`: a chave do som feito aqui; sem o Piper vem null, e a página fala as frases com a voz do navegador
   '/api/ouvir': async (b) => { const r = await ouvir(b.id, b.parte); return { ...r, audio: voz.preparar(r.itens, (m) => { throw new Aviso(m); }) }; },
   '/api/falar-aquecer': () => escuta.aquecer(),
