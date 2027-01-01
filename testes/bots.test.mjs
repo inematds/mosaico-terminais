@@ -43,3 +43,15 @@ test('banco ausente ou consulta que escreve: o cartão diz que não leu, e o out
   assert.deepEqual(r.map((c) => c.estado), ['sem-leitura', 'sem-leitura', 'parado']); assert.equal(fs.existsSync(path.join(tmp, 'nao.db')), false);
   const d = new DatabaseSync(arq); assert.equal(d.prepare('SELECT count(*) n FROM t').get().n, 1); d.close();
 });
+test('o que roda há dias não some: nem da conta, nem do cartão, nem da lista', async () => {
+  const velho = [1, 'demorado', null, null, 'rodando', agora - 90000, agora - 90000, null];
+  const novos = Array.from({ length: 60 }, (_, i) => [i + 2, `p${i}`, 'r', null, 'feito', agora - 1000 + i, null, null]), fila = [70, 71, 72].map((i) => [i, `f${i}`, null, null, 'fila', agora + i, null, null]);
+  const q = CONSULTA.replace('ORDER BY', "ORDER BY estado IN ('rodando','fila') DESC,"), b = criarBots(config('4.json', [bot('a', banco('4.db', [velho, ...novos, ...fila]), { consulta: q })])), [c] = await b.cartoes();
+  assert.equal(c.estado, 'rodando'); assert.equal(c.rodando, 1); assert.equal(c.fila, 3); assert.equal(c.itens[0].id, '1');
+  assert.equal(c.frase, 'r');                                  // a última resposta fica, mesmo com pedido novo na fila
+  const d = await b.detalhe('a'); assert.equal(d.itens.length, 44); assert.ok(d.itens.some((i) => i.id === '1'));
+});
+test('consulta sem LIMIT para no teto, e texto cortado avisa', async () => {
+  const b = criarBots(config('5.json', [bot('a', banco('5.db', [[1, 'a', 'z'.repeat(60001), null, 'feito', agora, null, null]]), { consulta: `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 50000000) SELECT i id, 'p' pedido, r.resposta, null erro, 'feito' estado, ${agora} - i criado, null inicio, null fim FROM n, t r` })]));
+  const t = Date.now(), d = await b.detalhe('a'); assert.ok(Date.now() - t < 3000); assert.equal(d.itens.length, 40); assert.match(d.itens[0].resposta, /cortado aqui: o texto tem 60001 letras/);
+});
