@@ -50,15 +50,10 @@ sleep 30; :
   assert.match(tmux('capture-pane', '-p', '-J', '-t', `=${id.slice(2)}:`), /ABRI --resume comum-0001 conta=padrao auto=livre/);   // histórico comum às contas: nenhuma é forçada
   const outra = await abre('5'); assert.equal(outra.status, 200); assert.equal(outra.id, id);                                     // já aberta: leva ao mesmo terminal
   assert.equal(tmux('list-sessions').trim().split('\n').length, 1);
-  // entre o clique e a abertura o pedido passou para outra conversa: não abre a antiga. Um histórico enorme dá tempo de trocar
-  historico('.claude', 'lenta-0008', pasta, `${JSON.stringify({ x: 'y'.repeat(1 << 20) })}\n`.repeat(150)); nasce("INSERT INTO t VALUES (8, 'troca', 'feito', 'lenta-0008')");
-  // com a máquina cheia a troca pode chegar antes da primeira leitura: aí vai ao terminal já aberto da conversa nova, e tenta outra vez
-  let mudou = null;
-  for (let n = 0; n < 6 && !mudou; n++) {
-    nasce("UPDATE t SET sessao = 'lenta-0008' WHERE id = 8"); const troca = abre('8'); await new Promise((ok) => setTimeout(ok, 60 + n * 30)); nasce("UPDATE t SET sessao = 'comum-0001' WHERE id = 8");
-    const r = await troca; if (r.erro) mudou = r.erro; else assert.equal(r.id, id);
-  }
-  assert.match(mudou, /mudou a conversa/);
+  // entre o clique e a abertura o pedido passou para outra conversa: não abre a antiga. O histórico é um cano: abrir para escrever só termina quando o Mosaico já está lendo
+  const cano = path.join(casa, '.claude/projects', pasta.replace(/[^A-Za-z0-9]/g, '-'), 'lenta-0008.jsonl'); execFileSync('mkfifo', [cano]); nasce("INSERT INTO t VALUES (8, 'troca', 'feito', 'lenta-0008')");
+  const troca = abre('8'), f = await fs.promises.open(cano, 'w'); nasce("UPDATE t SET sessao = 'comum-0001' WHERE id = 8"); await f.write(JSON.stringify({ cwd: pasta }) + '\n'); await f.close();
+  assert.match((await troca).erro, /mudou a conversa/);
   const ruim = await abre('7'); assert.equal(ruim.status, 409); assert.match(ruim.erro, /não confirmou a volta/); assert.ok(!ruim.erro.includes('quebra-0007'));
 });
 test('a conta: a ativa só quando todas veem o mesmo histórico; senão, a que tem a conversa', async () => {
