@@ -33,7 +33,8 @@ export async function escrever(tmux, alvo, texto, erro, vivo = () => true) {
     const guarda = `mosaico-${randomBytes(4).toString('hex')}`;           // nome próprio: não mexe no que o dono copiou no tmux
     await tmux('set-buffer', '-b', guarda, '--', texto);
     // a última conferência fica colada na colagem: o Claude pode ter fechado e deixado um bash
-    if (await ler() !== '' || !await vivo()) { await tmux('delete-buffer', '-b', guarda); erro('O terminal mudou agora mesmo, então não enviei. Abra e confira.'); }
+    let motivo = null; const igual = await ler() === '' && await Promise.resolve(vivo()).catch((e) => { motivo = e; });
+    if (!igual) { await tmux('delete-buffer', '-b', guarda); if (motivo) throw motivo; erro('O terminal mudou agora mesmo, então não enviei. Abra e confira.'); }
     await tmux('paste-buffer', '-p', '-d', '-b', guarda, '-t', alvo);
     // sem ver o texto na caixa não há Enter: ele poderia confirmar uma escolha que abriu no meio
     if (!await ate(Boolean, 3000)) erro('Não vi o texto entrar na linha de digitar, então não enviei. Abra o terminal e confira.');

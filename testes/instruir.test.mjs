@@ -68,3 +68,9 @@ test('com rascunho, escolha aberta ou escolha que abre no meio, nada é enviado 
   await Promise.all([assert.rejects(manda(r.alvo, 'x'), /não enviado/), assert.rejects(manda(e.alvo, 'x'), /escolha aberta/), assert.rejects(manda(m.alvo, 'x'), /não enviei/)]);
   for (const t of [r, e, m]) assert.deepEqual(t.enviados(), []);
 });
+
+test('a conferência que desiste com aviso não deixa o texto guardado no tmux, e antes do Enter não envia', async () => {
+  const a = await abrir('desiste', 'normal'), nao = (m) => { throw new Error(m); }, guardas = async () => (await tmux('list-buffers', '-F', '#{buffer_name}').catch(() => '')).split('\n').filter((x) => x.startsWith('mosaico-'));
+  await assert.rejects(escrever(tmux, a.alvo, '1 ok', nao, async () => { throw new Error('mudou'); }), /^Error: mudou$/); assert.deepEqual(await guardas(), []); assert.deepEqual(a.enviados(), []);
+  let n = 0; await assert.rejects(escrever(tmux, a.alvo, '1 ok', nao, async () => { if (n++) throw new Error('mudou'); return true; }), /antes do Enter/); assert.deepEqual(a.enviados(), []);
+});
