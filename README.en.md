@@ -47,6 +47,7 @@ This kit lets you follow and control several terminals without hunting for tabs.
 - **Pronto (Ready):** finished terminals wait apart until you click **OK**; only then do they move to Pode fechar (Safe to close).
 - **Chats on top:** terminals opened with the Chat button have their own group. The order only changes from the **Ordenar** (Sort) menu.
 - **Priority:** the **☆ Prioridade** (☆ Priority) button puts the terminal in a group at the top of the grid. It stays there in any state and only leaves when you click **★ Prioridade** (★ Priority) again.
+- **Aceitar sugestão (Accept suggestion):** when Claude stops and leaves a suggestion in the question (`Para aceitar o padrão (publicar hoje), digite: 1 ok`, which means "to accept the default (publish today), type: 1 ok"), the card shows the whole suggestion and a button that answers `1 ok` for you. It only sends if the question is still the same. With more than one question, it opens the answer already written for you to check. The format comes from [execucao-longa](https://github.com/inematds/execucao-longa).
 - **Ver depois (See later):** a button sets aside the question you don't want to answer now. If the conversation moves on and asks again, it goes back to Esperando você (Waiting for you) on its own.
 - **A number for each terminal:** fixed, the same on every device. Type the number in the search box and press `Enter` to open it.
 - **List for finding things fast:** one line per terminal, searchable by number, name, project or folder.

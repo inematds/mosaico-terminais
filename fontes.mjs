@@ -10,7 +10,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { casar, ehCodex, escritoNaCaixa, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, podeFechar, respostaCodex, resumoDaTela, soAgentes, temInterrogacao, trecho } from './logica.mjs';
+import { casar, ehCodex, escritoNaCaixa, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, podeFechar, respostaCodex, resumoDaTela, soAgentes, sugestoes, temInterrogacao, trecho } from './logica.mjs';
 import { atividadeClaude, atividadeCodex, codexDosPaineis, registrosCodex, semSinal } from './sinal.mjs';
 import { criarLeitor } from './projeto.mjs';
 import { portasDe, rodaMais } from './portas.mjs';
@@ -213,6 +213,7 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
     pasta: r?.cwd || sessao?.cwd || extra?.pasta || null,
     linhas: resumoDaTela(texto), tela: texto.replace(/\s+$/, ''),
     pergunta: sessao ? (parou ? pergunta(texto) : null) : cx ? perguntaCodex(titulo, texto) : null,
+    sugestao: parou && tipo === 'tmux' ? sugestoes(texto) : null,
     situacao: parou ? trecho(texto, 'Situação:') : null,
     desde: sessao?.statusUpdatedAt ?? extra?.criado ?? null, aberto: sessao?.startedAt ?? extra?.criado ?? 0,
     conta: sessao ? nomeDaConta(sessao) : null,
@@ -356,13 +357,14 @@ export async function focar(id) {
 }
 
 /** Manda um pedido para o Claude de um terminal do Mosaico. Sem Claude não vai: num bash, o texto viraria comando. */
-export async function instruir(id, sid, pedido, { soParado = false } = {}) {
+export async function instruir(id, sid, pedido, { soParado = false, confere } = {}) {
   const texto = limparPedido(pedido, (m) => { throw new Aviso(m); });
   await mosaico();                                          // leitura nova: o Claude pode ter fechado e deixado um bash
   const { cartao: c, painel, sessao } = await achar(id);
   if (!painel || !sessao) throw new Aviso('Só dá para enviar a um terminal completo com o Claude aberto.');
   if (sessao.sessionId !== sid) throw new Aviso('A conversa deste terminal mudou. Abra o menu de novo e confira para quem vai.');
   if (soParado && c.estado === 'trabalhando') throw new Aviso('Espere a resposta terminar para salvar o contexto.');
+  confere?.(c);
   // o processo desta conversa ainda é o deste painel?
   const vivo = async () => (await tmux('display-message', '-p', '-t', painel.alvo, '#{pane_pid}')).trim() === String(painel.pid) && !!sessaoDoPainel(painel, [sessao]);
   await escrever(tmux, painel.alvo, texto, (m) => { throw new Aviso(m); }, vivo);

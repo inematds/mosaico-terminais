@@ -47,6 +47,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Pronto:** quem terminou fica à parte até você dar **OK**; só então vai para Pode fechar.
 - **Chats no topo:** os terminais abertos pelo botão Chat têm um grupo próprio. A ordem só muda pelo menu **Ordenar**.
 - **Prioridade:** o botão **☆ Prioridade** põe o terminal num grupo no topo da grade. Ele fica lá em qualquer estado e só sai quando você clica de novo em **★ Prioridade**.
+- **Aceitar sugestão:** quando o Claude para e deixa uma sugestão na pergunta (`Para aceitar o padrão (publicar hoje), digite: 1 ok`), o cartão mostra a sugestão inteira e um botão que responde `1 ok` por você. Só envia se a pergunta ainda for a mesma. Com mais de uma pergunta, abre a resposta já escrita para você conferir. O formato vem do [execucao-longa](https://github.com/inematds/execucao-longa).
 - **Ver depois:** um botão separa a pergunta que você não quer responder agora. Se a conversa andar e perguntar de novo, ela volta sozinha para Esperando você.
 - **Um número para cada terminal:** fixo, igual em todos os aparelhos. Digite o número na busca e dê `Enter` para abrir.
 - **Lista para achar rápido:** uma linha por terminal, com busca por número, nome, projeto ou pasta.

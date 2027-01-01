@@ -82,6 +82,18 @@ export function pergunta(texto) {
     || perguntasDoCerebro(resp).join(' · ').slice(0, 400) || trecho(texto, '🧠 precisa de você:');
 }
 
+/**
+ * As sugestões que dá para aceitar: "⏸ PARO E ESPERO a resposta 1: …. Para aceitar o padrão (publicar hoje), digite: 1 ok".
+ * `sozinha`: é a única pergunta que segura o trabalho, então um clique responde tudo. Só vale se a pergunta de mesmo número estiver na resposta.
+ */
+export function sugestoes(texto) {
+  const resp = ultimaResposta(texto).split('\n').map(semNumero).join(' ').replace(/`/g, '').replace(/\s+/g, ' ');
+  const paradas = [...resp.matchAll(/⏸\uFE0F? ?PARO E ESPERO a resposta (\d+):((?:(?!⏸|▶|Sua resposta \d+:).)*)/gu)].filter(([, n]) => resp.includes(`Sua resposta ${n}:`));
+  if (new Set(paradas.map(([, n]) => n)).size !== paradas.length) return null;      // número repetido: não dá para saber qual o "ok" responde
+  const itens = paradas.flatMap(([, n, t]) => { const m = /Para aceitar o padrão \((.+)\), digite: (\d+) ok\b/u.exec(t); return m && m[2] === n ? [{ n: Number(n), texto: m[1].trim() }] : []; });
+  return itens.length ? { itens, sozinha: paradas.length === 1 } : null;
+}
+
 /** Linha de tela sem recuo nem o número de linha do bloco diff; número do próprio texto ("16.000") fica. */
 const semNumero = (l) => l.replace(/^\s*(?:\d+\s+(?=[-+!]))?/, '');
 

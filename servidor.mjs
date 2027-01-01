@@ -231,6 +231,11 @@ const ACOES = {
     return { projeto: null, documentos: [] };
   },
   '/api/instruir': (b) => (b.contexto === true ? instruir(b.id, b.sid, SALVAR_CONTEXTO, { soParado: true }) : instruir(b.id, b.sid, b.texto)),
+  // um clique no cartão: só vai se a sugestão que a pessoa leu ainda for a da tela, e a única pergunta que segura o trabalho
+  '/api/aceitar': (b) => {
+    if (!Number.isInteger(b.n)) throw new Aviso('Pedido inválido.');
+    return instruir(b.id, b.sid, `${b.n} ok`, { confere: ({ sugestao: s, estado }) => { if (estado === 'trabalhando' || !s?.sozinha || s.itens[0].n !== b.n || s.itens[0].texto !== b.texto) throw new Aviso('A pergunta mudou, então não enviei. Leia o cartão de novo.'); } });
+  },
   // `audio`: a chave do som feito aqui; sem o Piper vem null, e a página fala as frases com a voz do navegador
   '/api/ouvir': async (b) => { const r = await ouvir(b.id, b.parte); return { ...r, audio: voz.preparar(r.itens, (m) => { throw new Aviso(m); }) }; },
   '/api/falar-aquecer': () => escuta.aquecer(),

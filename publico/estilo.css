@@ -94,6 +94,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .c-sep { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 14px 0; }
 .c-depois { display: inline-block; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 8px; font: 600 13px/1.2 Sora, sans-serif; color: var(--txt); background: var(--bg2); white-space: nowrap; cursor: pointer; }
 .c-depois:hover { border-color: var(--amb); color: var(--amb); }
+.c-aceita { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 14px; } .c-aceita > span:last-child { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.c-sim, .c-sim:hover { background: var(--amb); border-color: var(--amb); color: #0c0c10; } .t-l .c-aceita { display: none; }
 .vazio { padding: 60px 0; text-align: center; color: var(--mut); }
 
 /* bots: no topo da grade, com os últimos pedidos */

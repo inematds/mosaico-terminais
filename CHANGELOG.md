@@ -1,3 +1,6 @@
+## 1.39.23 (01/01/2027)
+**Aceitar sugestão**, no cartão de quem parou com uma pergunta e deixou uma sugestão: o texto dela aparece inteiro, e um clique responde `1 ok` no terminal. Antes de enviar, o Mosaico lê a tela de novo: se a pergunta mudou, não envia. Com mais de uma pergunta, ou pelo menu do cartão, a resposta vem escrita em Enviar instrução, para conferir.
+
 ## 1.38.23 (01/01/2027)
 **Abrir no terminal**, na lista de pedidos de cada bot: a conversa do Claude que atendeu o pedido abre inteira num cartão da grade, para você responder, interromper e seguir dali. O botão trava enquanto o bot trabalha nela, e a conferência é feita no banco na hora do clique. Se a conversa já está aberta, leva ao terminal dela. Aparece quando a consulta do bot traz a coluna `sessao`.
 

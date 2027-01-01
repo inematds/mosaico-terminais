@@ -223,6 +223,30 @@ async function priorizar(id) {
   c.prioridade = sim; desenhar();
   try { await api('/api/prioridade', { id, sim }); } catch (e) { const x = acharCartao(id); if (x) x.prioridade = !sim; desenhar(); alerta(e.message); }
 }
+// ── aceitar a sugestão que o Claude deixou na pergunta ("1 ok") ──────────────
+const aceitando = new Set();
+const temSugestao = (c) => !!c?.sugestao && !!c.sid && ['esperando', 'depois'].includes(c.estado);
+const listaSugestoes = (s) => s.itens.map((i) => `${i.n}: ${i.texto}`).join(' · ');
+/** O texto inteiro fica à vista: é com ele que a pessoa concorda. */
+function faixaSugestao(c) {
+  if (!temSugestao(c) || fora.has(c.id)) return null;
+  const s = c.sugestao, indo = aceitando.has(c.id);
+  return el('span', { className: 'c-aceita' }, el('span', { className: 'c-depois c-sim', title: s.sozinha ? `Responde “${s.itens[0].n} ok” no terminal` : 'Há mais de uma pergunta: confira a resposta antes de enviar' }, indo ? 'Enviando…' : s.sozinha ? 'Aceitar sugestão' : 'Conferir e aceitar'), el('span', {}, s.sozinha ? s.itens[0].texto : listaSugestoes(s)));
+}
+async function aceitar(id) {
+  const c = acharCartao(id); if (!temSugestao(c) || aceitando.has(id)) return;
+  if (!c.sugestao.sozinha) return conferirSugestoes(id);
+  const [{ n, texto }] = c.sugestao.itens; aceitando.add(id); desenhar();
+  try { await api('/api/aceitar', { id, sid: c.sid, n, texto }); dizer(`Resposta enviada: ${n} ok.`); } catch (e) { alerta(e.message); }
+  aceitando.delete(id); desenhar();
+}
+/** Com várias perguntas, ou pelo menu: a resposta já vem escrita, e a pessoa completa e envia. */
+function conferirSugestoes(id) {
+  const c = acharCartao(id); if (!temSugestao(c)) return;
+  const s = c.sugestao, resposta = s.itens.map((i) => `${i.n} ok`).join(', '); pedirInstrucao(id);
+  $('instruir-dica').textContent = `Sugestão ${listaSugestoes(s)}.${s.sozinha ? '' : ' Confira se falta responder outra pergunta dele.'}`;
+  if (!rascunhos.get(id)) $('instruir-texto').value = resposta;
+}
 async function darOk(id) {
   const c = acharCartao(id);
   if (c?.estado !== 'pronto') return;
@@ -273,8 +297,8 @@ const nos = new Map();                                       // cartões são re
 const COPIA = '\0janela';                                    // o mesmo terminal, repetido em Em outra janela
 function cartao(c, copia) {
   const lugar = copia ? c.id + COPIA : c.id; let n = nos.get(lugar);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY, n); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4, n); } else if (e.target.closest('.c-falar')) abrirFalar(c.id); else if (e.target.closest('.c-ouvir')) ouvir(c.id, e.target.closest('.c-ouvir').dataset.parte); else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-manter')) manter(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(lugar, n); }
-  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id), c.prioridade, c.fechaEm, c.mantido, c.naoFecha]);
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY, n); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4, n); } else if (e.target.closest('.c-sim')) aceitar(c.id); else if (e.target.closest('.c-falar')) abrirFalar(c.id); else if (e.target.closest('.c-ouvir')) ouvir(c.id, e.target.closest('.c-ouvir').dataset.parte); else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-manter')) manter(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(lugar, n); }
+  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id), c.prioridade, c.fechaEm, c.mantido, c.naoFecha, c.sugestao, aceitando.has(c.id)]);
   if (n.marca === marca) return n;
   n.marca = marca;
   n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (c.semSinal ? ' mudo' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
@@ -288,6 +312,7 @@ function cartao(c, copia) {
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
+    faixaSugestao(c),
     fechaSozinho(c) && el('span', { className: 'c-fecha' }, fechaSozinho(c)),
     acoesCartao(c),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
@@ -368,6 +393,7 @@ function acoesDoMenu(c) {
   const podeEncerrar = c.tipo === 'tmux' || c.estado === 'fechar';
   return [
     [longe ? ['janela', 'Trazer de volta', () => trazerDeVolta(c.id)] : ['abrir', 'Abrir', () => abrir(c.id)],
+      temSugestao(c) && ['pronto', 'Aceitar sugestão', () => conferirSugestoes(c.id)],
       ['enviar', 'Enviar instrução', () => pedirInstrucao(c.id), !claude && semClaude],
       podeFalar(c) && ['mic', 'Falar', () => abrirFalar(c.id)],
       ['salvar', 'Salvar contexto', () => salvarContexto(c.id), !claude ? semClaude : c.estado === 'trabalhando' && 'Espere a resposta terminar']],
