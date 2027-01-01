@@ -2,6 +2,16 @@
  "versao": 1,
  "videos": [
   {
+   "id": "ZUH5VzsNUcQ",
+   "tipo": "explicativo",
+   "formato": "16:9",
+   "idioma": "pt",
+   "titulo": "Mosaico: veja qual Claude espera você, com todos os terminais numa tela só",
+   "data": "2027-01-01",
+   "canal": "",
+   "fonte": "auto"
+  },
+  {
    "id": "psgnSgeNr9s",
    "tipo": "explicativo",
    "formato": "16:9",
