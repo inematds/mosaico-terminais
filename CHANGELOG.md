@@ -1,3 +1,6 @@
+## 1.35.23 (01/01/2027)
+**Abrir o x3** e **Abrir o x4** levam aos painéis da VPS6, onde eles passaram a rodar. Neste computador, pelas portas de sempre; de outro aparelho, os dois pelo ccc, com o login dele.
+
 ## 1.35.22 (30/12/2026)
 Clicar num terminal que está **em outra janela** não abre mais uma aba em branco. Se foi esta aba do Mosaico que abriu a janela, ela vem para a frente; se foi outra (ou o Mosaico foi recarregado em aba nova), o terminal abre numa janela nova e a antiga fecha. E **Trazer de volta** tira o cartão de "Em outra janela" mesmo quando a aba que abriu a janela já foi fechada.
 

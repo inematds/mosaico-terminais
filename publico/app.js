@@ -436,8 +436,8 @@ tamanho(salvo);
 
 // ── marcas e lives (dados do x3) ────────────────────────────────────────────
 let visao = 'terminais', canaisDados = null;
-$('link-x3').href = `http://${location.hostname}:8090`;
-// O painel do x4 só escuta neste computador; de outro aparelho, vai pelo ccc, com o login dele.
+// x3 e x4 rodam na VPS6 (01/01/2027). Neste computador, as portas 8090 e 8240 são a ponte até lá; de outro aparelho, vai pelo ccc, com o login dele.
+$('link-x3').href = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8090' : 'https://ccc.inema.pro/x3/';
 $('link-x4').href = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8240' : 'https://ccc.inema.pro/x4/';
 function tabela(titulos, linhas) {
   return el('div', { className: 'quadro' }, el('table', {}, el('thead', {}, el('tr', {}, ...titulos.map((t) => el('th', {}, t)))), el('tbody', {}, ...linhas.map((l) => el('tr', {}, ...l.map((x) => el('td', {}, x)))))));
@@ -446,7 +446,6 @@ function desenharCanais() {
   const d = canaisDados, alvo = $('canais');
   if (!d) return alvo.replaceChildren(el('p', { className: 'vazio' }, 'Lendo o x3…'));
   if (d.erro) return alvo.replaceChildren(el('p', { className: 'vazio' }, d.erro));
-  $('link-x3').href = `http://${location.hostname}:${d.porta}`;
   const ou = (x) => x || '–', espera = (fila, dia) => (fila && dia ? `${Math.ceil(fila / dia)} ${Math.ceil(fila / dia) > 1 ? 'dias' : 'dia'}` : '–');
   const nomeDe = (c) => (c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.titulo) : c.titulo);
   const atencao = (c) => [!c.ativo && 'desligado', c.yt.pausa && `YouTube: ${c.yt.pausa}`, c.rs.pausa && `redes: ${c.rs.pausa}`].filter(Boolean).join(' · ');
