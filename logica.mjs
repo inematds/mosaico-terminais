@@ -75,11 +75,25 @@ export function trecho(texto, rotulo) {
 export function pergunta(texto) {
   const resp = ultimaResposta(texto), rotulos = [...new Set(resp.match(/Sua resposta(?: \d+)?:/g) ?? [])];
   return rotulos.map((r) => trecho(texto, r)).filter(Boolean).join(' · ').slice(0, 400)
+    || perguntasNumeradas(resp).map((p) => p.texto).join(' · ').slice(0, 400)
     || perguntasDoCerebro(resp).join(' · ').slice(0, 400) || trecho(texto, '🧠 precisa de você:');
 }
 
 /** Linha de tela sem recuo nem o número de linha do bloco diff; número do próprio texto ("16.000") fica. */
 const semNumero = (l) => l.replace(/^\s*(?:\d+\s+(?=[-+!]))?/, '');
+
+/**
+ * "1 · Assunto — 🔵 CONTINUO sem esta resposta: … — pergunta?" ou "2 · Assunto — 🛑 PARO E ESPERO esta resposta: … — pergunta?".
+ * Uma por parágrafo; `para` diz se o trabalho ficou parado esperando.
+ */
+function perguntasNumeradas(resp) {
+  return resp.split(/\n\s*\n/).flatMap((p) => {
+    const t = p.replace(/\s+/g, ' ').replace(/\*\*|`/g, '').replace(/^\s*[⏺●]\s*/, '').trim();
+    if (!/^\d+ · .+(?:🔵 CONTINUO|🛑 PARO)/u.test(t)) return [];
+    const partes = t.split(' — ');
+    return [{ para: t.includes('🛑 PARO'), texto: partes.length > 2 ? `${partes[0].replace(/^\d+ · /, '')}: ${partes.at(-1)}` : t }];
+  });
+}
 
 /** Os "🧠 precisa de você" que são pergunta (têm "?" ou "Sem resposta, assumo"), e não só uma tarefa para depois. */
 function perguntasDoCerebro(resp) {
@@ -132,7 +146,7 @@ export function estadoDoTerminal({ status, titulo, texto, temSessao, codex }) {
   if (status === 'busy' && !soAgentes(texto)) return 'trabalhando';
   const resp = ultimaResposta(texto);
   const escolha = caixaEm(emLinhas(texto)) < 0 && /^\s*❯\s*\d+\.\s/m.test(texto || '');
-  if (escolha || /Sua resposta(?: \d+)?:/.test(resp) || perguntasDoCerebro(resp).length) return 'esperando';
+  if (escolha || /Sua resposta(?: \d+)?:/.test(resp) || perguntasNumeradas(resp).some((p) => p.para) || perguntasDoCerebro(resp).length) return 'esperando';
   if (status === 'shell' || status === 'busy') return 'fundo';
   if (status === 'idle' && podeFechar(texto)) return 'fechar';   // um "🧠 precisa de você" sem pergunta não segura o terminal
   if (/🧠 precisa de você/.test(resp)) return 'esperando';
@@ -163,6 +177,9 @@ export function perguntaCodex(titulo, texto) {
   const m = /Sua resposta(?: \d+)?:([\s\S]*?)(?:\n\s*\n|\n\s*Worked for|$)/.exec(respostaCodex(texto));
   return m ? m[1].replace(/\s+/g, ' ').trim().slice(0, 400) : null;
 }
+
+/** A última resposta tem um "?" que não é de endereço: pode ser pergunta escrita sem o rótulo. Na dúvida, não fecha sem o dono ver. */
+export const temInterrogacao = (texto) => /\?(?![\p{L}\p{N}=&%/])/u.test(ultimaResposta(texto));
 
 export const podeFechar = (texto) => {
   const s = ultimaResposta(texto).replace(/\s+/g, ' ');

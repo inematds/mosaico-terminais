@@ -90,3 +90,12 @@ test('Codex: aprovação pelo título, pergunta pela tela', () => {
   assert.equal(e('x', cx('• Sua resposta: ficou na tela?'), false), 'livre');
   assert.equal(perguntaCodex('[ . ] Action Required | x', '  Reason: Posso criar\n  o arquivo?\n  $ touch x\n› 1. Yes, proceed (y)'), 'Posso criar o arquivo?');
 });
+
+test('pergunta numerada: 🛑 espera você; 🔵 mostra a pergunta e continua podendo fechar', () => {
+  const tela = (x) => `❯ vai\n\n${x}\n\n${'─'.repeat(30)}\n❯ \n${'─'.repeat(30)}`;
+  const azul = tela('⏺ 1 · Casos sem fonte — 🔵 CONTINUO sem esta resposta: ficam no guia,\n  com o aviso — tiro do\n  guia?\n\n  + Situação (17:40): terminei. Pode fechar o terminal.'), para = tela('⏺ Feito.\n\n  2 · Título — 🛑 PARO E ESPERO esta resposta: o vídeo não sai — qual dos dois?\n\n  - Situação (17:40): NÃO feche o terminal.');
+  assert.equal(pergunta(azul), 'Casos sem fonte: tiro do guia?'); assert.equal(estadoDoTerminal({ status: 'idle', texto: azul, temSessao: true }), 'fechar');
+  assert.equal(pergunta(para), 'Título: qual dos dois?'); assert.equal(estadoDoTerminal({ status: 'idle', texto: para, temSessao: true }), 'esperando');
+  assert.equal(pergunta(tela('⏺ 1 · um item comum — sem marca?')), null);
+  assert.equal(pergunta('**2 · Título** — **🛑 PARO E ESPERO esta resposta: parado** — qual?'), 'Título: qual?');
+});

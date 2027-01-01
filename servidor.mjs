@@ -23,8 +23,11 @@ import { criarDepois, criarOk, criarPrioridade, temIdentidade } from './depois.m
 import { criarCotasCodex } from './codex.mjs';
 import { canais } from './canais.mjs';
 import { criarRecuperacao } from './recuperar.mjs';
+import { criarFechados, criarPrazos } from './fechados.mjs';
+import { lerHistoricos } from './historico.mjs';
+import { portasNoAr } from './portas.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
-import { Aviso, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, chat, conversas, encerrar, fecharVazias, focar, instruir, mosaico, novo, ouvir, pararLeitor, projetos, reabrir, tmux, todasAsSessoes, trazer } from './fontes.mjs';
+import { Aviso, alvoDe, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, cartaoDe, chat, contas, conversaDe, conversas, encerrar, encerrarSozinho, fecharVazias, focar, instruir, mosaico, nomeDeConta, novo, ondeEsta, ouvir, pararLeitor, pastaCurta, processos, projetos, reabrir, seguraAberto, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -42,8 +45,90 @@ const apps = criarApps(ESTADO, (m) => { throw new Aviso(m); }, desktop);
 const arquivos = criarArquivos(PROJETOS, (m) => { throw new Aviso(m); });
 // identidade deste boot: mudou, a máquina reiniciou (MOSAICO_INICIO é só para os testes)
 const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim());
-const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
-anotar(); setInterval(anotar, 20_000).unref();
+// um minuto (MOSAICO_MINUTO encurta, só para os testes)
+const MINUTO = Number(process.env.MOSAICO_MINUTO) || 60_000;
+const prazos = criarPrazos(ESTADO, { minuto: MINUTO }), fechados = criarFechados(ESTADO);
+async function anotar() {
+  const l = await conversas(), t = Date.now(), sumiram = caiu.sumidas(l, t);
+  const vivos = sumiram.length ? await processos() : null;            // depois de um /clear a conversa muda no mesmo terminal: isso não é fechar
+  for (const { visto, trabalhando, ...c } of sumiram) if (!vivos.has(c.proc) && !(fechados.achar(c.id)?.em >= visto - 60_000)) fechados.registrar({ ...c, em: visto, quem: 'fora', visto: !trabalhando, cortou: trabalhando });
+  fechados.abertas(l); caiu.anotar(l, t);       // por último: se não deu para guardar, tenta de novo na próxima volta
+  if (sumiram.length) lerFaltas();
+}
+const anotarSempre = () => anotar().catch((e) => console.error('anotar:', e.message));
+anotarSempre(); setInterval(anotarSempre, 20_000).unref();
+
+// ── fechados: a lista do que fechou, e o que o histórico de cada um conta ──
+let lendo = null, semeando = false;
+const umDeCadaVez = (f) => { const p = (lendo ?? Promise.resolve()).then(f).catch((e) => console.error('fechados:', e.message)).finally(() => { if (lendo === p) lendo = null; }); lendo = p; return p; };
+/** Completa quem fechou e ainda não teve o histórico lido. */
+const lerFaltas = () => umDeCadaVez(async () => {
+  const faltam = fechados.tudo().filter((x) => !x.lido); if (!faltam.length) return;
+  await new Promise((r) => setTimeout(r, 1500));             // o Claude ainda grava as últimas linhas ao sair
+  const com = faltam.map((x) => ({ id: x.id, arq: ondeEsta(x).arq, projeto: x.projeto && path.basename(x.projeto), existe: ondeEsta(x).existe })).filter((x) => x.existe);
+  if (com.length) await lerHistoricos({ conversas: com }, ({ id, resumo: { nome: _n, pasta: _p, fim: _f, pergunta, ...r } }) => fechados.completar(id, { ...r, ...(pergunta ? { pergunta } : {}), lido: true }));
+  for (const x of faltam) if (!fechados.achar(x.id)?.lido) fechados.completar(x.id, { lido: true });
+});
+/** Na primeira vez que a lista é aberta, entram as conversas que fecharam antes de ela existir. */
+function semear() {
+  if (semeando || fechados.semeado()) return;
+  semeando = true;
+  umDeCadaVez(async () => {
+    const abertas = (await todasAsSessoes()).map((s) => s.sid), l = [];
+    await lerHistoricos({ contas: contas(), pular: [...abertas, ...fechados.tudo().map((x) => x.id), ...caiu.ver().map((x) => x.id)] }, ({ id, conta, em, resumo: { pasta, nome, fim: _f, ...r } }) => {
+      if (pasta && fs.existsSync(pasta) && ondeEsta({ id, conta, pasta }).existe) l.push({ id, conta, pasta, em, nome: nome || path.basename(pasta), projeto: pastaCurta(pasta), nomeConta: nomeDeConta({ conta }), quem: 'antes', visto: true, lido: true, ...r });
+    });
+    fechados.semear(l);
+  }).finally(() => { semeando = false; });
+}
+const registroDe = (c, conversa, quem) => ({ ...conversa, nome: c.nome, projeto: c.ativo ?? c.projeto, nomeConta: c.conta, numero: c.numero ?? null, em: Date.now(), quem, pergunta: c.pergunta ?? null, ficou: c.situacao ?? null, git: c.git ?? null, ctx: c.info?.ctx ?? null });
+/** Anota e só então fecha. Sem conseguir anotar, não fecha; se não fechou, a anotação sai. */
+const fechando = new Set();
+async function encerrarAnotando(c, conversa, quem, visto, fecha) {
+  if (fechando.has(conversa.id)) throw new Aviso('Este terminal já está fechando.');
+  fechando.add(conversa.id);
+  const antes = fechados.achar(conversa.id), desfazer = () => (antes ? fechados.registrar(antes) : fechados.tirar(conversa.id));   // segundo clique em quem já fechou: fica a anotação boa
+  try {
+    fechados.registrar({ ...registroDe(c, conversa, quem), visto });
+    try { if (await fecha() === false) { desfazer(); return false; } } catch (e) { desfazer(); throw e; }
+    lerFaltas(); return true;
+  } finally { fechando.delete(conversa.id); }
+}
+async function listaFechados() {
+  semear();
+  const abertas = new Set((await conversas()).map((c) => c.id)), noAr = portasNoAr(), vig = new Set((await vigias.lista() ?? []).filter((v) => v.fim === null).map((v) => v.id));
+  const link = ({ local, ...l }) => { if (!local) return l; try { return { ...l, local: true, em: arquivos.achar(l.em, []).em }; } catch { return null; } };   // só o que ainda existe na pasta de projetos
+  const itens = fechados.tudo().filter((x) => !abertas.has(x.id)).map(({ conta, proc, pasta, links, portas, vigias: v, ...x }) => ({
+    ...x, pasta: pastaCurta(pasta), reabre: fs.existsSync(pasta) && ondeEsta({ id: x.id, conta, pasta }).existe, links: (links ?? []).map(link).filter(Boolean),
+    portas: (portas ?? []).filter((p) => p !== PORTA).map((porta) => ({ porta, noAr: noAr.has(porta) })), vigias: v?.length ? { total: v.length, ativos: v.filter((n) => vig.has(n)).length, nomes: v } : null,
+  }));
+  return { itens, lendo: semeando };
+}
+
+// ── fechar sozinho: quem terminou e passou do prazo ──
+const aplicarEstados = (cartoes) => { oks.aplicar(cartoes, chaveDe); prioridade.aplicar(cartoes); prazos.aplicar(cartoes, prefs.ver()); return cartoes; };
+const lerTerminais = async () => aplicarEstados((await mosaico({ semAbas: !vendo.size })).cartoes);
+async function fecharSozinho(antes) {
+  const c = (await lerTerminais()).find((x) => x.id === antes.id);      // leitura nova: pode ter mudado enquanto outro fechava
+  if (!c || c.sid !== antes.sid || c.desde !== antes.desde || !prazos.vencidos([c]).length) return;
+  const visto = c.estado === 'fechar', alvo = await alvoDe(c.id), motivo = await seguraAberto(c.id, c.sid, visto);
+  prazos.travar(c.sid, motivo);
+  if (motivo || !alvo || fechando.has(c.sid)) return;
+  // o dono pode ter clicado em Prioridade ou Manter aberto durante a conferência: daqui até anotar nada espera,
+  // e depois disso os dois botões respondem que já está fechando
+  const { prioridade: _p, fechaEm: _f, mantido: _m, naoFecha: _n, ...cru } = c, [de] = aplicarEstados([{ ...cru, estado: 'fechar' }]), conversa = conversaDe(c.id);
+  if (!conversa || conversa.id !== c.sid || de.estado !== c.estado || !prazos.vencidos([de]).length) return;
+  if (!await encerrarAnotando(c, conversa, 'automatico', visto, () => encerrarSozinho(alvo))) prazos.travar(c.sid, await seguraAberto(c.id, c.sid, visto) ?? 'mudou agora mesmo');
+}
+let vigiando = false;
+async function vigiar() {
+  const p = prefs.ver();
+  if (vigiando || (!p.fecharComOk && !p.fecharSemOk)) return;
+  vigiando = true;
+  try { for (const c of prazos.vencidos(await lerTerminais())) await fecharSozinho(c).catch((e) => { prazos.travar(c.sid, 'não consegui fechar'); console.error('fechar sozinho:', c.id, e.message); }); } catch (e) { console.error('fechar sozinho:', e.message); }
+  vigiando = false; if (vendo.size) agora();
+}
+setInterval(vigiar, MINUTO / 2).unref();
 
 const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), oks = criarOk(ESTADO), prioridade = criarPrioridade(ESTADO), cotasCodex = criarCotasCodex(homedir()), vigias = criarVigias(process.env.MOSAICO_VIGIAS), sistema = criarSistema(), chaveDe = (c) => c.sid ?? c.id;
 async function retrato() {
@@ -51,12 +136,11 @@ async function retrato() {
   numerar(m.cartoes, new Set(caiu.ver().map((c) => c.id)));
   for (const c of m.cartoes) { const nome = prefs.nomeDe(chaveDe(c)); c.corrigido = nome !== null; c.ativo = nome ?? c.ativo; }
   depois.aplicar(m.cartoes, chaveDe);
-  oks.aplicar(m.cartoes, chaveDe);
-  prioridade.aplicar(m.cartoes);
+  aplicarEstados(m.cartoes);
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
-  return { ...m, apps: abertos, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, falar: escuta.ligado(), caidas, prefs: prefs.ver() };
+  return { ...m, apps: abertos, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, falar: escuta.ligado(), caidas, fechados: fechados.tudo().filter((x) => !x.visto && !vivas.includes(x.id)).length, prefs: prefs.ver() };
 }
 
 /** Tudo o que roda sem tela; com `tipo` e `id`, os detalhes de um só. */
@@ -161,7 +245,15 @@ const ACOES = {
   '/api/focar': (b) => focar(b.id),
   // quem veio do RDP continua no mesmo lugar da grade
   '/api/trazer': async (b) => { const r = await trazer(b.id); prefs.trocarId(b.id, r.id); return r; },
-  '/api/preferencias': (b) => prefs.mudar(b),
+  '/api/preferencias': (b) => { const r = prefs.mudar(b); if ('fecharComOk' in b || 'fecharSemOk' in b) prazos.recomecar(); return r; },
+  '/api/manter': async (b) => {
+    if (typeof b.sim !== 'boolean') throw new Aviso('Pedido inválido.');
+    const c = (await retrato()).cartoes.find((x) => x.id === b.id);
+    if (!c?.sid) throw new Aviso('Este terminal não está mais aberto.');
+    if (fechando.has(c.sid)) throw new Aviso('Este terminal já está fechando. Ele fica em Fechados, e dali você reabre.');
+    if (c.estado === 'pronto' || c.estado === 'fechar') prazos.manter(c, b.sim);
+    return {};
+  },
   '/api/projeto': async (b) => {
     const acha = async () => (await retrato()).cartoes.find((c) => (b.numero !== undefined ? c.numero === b.numero : c.id === b.id));
     const c = await acha();
@@ -183,16 +275,18 @@ const ACOES = {
     const { cartoes } = await retrato(), c = cartoes.find((x) => x.id === b.id);
     if (!c) throw new Aviso('Este terminal não está mais aberto.');
     if (b.sim && !temIdentidade(c)) throw new Aviso('Esta aba do RDP não tem Claude aberto, e sem ele não dá para reconhecê-la depois.');
+    if (c.sid && fechando.has(c.sid)) throw new Aviso('Este terminal já está fechando. Ele fica em Fechados, e dali você reabre.');
     prioridade.mudar(c, b.sim, cartoes);
     return {};
   },
   '/api/ok': async (b) => {
     const c = (await retrato()).cartoes.find((x) => x.id === b.id);
     if (!c) throw new Aviso('Este terminal não está mais aberto.');
+    if (c.sid && fechando.has(c.sid)) throw new Aviso('Este terminal já está fechando. Ele fica em Fechados, e dali você reabre.');
     if (c.estado === 'pronto') oks.dar(chaveDe(c), c);
     return {};
   },
-  '/api/encerrar': (b) => encerrar(b.id),
+  '/api/encerrar': async (b) => { const conversa = conversaDe(b.id), c = cartaoDe(b.id); if (!conversa) return encerrar(b.id); await encerrarAnotando(c, conversa, 'voce', true, () => encerrar(b.id)); return {}; },
   '/api/abas-vazias': () => fecharVazias(),
   // uma por pedido: a página chama em sequência, e cada erro fica na sua linha
   '/api/recuperar': async (b) => {
@@ -202,6 +296,14 @@ const ACOES = {
     reabrindo.add(c.id);
     try { const r = await reabrir(c); caiu.tirar(c.id); return r; } finally { reabrindo.delete(c.id); }   // só sai da lista quem voltou
   },
+  '/api/reabrir': async (b) => {
+    const c = fechados.achar(b.id);
+    if (!c) throw new Aviso('Esta conversa não está mais na lista.');
+    if (reabrindo.has(c.id)) throw new Aviso('Esta conversa já está sendo aberta.');
+    reabrindo.add(c.id);
+    try { const r = await reabrir(c); fechados.tirar(c.id); return r; } finally { reabrindo.delete(c.id); }
+  },
+  '/api/fechado-visto': (b) => { fechados.visto(b.id); return {}; },
   '/api/esquecer': () => { caiu.esquecer(); return {}; },
 };
 
@@ -248,6 +350,7 @@ async function atender(req, res) {
     if (req.method === 'GET' && rota === '/api/arquivo') return await arquivos.entregar(req, res, busca.get('em'), busca.get('baixar') === '1');
     if (req.method === 'POST' && rota === '/api/arquivo-enviar') return json(res, 200, { ok: true, ...await arquivos.receber(req, busca.get('em'), busca.get('nome')) });
     if (req.method === 'GET' && rota === '/api/fundo') return json(res, 200, await fundo(busca.get('tipo'), busca.get('id')));
+    if (req.method === 'GET' && rota === '/api/fechados') return json(res, 200, await listaFechados());
     if (req.method === 'GET' && rota === '/api/canais') return json(res, 200, await canais());
     if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
     if (req.method === 'POST' && rota === '/api/sair') {

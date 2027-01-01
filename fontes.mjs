@@ -10,9 +10,10 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { casar, ehCodex, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, respostaCodex, resumoDaTela, soAgentes, trecho } from './logica.mjs';
+import { casar, ehCodex, escritoNaCaixa, estadoDoTerminal, limparTitulo, mesmaTela, pastaDoTranscript, pergunta, perguntaCodex, podeFechar, respostaCodex, resumoDaTela, soAgentes, temInterrogacao, trecho } from './logica.mjs';
 import { atividadeClaude, atividadeCodex, codexDosPaineis, registrosCodex, semSinal } from './sinal.mjs';
 import { criarLeitor } from './projeto.mjs';
+import { portasDe, rodaMais } from './portas.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const casa = homedir();
@@ -32,6 +33,7 @@ function stat(pid) {
   try { const s = readFileSync(`/proc/${pid}/stat`, 'utf8'); return s.slice(s.lastIndexOf(')') + 2).split(' '); } catch { return null; }
 }
 /** Mesmo processo de quando o arquivo foi gravado (pid pode ser reaproveitado). */
+const procDe = (s) => `${s.pid}:${s.procStart ?? s.startedAt ?? ''}`;
 const vivo = (s) => { const c = stat(s.pid); return !!c && c[0] !== 'Z' && (!s.procStart || c[19] === String(s.procStart)); };
 
 /** DISPLAY do RDP atual, se houver: o do programa pedido. Com `soUma`, havendo mais de uma, dá nada em vez de adivinhar. */
@@ -72,18 +74,32 @@ async function sessoes() {
 
 const historico = (conta, pasta, sid) => path.join(conta, 'projects', pastaDoTranscript(pasta), sid + '.jsonl');
 const temHistorico = (...c) => existsSync(historico(...c));
+/** Os processos do Claude abertos agora: depois de um /clear a conversa muda, mas o processo é o mesmo. */
+export const processos = async () => new Set((await sessoes()).map(procDe));
+/** Onde está o histórico de uma conversa, e em que conta. */
+export const ondeEsta = (c) => ({ arq: historico(c.conta, c.pasta, c.id), existe: temHistorico(c.conta, c.pasta, c.id) });
+export { contas, nomeDaConta as nomeDeConta, curto as pastaCurta };
 const SAIDAS = (process.env.MOSAICO_SAIDAS ?? 'output').split(',').filter(Boolean);
 const projetosDe = criarLeitor({ raiz: PROJETOS, casa, saidas: SAIDAS });
 /** Conversas abertas agora que dá para retomar (sem robôs nem janela vazia), do jeito que a recuperação guarda. */
 export async function conversas() {
   return (await sessoes()).filter((s) => s.kind === 'interactive' && s.entrypoint === 'cli' && temHistorico(s.conta, s.cwd, s.sessionId)).map((s) => ({
-    id: s.sessionId, nome: s.name || path.basename(s.cwd), pasta: s.cwd, projeto: curto(s.cwd), conta: s.conta, nomeConta: nomeDaConta(s), trabalhando: s.status === 'busy' || s.status === 'shell',
+    id: s.sessionId, proc: procDe(s), nome: s.name || path.basename(s.cwd), pasta: s.cwd, projeto: curto(s.cwd), conta: s.conta, nomeConta: nomeDaConta(s), trabalhando: s.status === 'busy' || s.status === 'shell',
   }));
 }
 
+/** O terminal que já está abrindo esta conversa, com o Claude ainda sem se registrar: um segundo clique não abre outro. */
+async function ondeAbre(sid) {
+  const [txt, lista] = await Promise.all([tmux('list-panes', '-a', '-F', '#{pane_pid} #{session_name}').catch(() => ''), sessoes()]);   // todos os painéis, também os de janela que não está na frente
+  const tm = txt.split('\n').filter(Boolean).map((l) => ({ pid: Number(l.slice(0, l.indexOf(' '))), nome: l.slice(l.indexOf(' ') + 1) }));
+  const abre = (p) => { try { const l = readFileSync(`/proc/${p.pid}/cmdline`, 'utf8'); return l.includes('--resume') && l.includes(sid); } catch { return false; } };   // o programa saiu: sobra um bash comum
+  return tm.find((p) => abre(p) && !sessaoDoPainel(p, lista))?.nome ?? null;
+}
 /** Reabre no tmux uma conversa que caiu, parada: nenhuma mensagem é enviada. */
 export async function reabrir(c) {
   if ((await sessoes()).some((s) => s.sessionId === c.id)) throw new Aviso('Esta conversa já está aberta.');
+  const antes = await ondeAbre(c.id);
+  if (antes) throw new Aviso(`Esta conversa ainda está abrindo no terminal “${antes}”, na grade.`);
   if (!contas().includes(c.conta)) throw new Aviso('A conta desta conversa não existe mais nesta máquina.');
   if (!temHistorico(c.conta, c.pasta, c.id)) throw new Aviso('O histórico desta conversa não está mais em disco.');
   if (!existsSync(c.pasta)) throw new Aviso('A pasta desta conversa não existe mais.');
@@ -167,7 +183,7 @@ function cartao({ id, tipo, nome, titulo, texto, sessao, extra, codex }) {
   // no terminal completo quem diz é o processo; na aba do RDP, só a tela
   const cx = !sessao && (!!codex || (tipo === 'rdp' && ehCodex(texto)));
   return {
-    id, tipo, sid: sessao?.sessionId ?? null, proc: sessao ? `${sessao.pid}:${sessao.procStart ?? sessao.startedAt ?? ''}` : null,
+    id, tipo, sid: sessao?.sessionId ?? null, proc: sessao ? procDe(sessao) : null,
     nome: sessao?.name || nome || limparTitulo(titulo) || 'Terminal',
     estado: estadoDoTerminal({ status: sessao?.status, titulo, texto, temSessao: !!sessao, codex: cx }),
     codex: cx,
@@ -190,8 +206,9 @@ export async function todasAsSessoes() {
   const nomes = new Map(ultimo.lista.filter((s) => s.retrato?.contas).map((s) => [s.conta, nomeDaConta(s)]));   // robô não tem retrato: o nome vem de outra conversa da mesma conta
   return ultimo.lista.map((s) => ({ sid: s.sessionId, pid: s.pid, nome: s.name ?? null, pasta: s.cwd, conta: nomes.get(s.conta) ?? nomeDaConta(s), status: s.status, inicio: s.startedAt ?? null, modelo: s.retrato?.modelo ?? null, arq: temHistorico(s.conta, s.cwd, s.sessionId) ? historico(s.conta, s.cwd, s.sessionId) : null, semTela: !ultimo.mostradas.has(s.sessionId) }));
 }
-export async function mosaico() {
-  const [lista, tm, abas] = await Promise.all([sessoes(), paineis(), lerAbas()]);
+/** `semAbas`: só o tmux, para olhar os terminais com a página fechada sem ligar o leitor do RDP. */
+export async function mosaico({ semAbas = false } = {}) {
+  const [lista, tm, abas] = await Promise.all([sessoes(), paineis(), semAbas ? { ok: true, abas: [] } : lerAbas()]);
   const emQue = await projetosDe(lista.map((s) => historico(s.conta, s.cwd, s.sessionId)));
   lista.forEach((s, i) => { s.trabalhaEm = emQue[i]; });
   const cartoes = [], porId = new Map(), noTmux = new Set();
@@ -246,6 +263,9 @@ export async function mosaico() {
   };
 }
 
+export const cartaoDe = (id) => ultimo.porId.get(id)?.cartao ?? null;
+/** A conversa por trás de um cartão, do jeito que a lista Fechados guarda. */
+export const conversaDe = (id) => { const s = ultimo.porId.get(id)?.sessao; return s ? { id: s.sessionId, proc: procDe(s), pasta: s.cwd, conta: s.conta } : null; };
 const achar = async (id) => { if (!ultimo.porId.has(id)) await mosaico(); const x = ultimo.porId.get(id); if (!x) throw new Aviso('Este terminal não está mais aberto.'); return x; };
 
 // ── ações ──────────────────────────────────────────────────────────────────
@@ -345,6 +365,36 @@ export async function ouvir(id, parte) {
   if (!f.length) throw new Aviso(parte === 'terminei' ? 'A última mensagem não tem avisos (Terminei, Próximo, Situação). Use Ouvir resumo.' : 'A última mensagem só tem os avisos do fim. Use Ouvir Terminei.');
   if (soTrecho) f[0].splice(f[0][0].endsWith(':') ? 1 : 0, 0, 'Só o que está na tela.');
   return { itens: f };
+}
+
+/** O que impede de fechar sozinho este terminal agora, ou null. Leitura na hora: é a última antes de encerrar. `visto`: o dono deu OK. */
+export async function seguraAberto(id, sid, visto) {
+  const { painel, sessao } = await achar(id);
+  if (!painel || sessao?.sessionId !== sid) return 'a conversa mudou';
+  const s = await lerJson(path.join(sessao.conta, 'sessions', sessao.pid + '.json'));
+  if (!s || s.sessionId !== sid || s.status !== 'idle' || !vivo(s)) return 'a conversa mudou';
+  const alvo = '=' + painel.nome;
+  if ((await tmux('list-panes', '-s', '-t', alvo, '-F', '#{pane_id}')).trim().split('\n').length > 1) return 'há outro painel aberto nele';
+  if (portasDe(painel.pid).length) return 'há um servidor rodando nele';
+  if (rodaMais(painel.pid, sessao.pid)) return 'há um comando rodando nele';
+  if ((await tmux('list-clients', '-t', alvo, '-F', '#{client_pid}')).trim()) return 'está aberto numa tela';
+  const cores = await tmux('capture-pane', '-e', '-p', '-t', painel.alvo), texto = cores.replace(/\x1b\[[\d;:]*m/g, ''), caixa = escritoNaCaixa(cores);
+  if (!podeFechar(texto)) return 'a conversa mudou';
+  if (!visto && temInterrogacao(texto)) return 'parece haver uma pergunta; dê OK se já viu';
+  return caixa === null ? 'há uma escolha aberta nele' : caixa ? 'há um texto escrito e não enviado' : null;
+}
+
+export async function alvoDe(id) {
+  const { painel } = await achar(id), n = painel && (await tmux('display-message', '-p', '-t', painel.alvo, '#{session_id}')).trim();
+  return /^\$\d+$/.test(n ?? '') ? { painel: painel.alvo, n } : null;
+}
+/**
+ * Fecha só se ninguém estiver olhando: a conferência e o fechamento são uma ordem só, dentro do tmux, e pelo número da
+ * sessão, que não se repete como o nome. `alvo` vem do `alvoDe`, lido antes. Devolve se fechou.
+ */
+export async function encerrarSozinho({ painel, n }) {
+  await tmux('if-shell', '-F', '-t', painel, `#{&&:#{==:#{session_id},${n}},#{&&:#{==:#{session_attached},0},#{&&:#{==:#{session_windows},1},#{==:#{window_panes},1}}}}`, `kill-session -t '${n}'`);
+  return !(await tmux('list-sessions', '-F', '#{session_id}').catch(() => '')).split('\n').includes(n);
 }
 
 export async function encerrar(id) {

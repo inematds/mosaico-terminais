@@ -23,9 +23,11 @@ export function criarRecuperacao(pasta, inicio, agora = Date.now) {
     try { salvar(); } catch (e) { console.error('recuperar:', e.message); }   // disco cheio não derruba o painel
   }
   return {
-    /** Anota as conversas abertas agora. */
-    anotar(lista) {
-      const t = agora(), ids = new Set(lista.map((c) => c.id));
+    /** As que sumiram há mais de um minuto, com a máquina de pé. Só saem da lista no `anotar` seguinte: dá para guardar antes. */
+    sumidas(lista, t = agora()) { const ids = new Set(lista.map((c) => c.id)); return g.abertas.filter((c) => !ids.has(c.id) && t - c.visto >= FOLGA); },
+    /** Anota as conversas abertas agora. `t` é o mesmo do `sumidas`, para ninguém vencer o minuto entre os dois. */
+    anotar(lista, t = agora()) {
+      const ids = new Set(lista.map((c) => c.id));
       g.abertas = [...g.abertas.filter((c) => !ids.has(c.id) && t - c.visto < FOLGA), ...lista.filter(certa).map((c) => ({ ...c, visto: t }))];
       g.caidas = g.caidas.filter((c) => !ids.has(c.id));   // reaberta por fora
       salvar();

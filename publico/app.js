@@ -4,6 +4,7 @@ const ESTADOS = [['prioridade', 'Prioridade'], ['esperando', 'Esperando você'],
 const NOMES = Object.fromEntries(ESTADOS);
 let dados = { cartoes: [], cotas: [] }, filtro = null, aberto = null, palco = null, projetos = [], escolhido = null;
 let criando = null;   // nome da pasta a criar
+const PRAZOS = [[0, 'nunca'], [10, '10 minutos'], [30, '30 minutos'], [60, '1 hora'], [120, '2 horas'], [240, '4 horas'], [480, '8 horas'], [1440, '1 dia']];
 
 // ── ferramentas ─────────────────────────────────────────────────────────────
 function el(tag, props = {}, ...filhos) {
@@ -97,6 +98,10 @@ function desenharAjustes() {
     const i = el('input', { type: 'checkbox', checked: mostra(k), id: 'campo-' + k }); i.onchange = () => tenta(preferir({ campos: { [k]: i.checked } }, (p) => { p.campos[k] = i.checked; }));
     return el('label', { className: 'marca' }, i, nome);
   }));
+  for (const [id, campo] of [['fechar-com-ok', 'fecharComOk'], ['fechar-sem-ok', 'fecharSemOk']]) {
+    const s = $(id); s.replaceChildren(...PRAZOS.map(([v, nome]) => el('option', { value: String(v) }, nome))); s.value = String(prefs()[campo] ?? 0);
+    s.onchange = () => { $('ajustes-erro').textContent = ''; const v = Number(s.value); tenta(preferir({ [campo]: v }, (p) => { p[campo] = v; })); };
+  }
   const maximo = $('maximo-apps'); maximo.value = prefs().maximoApps ?? 5;
   maximo.onchange = () => { $('ajustes-erro').textContent = ''; const v = Number(maximo.value); tenta(preferir({ maximoApps: v }, (p) => { p.maximoApps = v; })); };
   $('usar-cores').checked = prefs().usarCores;
@@ -225,6 +230,14 @@ async function darOk(id) {
   try { await api('/api/ok', { id }); } catch (e) { const x = acharCartao(id); if (x?.estado === 'fechar') x.estado = 'pronto'; desenhar(); alerta(e.message); }
 }
 
+// ── fechar sozinho ──────────────────────────────────────────────────────────
+const relogio = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const fechaSozinho = (c) => (c.naoFecha ? `Não fechou sozinho: ${c.naoFecha}` : c.fechaEm ? `Fecha sozinho às ${relogio(c.fechaEm)}` : c.mantido ? 'Fica aberto até você fechar' : null);
+async function manter(id) {
+  const c = acharCartao(id), sim = !c?.mantido; if (!c) return;
+  try { await api('/api/manter', { id, sim }); } catch (e) { alerta(e.message); }
+}
+
 // ── janela separada ─────────────────────────────────────────────────────────
 // ponytail: vale entre abas e janelas do mesmo navegador; entre navegadores diferentes precisaria guardar no servidor
 const SOLTO = new URLSearchParams(location.search).has('solto') && decodeURIComponent(location.hash.slice(1));
@@ -260,25 +273,26 @@ const nos = new Map();                                       // cartões são re
 const COPIA = '\0janela';                                    // o mesmo terminal, repetido em Em outra janela
 function cartao(c, copia) {
   const lugar = copia ? c.id + COPIA : c.id; let n = nos.get(lugar);
-  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY, n); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4, n); } else if (e.target.closest('.c-falar')) abrirFalar(c.id); else if (e.target.closest('.c-ouvir')) ouvir(c.id, e.target.closest('.c-ouvir').dataset.parte); else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(lugar, n); }
-  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id), c.prioridade]);
+  if (!n) { n = el('button', { type: 'button' }); n.dataset.id = c.id; n.oncontextmenu = (e) => { e.preventDefault(); if (!pega?.movendo) abrirMenu(c.id, e.clientX, e.clientY, n); }; n.onclick = (e) => { if (soltouAgora) return; const mais = e.target.closest('.c-mais'); if (e.target.closest('.c-prio')) priorizar(c.id); else if (mais) { const r = mais.getBoundingClientRect(); abrirMenu(c.id, r.left, r.bottom + 4, n); } else if (e.target.closest('.c-falar')) abrirFalar(c.id); else if (e.target.closest('.c-ouvir')) ouvir(c.id, e.target.closest('.c-ouvir').dataset.parte); else if (e.target.closest('.c-volta')) trazerDeVolta(c.id); else if (e.target.closest('.c-ok')) darOk(c.id); else if (e.target.closest('.c-manter')) manter(c.id); else if (e.target.closest('.c-janela')) abrirJanela(c.id); else if (e.target.closest('.c-vazias')) pedirVazias(); else if (e.target.closest('.c-encerrar')) pedirEncerrar(acharCartao(c.id)); else if (e.target.closest('.c-depois')) separar(c.id); else abrir(c.id); }; n.onpointerdown = comecar; n.onkeydown = moverTecla; n.ondragstart = (e) => e.preventDefault(); nos.set(lugar, n); }
+  const marca = JSON.stringify([c.numero, c.nome, c.estado, c.linhas, c.pergunta, c.situacao, c.info, c.conta, c.projeto, c.ativo, ha(c.desde), prefs().campos, corDe(c), c.git, c.semSinal, fora.has(c.id), c.prioridade, c.fechaEm, c.mantido, c.naoFecha]);
   if (n.marca === marca) return n;
   n.marca = marca;
   n.className = 'cartao' + (c.estado === 'esperando' ? ' e-borda' : '') + (c.semSinal ? ' mudo' : '') + (pega?.movendo && pega.n === n ? ' vaga' : '') + (corDe(c) ? ` pintado cor-${corDe(c)}` : '');
   const frase = mostra('pergunta') && (c.pergunta || c.situacao), i = c.info;
   const mudou = i && (i.mais || i.menos) ? `+${i.mais || 0} −${i.menos || 0}` : null;
-  n.replaceChildren(
+  n.replaceChildren(...[
     el('span', { className: 'c-topo' },
-      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado)), (c.semSinal || c.git) && el('span', { className: 'c-avisos' }, c.semSinal && el('span', { className: 'c-mudo', title: 'Está como Trabalhando, mas não grava nada há esse tempo. Abra e confira.' }, `sem sinal há ${c.semSinal} min`), c.git && el('span', { className: 'c-git', title: 'A pasta do projeto não está atualizada no GitHub' }, c.git)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
+      el('span', { className: 'c-linha' }, el('span', { className: 'c-est' }, numero(c), selo(c.estado)), (c.semSinal || c.git || fechaSozinho(c)) && el('span', { className: 'c-avisos' }, fechaSozinho(c) && el('span', { className: 'c-fecha-l', title: fechaSozinho(c) }, c.naoFecha ? 'não fechou' : c.mantido ? 'fica aberto' : `fecha ${relogio(c.fechaEm)}`), c.semSinal && el('span', { className: 'c-mudo', title: 'Está como Trabalhando, mas não grava nada há esse tempo. Abra e confira.' }, `sem sinal há ${c.semSinal} min`), c.git && el('span', { className: 'c-git', title: 'A pasta do projeto não está atualizada no GitHub' }, c.git)), el('span', { className: 'c-quando' }, mostra('tempo') && ha(c.desde), el('span', { className: 'alca', title: 'Arraste para mudar de lugar' }, '⠿'))),
       el('span', { className: 'c-nome' }, c.nome),
       mostra('ativo') && c.ativo && el('span', { className: 'c-ativo', title: 'Projeto em que mais mexe' }, c.ativo),
       mostra('projeto') && c.projeto && el('span', { className: 'c-proj', title: 'Pasta onde abriu' }, el('span', { className: 'tag' }, c.projeto))),
     ...(mostra('tela') ? [el('span', { className: 'c-tela', 'aria-hidden': 'true' }, el('span', {}, ...pintar(c.linhas)))] : []),
     ...(frase ? [el('span', { className: 'c-perg' + (c.pergunta && c.estado === 'esperando' ? '' : ' quieta') }, el('span', {}, frase))] : []),
+    fechaSozinho(c) && el('span', { className: 'c-fecha' }, fechaSozinho(c)),
     acoesCartao(c),
     el('span', { className: 'c-pe' }, mostra('contexto') && ctx(c),
       ...[mostra('modelo') && modelo(c), mostra('conta') && c.conta, mostra('custo') && i?.custo && `US$ ${i.custo.toFixed(2)}`, mostra('linhas') && mudou].filter(Boolean).map((t) => el('span', { className: 'c-modelo', title: t }, t)),
-      !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP')));
+      !mostra('etiqueta') ? null : el('span', { className: 'chip' }, c.tipo === 'tmux' ? 'completo' : 'aba do RDP'))].filter(Boolean));
   return n;
 }
 // ── menu do cartão: botão direito, tecla de menu ou ⋯ ────────────────────────
@@ -300,7 +314,7 @@ function acoesDoMenu(c) {
       ['salvar', 'Salvar contexto', () => salvarContexto(c.id), !claude ? semClaude : c.estado === 'trabalhando' && 'Espere a resposta terminar']],
     podeOuvir(c) && Object.entries(PARTES).map(([p, nome]) => ['som', `Ouvir ${nome}`, () => ouvir(c.id, p), c.estado === 'trabalhando' && 'Espere a resposta terminar']),
     [['arquivo', 'Documentos', null], ['pasta', 'Arquivos', () => arquivosDoTerminal(acharCartao(c.id) || c)]],
-    [['prioridade', c.prioridade ? 'Tirar da Prioridade' : 'Pôr em Prioridade', () => priorizar(c.id), !podePriorizar(c) && 'Aba do RDP sem Claude'], DEPOIS[c.estado] && ['depois', DEPOIS[c.estado][0], () => separar(c.id)], c.estado === 'pronto' && ['pronto', 'OK, já vi', () => darOk(c.id)],
+    [['prioridade', c.prioridade ? 'Tirar da Prioridade' : 'Pôr em Prioridade', () => priorizar(c.id), !podePriorizar(c) && 'Aba do RDP sem Claude'], DEPOIS[c.estado] && ['depois', DEPOIS[c.estado][0], () => separar(c.id)], c.estado === 'pronto' && ['pronto', 'OK, já vi', () => darOk(c.id)], (c.fechaEm || c.mantido) && ['fechar', c.mantido ? 'Deixar fechar sozinho' : 'Manter aberto', () => manter(c.id)],
       !longe && ['janela', 'Separar em outra janela', () => abrirJanela(c.id)]],
     [podeEncerrar && ['sair', 'Encerrar', () => pedirEncerrar(acharCartao(c.id))]],
   ].filter(Boolean).map((g) => g.filter(Boolean)).filter((g) => g.length);
@@ -376,6 +390,7 @@ function acoesCartao(c) {
   const l = fora.has(c.id) ? [bt('Trazer de volta', 'Este terminal está em outra janela. Fecha a janela e ele volta para cá.', ' c-volta')] : [
     DEPOIS[c.estado] && bt(...DEPOIS[c.estado]),
     c.estado === 'pronto' && bt('OK', 'Já vi: vai para Pode fechar', ' c-ok'),
+    c.fechaEm && bt('Manter aberto', 'Não fecha sozinho. Vale até a conversa voltar a trabalhar', ' c-manter'),
     c.estado === 'fechar' && bt('Encerrar', 'Fecha o Claude e o terminal', ' c-encerrar'),
     c.tipo === 'rdp' && c.estado === 'livre' && bt('Fechar abas vazias', 'Fecha todas as abas do RDP que não têm nada rodando', ' c-vazias'),
     bt('⧉ Separar', 'Abre este terminal numa janela só dele, para levar a outro monitor', ' c-janela b-janela')].filter(Boolean);
@@ -386,7 +401,7 @@ function acoesCartao(c) {
   return el('span', { className: 'c-sep' }, ...l);
 }
 function desenhar() {
-  botaoCaidas(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
+  botaoCaidas(); botaoFechados(); desenharApps(); $('versao').textContent = dados.versao ? `v${dados.versao}` : '';
   const conta = (e) => dados.cartoes.filter((c) => noGrupo(c, e)).length;
   if (['prioridade', 'separado'].includes(filtro) && !conta(filtro)) filtro = null;   // saiu o último: o filtro deixaria a grade vazia
   const esperando = dados.cartoes.filter((c) => c.estado === 'esperando').length;   // no título da aba contam todos: também os de Prioridade
@@ -556,8 +571,8 @@ function botaoJanela(c) {
 }
 function pedirEncerrar(c) {
   if (!c) return;
-  const texto = c.tipo === 'tmux' ? `“${c.nome}” e tudo o que estiver rodando nele param. A conversa do Claude continua salva e pode ser retomada depois.`
-    : `O Claude e o terminal de “${c.nome}” fecham, e a aba do RDP some. A conversa continua salva. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.`;
+  const texto = c.tipo === 'tmux' ? `“${c.nome}” e tudo o que estiver rodando nele param. A conversa do Claude fica em Fechados, e dali você reabre.`
+    : `O Claude e o terminal de “${c.nome}” fecham, e a aba do RDP some. A conversa fica em Fechados, e dali você reabre. Se você deixou um texto digitado e não enviado naquela aba, ele se perde.`;
   confirmar('Encerrar este terminal?', texto, 'Encerrar', async () => { await api('/api/encerrar', { id: c.id }); if (aberto === c.id) fecharFoco(); });
 }
 function pedirVazias() {
@@ -882,6 +897,74 @@ $('esquecer').onclick = async () => {
   if ($('esquecer').dataset.certeza !== '1') { $('esquecer').dataset.certeza = '1'; $('esquecer').textContent = 'Esquecer mesmo?'; setTimeout(() => { $('esquecer').dataset.certeza = ''; $('esquecer').textContent = 'Esquecer a lista'; }, 4000); return; }
   try { await api('/api/esquecer', {}); $('caidas').close(); } catch (e) { $('caidas-estado').textContent = e.message; }
 };
+
+// ── fechados: o que fechou, por quem, e a volta ─────────────────────────────
+const QUEM = { voce: 'Você', automatico: 'Automático', fora: 'Por fora', antes: 'Não se sabe' };
+const FECHOU = { voce: 'fechado por você', automatico: 'fechado pelo automático', fora: 'fechado por fora', antes: 'não se sabe quem fechou' };
+const DICA_QUEM = { voce: 'Você clicou em Encerrar', automatico: 'O Mosaico fechou no prazo', fora: 'Fechou sem passar pelo Mosaico: na aba, com /exit ou por queda do Claude', antes: 'Já estava fechada quando esta lista começou' };
+let fechadosVer = null, fechadosErro = '', relogioFechados = null, filtroQuem = null, soPendentes = false;
+const abertosFechados = new Set(), voltando = new Map();      // linhas abertas; conversa → o que aconteceu ao reabrir
+function botaoFechados() { const n = dados.fechados || 0; $('abrir-fechados').replaceChildren('Fechados', ...(n ? [el('b', { title: 'Ainda não vistos' }, String(n))] : [])); }
+const pendencia = (x) => (x.pergunta ? ['esperando', 'ficou pergunta'] : x.falhou ? ['erro', 'falhou'] : x.cortou ? ['erro', 'parou no meio'] : null);
+const TIPOS = { video: ['▶', 'vídeo', 'vídeos'], imagem: ['▣', 'imagem', 'imagens'], pagina: ['↗', 'página', 'páginas'] };
+const quando = (ms) => { const d = new Date(ms), hoje = new Date(); return d.toDateString() === hoje.toDateString() ? `hoje ${relogio(ms)}` : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${relogio(ms)}`; };
+const durou = (x) => { const m = x.inicio && Math.round((x.em - x.inicio) / 60000); return !m || m < 1 ? null : m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} dias`; };
+function etiquetasDe(x) {
+  const t = (texto, title, classe = '') => el('span', { className: 'chip' + classe, title }, texto), n = (tipo) => x.links.filter((l) => l.tipo === tipo).length;
+  return [t(FECHOU[x.quem], DICA_QUEM[x.quem], ` q-${x.quem}`), ...(x.etiquetas || []).map((e) => t(e, `Achado no histórico: ${e}`)),
+    ...Object.entries(TIPOS).filter(([k]) => n(k)).map(([k, [s, um, varios]]) => t(`${s} ${n(k)} ${n(k) > 1 ? varios : um}`, 'Citados na conversa. Clique na linha para abrir')),
+    ...x.portas.filter((p) => p.noAr).map((p) => t(`● ${p.porta}`, 'Porta citada na conversa e no ar agora', ' no-ar')),
+    x.vigias && t(`vigias ${x.vigias.ativos} de ${x.vigias.total}`, 'Ativos agora, dos que esta conversa criou'), x.git && t(x.git, 'Como o projeto estava no git ao fechar')].filter(Boolean);
+}
+function detalhesFechado(x) {
+  const abre = (l) => { const nome = l.local ? l.em : l.em.replace(/^https?:\/\/(www\.)?/, ''); if (!l.local) return el('a', { href: l.em, target: '_blank', rel: 'noopener noreferrer' }, nome); const b = el('button', { type: 'button', className: 'f-link' }, nome); b.onclick = () => abrirCaminho(l.em); return b; };
+  const info = [x.nomeConta && `conta ${x.nomeConta}`, x.modelo, x.ctx != null && `contexto ${Math.round(x.ctx)}%`, x.mensagens && `${x.mensagens} ${x.mensagens > 1 ? 'mensagens suas' : 'mensagem sua'}`, durou(x) && `durou ${durou(x)}`, x.numero && `era o terminal ${x.numero}`].filter(Boolean).join(' · ');
+  return [x.pergunta && bloco('Pergunta que ficou', el('pre', {}, x.pergunta)), x.pediu && bloco('Seu último pedido', el('pre', {}, x.pediu)),
+    x.links.length && bloco('Links citados', el('ul', {}, ...x.links.map((l) => el('li', {}, `${TIPOS[l.tipo][1]}: `, abre(l))))),
+    x.portas.length && bloco('Portas citadas', el('ul', {}, ...x.portas.map((p) => el('li', {}, `${p.porta}: ${p.noAr ? 'no ar agora' : 'fora do ar'}`)))),
+    x.vigias && bloco('Vigias que criou', el('ul', {}, ...x.vigias.nomes.map((n) => el('li', {}, n)))),
+    bloco('Mais', el('p', { className: 'f-info' }, [info, `pasta ${x.pasta}`].filter(Boolean).join(' · ')))].filter(Boolean);
+}
+function desenharFechados() {
+  const tudo = fechadosVer?.itens || [], q = $('fechados-busca').value.trim().toLocaleLowerCase(), achou = (x) => !q || [x.nome, x.projeto, x.pediu, x.ficou, x.pergunta].filter(Boolean).join(' ').toLocaleLowerCase().includes(q);
+  const base = tudo.filter(achou), passa = (x, quem, pend) => (!quem || x.quem === quem) && (!pend || !!pendencia(x));
+  const filtroB = (nome, n, ligado, faz, title) => { const b = el('button', { type: 'button' }, nome, el('b', {}, String(n))); b.setAttribute('aria-pressed', ligado); b.onclick = () => { faz(); desenharFechados(); $('fechados-lista').scrollTop = 0; }; if (title) b.title = title; return b; };
+  const foco = document.activeElement?.dataset?.fechado, rolagem = $('fechados-lista').scrollTop;
+  $('fechados-filtros').replaceChildren(el('span', { className: 'f-rotulo' }, 'Quem fechou'), filtroB('Todos', base.filter((x) => passa(x, null, soPendentes)).length, !filtroQuem, () => { filtroQuem = null; }),
+    ...Object.entries(QUEM).map(([k, nome]) => filtroB(nome, base.filter((x) => passa(x, k, soPendentes)).length, filtroQuem === k, () => { filtroQuem = filtroQuem === k ? null : k; }, DICA_QUEM[k])),
+    filtroB('Só com pendência', base.filter((x) => passa(x, filtroQuem, true)).length, soPendentes, () => { soPendentes = !soPendentes; }));
+  const vistas = base.filter((x) => passa(x, filtroQuem, soPendentes)), novos = vistas.filter((x) => !x.visto), resto = vistas.filter((x) => x.visto);
+  const linha = (x) => {
+    const p = pendencia(x), aberta = abertosFechados.has(x.id), v = voltando.get(x.id);
+    const b = el('button', { type: 'button', className: 'f-linha' }, el('span', { className: p ? `e-${p[0]}` : 'e-parado' }, icone(p ? p[0] : 'parado')),
+      el('span', { className: 'f-texto' }, el('b', {}, x.nome), el('small', {}, [x.projeto, quando(x.em), p?.[1]].filter(Boolean).join(' · ')), x.ficou && el('span', { className: 'f-pedido' }, x.ficou), x.pediu && el('small', { className: 'f-pediu' }, `Você pediu: ${x.pediu}`), el('span', { className: 'f-tags' }, ...etiquetasDe(x)), v?.erro && el('small', { className: 'erro' }, v.erro)));
+    b.dataset.fechado = x.id; b.setAttribute('aria-expanded', aberta); b.onclick = () => { if (!abertosFechados.delete(x.id)) abertosFechados.add(x.id); desenharFechados(); };
+    const r = el('button', { type: 'button', disabled: !x.reabre || !!v?.abrindo, title: x.reabre ? 'A conversa volta à grade, parada, com todo o histórico' : 'A pasta ou o histórico desta conversa não existe mais' }, v?.abrindo ? 'Abrindo…' : 'Reabrir'); r.onclick = () => reabrirFechado(x);
+    const ja = !x.visto && el('button', { type: 'button', title: 'Tira do grupo Ainda não vistos' }, 'Já vi'); if (ja) ja.onclick = () => verFechado(x);
+    return [el('div', { className: 'fechado' }, b, el('div', { className: 'f-acoes' }, ja, r)), ...(aberta ? [el('div', { className: 'f-detalhe' }, ...detalhesFechado(x))] : [])];
+  };
+  const grupo = (nome, l) => (l.length ? [el('h3', {}, nome, el('span', {}, String(l.length))), ...l.flatMap(linha)] : []);
+  $('fechados-dica').textContent = fechadosErro || (fechadosVer?.lendo ? 'Lendo as conversas que fecharam antes de a lista existir…' : '');
+  $('fechados-lista').replaceChildren(...(vistas.length ? [...grupo('Ainda não vistos', novos), ...(novos.length ? grupo('Vistos', resto) : resto.flatMap(linha))] : [el('p', { className: 'vazio' }, !fechadosVer ? 'Lendo…' : tudo.length ? 'Nada com esse filtro.' : fechadosVer.lendo ? '' : 'Nenhuma conversa fechada.')]));
+  $('fechados-lista').scrollTop = rolagem;
+  if (foco) $('fechados-lista').querySelector(`[data-fechado="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+}
+async function lerFechados() {
+  clearTimeout(relogioFechados);
+  try { fechadosVer = await api('/api/fechados'); fechadosErro = ''; } catch (e) { fechadosErro = e.message; }
+  if (!$('fechados').open) return;
+  if (!getSelection()?.toString() || !$('fechados-lista').contains(getSelection().anchorNode)) desenharFechados();
+  relogioFechados = setTimeout(lerFechados, fechadosVer?.lendo ? 2000 : 15000);
+}
+async function verFechado(x) { try { await api('/api/fechado-visto', { id: x.id }); x.visto = true; desenharFechados(); } catch (e) { fechadosErro = e.message; desenharFechados(); } }
+async function reabrirFechado(x) {
+  voltando.set(x.id, { abrindo: true }); desenharFechados();
+  try { await api('/api/reabrir', { id: x.id }); voltando.delete(x.id); fechadosVer.itens = fechadosVer.itens.filter((y) => y.id !== x.id); dizer(`“${x.nome}” voltou à grade.`); } catch (e) { voltando.set(x.id, { erro: e.message }); }
+  desenharFechados();
+}
+$('abrir-fechados').onclick = () => { $('fechados-busca').value = ''; filtroQuem = null; soPendentes = false; abertosFechados.clear(); voltando.clear(); $('fechados').showModal(); desenharFechados(); lerFechados(); };
+$('fechados').onclose = () => clearTimeout(relogioFechados);
+$('fechados-busca').oninput = desenharFechados;
 
 // ── robôs e vigias: o que roda sem tela ─────────────────────────────────────
 const ABAS = {

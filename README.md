@@ -55,6 +55,8 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Trazer para cá:** passa uma conversa do Claude de uma aba comum para o Mosaico, sem perder o histórico.
 - **Navegador, apps, arquivos e desktop:** abra o Chromium ou outro programa da máquina, veja e baixe os arquivos dos projetos e use o desktop do RDP, tudo na mesma página, também no celular. Até 5 apps abertos, e você muda o máximo.
 - **Recuperar o que caiu:** a máquina reiniciou? Um botão mostra as conversas do Claude que estavam abertas e reabre as que você marcar.
+- **Fechar sozinho:** quem terminou e disse que pode fechar encerra no prazo que você escolher, um com o seu OK e outro sem. Vem desligado. Nunca fecha com pergunta aberta, algo rodando, texto não enviado, em Prioridade ou aberto numa tela; **Manter aberto** cancela.
+- **Fechados:** a lista das conversas do Claude que fecharam, com quem fechou (você, o automático ou por fora), como cada uma ficou, o seu último pedido e os links que ela citou. **Reabrir** traz a conversa de volta.
 - **Acesso de fora:** pelo Tailscale, com código.
 - `mosaico.sh`: instala, mostra o código e o endereço.
 - `extras/statusline.sh`: faz o Claude Code informar contexto, modelo e cota ao Mosaico. Sem ela ligada, os cartões e a linha da cota do Claude ficam sem esses dados.
@@ -116,9 +118,10 @@ Ponha ali só o endereço do seu Mosaico: o navegador passa a tratá-lo como seg
 9. 🧠 **Trabalhar**: abra os próximos por **Novo terminal**. Os antigos passam para cá com **Trazer para cá**.
 10. 🧠 **Abrir app**: escolha **Navegador**, **Apps**, **Arquivos** ou **Desktop**. No terminal, clique num arquivo ou site escrito na tela para abrir. **Fechar**, no cartão, libera a vaga. O máximo (5) muda em **Personalizar**. Em **Arquivos**, o botão **Visualizar** mostra miniaturas das imagens, dos vídeos e dos textos.
 11. 🧠 **Depois de uma queda**: abra o Mosaico e clique em **Recuperar o que caiu**. Ele só aparece quando há o que recuperar.
-12. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, tire do Claude Code a linha `statusLine`, se ligou, e apague a pasta do kit.
-13. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos. O serviço roda de uma cópia em `~/.local/lib/mosaico-terminais`: o que você muda nesta pasta só entra no ar com o `instalar`.
-14. 🧠 **Tirar dúvida**: **Chat** no topo; veja "Chat para tirar dúvidas".
+12. 🧠 **Fechar sozinho** (opcional): em **Personalizar**, escolha em quanto tempo fecha quem terminou, com e sem o seu OK. ⚙️ O Mosaico anota e fecha, mesmo com a página fechada. 🧠 Em **Fechados**, na linha das cotas, filtre por quem fechou e use **Reabrir**.
+13. ⚙️ **Tirar**: `./mosaico.sh parar`. Encerre antes os terminais abertos nele; depois, tire do Claude Code a linha `statusLine`, se ligou, e apague a pasta do kit.
+14. ⚙️ **Atualizar**: depois de mudar o código, `npm test` e `./mosaico.sh instalar`. Os terminais abertos continuam vivos. O serviço roda de uma cópia em `~/.local/lib/mosaico-terminais`: o que você muda nesta pasta só entra no ar com o `instalar`.
+15. 🧠 **Tirar dúvida**: **Chat** no topo; veja "Chat para tirar dúvidas".
 
 ## Chat para tirar dúvidas
 
@@ -141,7 +144,11 @@ A aba do RDP é só leitura de propósito: o GNOME Terminal não deixa mandar te
 
 **Trazer para cá** fecha o Claude na aba e continua a mesma conversa no tmux (`claude --resume`), na mesma pasta e conta. Só funciona com a conversa parada; texto digitado e não enviado se perde.
 
-**Recuperar o que caiu** mostra as conversas do Claude que estavam abertas quando a máquina reiniciou, no tmux ou em abas, com as que pararam no meio do trabalho primeiro. Cada uma volta com o histórico, na mesma pasta e conta, e fica parada: nada é enviado, então não gasta cota. Um comando que estava rodando dentro dela não volta; peça para continuar. Codex e Bash não entram na lista. Vale para reinício da máquina; se só o Claude fechou, use `claude --resume`.
+**Recuperar o que caiu** mostra as conversas do Claude que estavam abertas quando a máquina reiniciou, no tmux ou em abas, com as que pararam no meio do trabalho primeiro. Cada uma volta com o histórico, na mesma pasta e conta, e fica parada: nada é enviado, então não gasta cota. Um comando que estava rodando dentro dela não volta; peça para continuar. Codex e Bash não entram na lista. Vale para reinício da máquina; se só o Claude fechou, procure em **Fechados**.
+
+**Fechar sozinho** vale só para o terminal completo com o Claude. O prazo conta de quando o Mosaico viu o terminal pronto; dar OK, mudar o prazo ou a conversa voltar a trabalhar recomeça a conta. Antes de fechar ele lê tudo de novo, e o cartão mostra o motivo quando não fecha. Aba do RDP não fecha sozinha: ali não dá para saber se há texto digitado e não enviado.
+
+**Fechados** guarda até 500 conversas. Na primeira vez que você abre a lista, entram também as 200 mais novas dos últimos 30 dias, sem dizer quem fechou. **Reabrir** traz a conversa parada, com o histórico, na mesma pasta e conta; o que rodava dentro dela não volta. As etiquetas e os links vêm do histórico: pode faltar algum, e link citado nem sempre é trabalho daquela conversa. Codex e Bash não entram.
 
 No terminal completo, `Shift`+arrastar seleciona, `Ctrl+C` copia o que estiver selecionado e `Ctrl+V` cola. PDF, imagem ou zip (até 25 MB) também podem ser colados ou arrastados para o terminal: o Mosaico guarda uma cópia em `.state/anexos` (não apaga sozinho) e escreve o endereço dela. Para abrir o mesmo terminal numa aba do RDP: `./mosaico.sh entrar <nome>`.
 
@@ -173,13 +180,14 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `projeto.mjs`: descobre o projeto pelos arquivos das últimas 150 ações de cada conversa do Claude, lendo só o fim do histórico, nesta máquina. É uma estimativa: conversa curta ou que mexe em vários pode sair com o nome errado. Para corrigir, abra o terminal e use **Projeto**, ou rode `./mosaico.sh projeto 12 nome-certo` (12 é o número do terminal; dentro de um terminal do Mosaico, dispensa o número). `auto` volta ao automático. A correção vale para a conversa; depois de `/clear` começa outra.
 - `depois.mjs`: guarda em `.state/prioridade.json` os terminais em **Prioridade** e em `.state/depois.json` as conversas separadas em **Ver depois**, iguais em todos os aparelhos. A separação acaba quando a conversa volta a trabalhar ou aparece outra pergunta.
 - `preferencias.mjs`: guarda ordem, informações e cores em `.state/preferencias.json`.
-- `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, só a lista das conversas é anotada.
+- `servidor.mjs` e `acesso.mjs`: página, login e ligação ao vivo. Sem ninguém com a tela aberta, só a lista das conversas é anotada e, com **Fechar sozinho** ligado, os terminais completos são olhados a cada 30 segundos.
 - `apps.mjs`, `programas.mjs` e `deploy/app.sh`: o **Abrir app**. Cada app roda num serviço próprio do systemd, com tela virtual (Xvfb) e até 4 GB de memória; o noVNC mostra a tela na página. O navegador tem um perfil por vaga. Reiniciar o Mosaico não fecha; reiniciar a máquina fecha, mas os logins ficam. A lista vem do menu da máquina, sem ajustes do sistema, som e vídeo. O **Desktop** é um espelho (`x11vnc`) da sessão aberta no RDP e não ocupa vaga.
 - `arquivos.mjs`: a tela de arquivos e os caminhos clicados no terminal. Página `.html` e SVG nunca rodam dentro do Mosaico: a página abre no navegador da máquina.
 - `recuperar.mjs`: a cada 20 segundos anota em `.state/abertas.json` nome, pasta e conta das conversas abertas (nunca o conteúdo). Se o serviço volta em outro boot, essa lista vira o que caiu.
+- `fechados.mjs`, `historico.mjs` e `portas.mjs`: o **Fechar sozinho** e a lista **Fechados**. Os prazos ficam em `.state/prazos.json` e a lista em `.state/fechados.json`, que guarda trechos da conversa (o último pedido, a frase final, a pergunta e os links), só nesta máquina. O histórico é lido num processo à parte, uma vez por conversa.
 
 Não usa IA nem API. Testes: `npm test` (tmux e pasta próprios, não toca nos seus terminais).
 
-Variáveis: `MOSAICO_SAIDAS` (`output`, pastas de resultados: nelas vale o projeto do nome da subpasta), `MOSAICO_PROJETOS` (`~/projetos`, a pasta que aparece em Novo terminal), `MOSAICO_CLAUDE` e `MOSAICO_CODEX` (comando que abre cada agente; sem isso, usa `cc.sh`/`cx.sh` da pasta dos projetos ou o comando puro), `MOSAICO_NAVEGADOR` (programa do Abrir app), `MOSAICO_APP_MEMORIA` (4G, teto de cada um), `MOSAICO_DESKTOP` (`:10`, qual desktop mostrar quando há mais de um), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desliga o Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nomes extras aceitos), `MOSAICO_ABAS=0` (não lê o RDP), `MOSAICO_VIGIAS` (arquivo JSON com trabalhos em espera, que liga a aba Vigias: `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; o `CONTINUAR.md` da pasta aparece nos detalhes).
+Variáveis: `MOSAICO_SAIDAS` (`output`, pastas de resultados: nelas vale o projeto do nome da subpasta), `MOSAICO_PROJETOS` (`~/projetos`, a pasta que aparece em Novo terminal), `MOSAICO_CLAUDE` e `MOSAICO_CODEX` (comando que abre cada agente; sem isso, usa `cc.sh`/`cx.sh` da pasta dos projetos ou o comando puro), `MOSAICO_NAVEGADOR` (programa do Abrir app), `MOSAICO_APP_MEMORIA` (4G, teto de cada um), `MOSAICO_DESKTOP` (`:10`, qual desktop mostrar quando há mais de um), `MOSAICO_PORTA` (8796), `MOSAICO_REDE=local` (desliga o Tailscale), `MOSAICO_TMUX` (inema), `MOSAICO_HOSTS` (nomes extras aceitos), `MOSAICO_ABAS=0` (não lê o RDP), `MOSAICO_ETIQUETAS` (arquivo JSON com as etiquetas da lista Fechados: `{"etiquetas": [{"nome": "deploy", "resultado": "Deploy ok"}], "vigias": "regex do comando que cria um vigia"}`; `resultado` procura na saída dos comandos, `comando` no que foi rodado, e `arquivo` com `contem` num arquivo seu, onde `{projeto}` vira o nome do projeto), `MOSAICO_VIGIAS` (arquivo JSON com trabalhos em espera, que liga a aba Vigias: `{"nome": {"estado": "esperando|rodando|feito|falhou|parado", "desde": "2026-12-25 11:00", "fim", "resultado", "pasta"}}`; o `CONTINUAR.md` da pasta aparece nos detalhes).
 
 Projeto do [INEMA.CLUB](https://inema.club). Licença MIT.

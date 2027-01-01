@@ -67,7 +67,7 @@
     <button id="abrir-chat">Chat</button>
     <button class="acao" id="abrir-novo">Novo terminal</button>
   </header>
-  <div id="cotas"><div id="lista-cotas"></div><button type="button" id="abrir-fundo"></button><ul id="legenda" aria-label="O que as cores querem dizer"><li class="e-prioridade" title="verde-limão"><i></i>Prioridade</li><li class="e-esperando" title="amarelo"><i></i>Esperando você</li><li class="e-pronto" title="turquesa"><i></i>Pronto: falta o seu OK</li><li class="e-trabalhando" title="azul"><i></i>Trabalhando</li><li class="e-fundo" title="lilás"><i></i>Rodando no fundo</li><li class="e-separado" title="rosa"><i></i>Em outra janela</li><li class="e-depois" title="areia"><i></i>Ver depois</li><li class="e-parado" title="verde"><i></i>Parado</li><li class="e-fechar" title="cinza claro"><i></i>Pode fechar</li><li class="e-livre" title="cinza"><i></i>Sem Claude</li><li class="e-alerta" title="laranja"><i></i>Sem sinal ou sem push</li><li class="e-erro" title="vermelho"><i></i>Contexto cheio (70%+)</li></ul></div>
+  <div id="cotas"><div id="lista-cotas"></div><div id="cotas-botoes"><button type="button" id="abrir-fundo"></button><button type="button" id="abrir-fechados">Fechados</button></div><ul id="legenda" aria-label="O que as cores querem dizer"><li class="e-prioridade" title="verde-limão"><i></i>Prioridade</li><li class="e-esperando" title="amarelo"><i></i>Esperando você</li><li class="e-pronto" title="turquesa"><i></i>Pronto: falta o seu OK</li><li class="e-trabalhando" title="azul"><i></i>Trabalhando</li><li class="e-fundo" title="lilás"><i></i>Rodando no fundo</li><li class="e-separado" title="rosa"><i></i>Em outra janela</li><li class="e-depois" title="areia"><i></i>Ver depois</li><li class="e-parado" title="verde"><i></i>Parado</li><li class="e-fechar" title="cinza claro"><i></i>Pode fechar</li><li class="e-livre" title="cinza"><i></i>Sem Claude</li><li class="e-alerta" title="laranja"><i></i>Sem sinal ou sem push</li><li class="e-erro" title="vermelho"><i></i>Contexto cheio (70%+)</li></ul></div>
   </div>
   <p id="aviso" role="status" hidden></p>
   <nav id="visoes" aria-label="O que mostrar no centro">
@@ -180,6 +180,13 @@
   <div id="fundo-lista" tabindex="0"></div>
 </dialog>
 
+<dialog id="fechados">
+  <div class="fundo-topo"><h2>Fechados</h2><input id="fechados-busca" type="search" placeholder="Buscar" aria-label="Buscar por nome, projeto ou pedido"><button type="button" data-fechar>Fechar</button></div>
+  <nav id="fechados-filtros" aria-label="Filtrar os fechados"></nav>
+  <p class="dica" id="fechados-dica" role="status"></p>
+  <div id="fechados-lista" tabindex="0"></div>
+</dialog>
+
 <dialog id="ajustes">
   <h2>Personalizar</h2>
   <h3>O que aparece no cartão</h3>
@@ -188,6 +195,10 @@
   <label class="marca"><input type="checkbox" id="usar-cores"> Usar cores nos cartões</label>
   <div id="cores-projetos"></div>
   <p class="dica">Para dar cor a um terminal só, abra ele e use o botão Cor.</p>
+  <h3>Fechar sozinho</h3>
+  <label class="marca prazo" for="fechar-com-ok">Com o seu OK, fecha em <select id="fechar-com-ok"></select></label>
+  <label class="marca prazo" for="fechar-sem-ok">Sem o seu OK, fecha em <select id="fechar-sem-ok"></select></label>
+  <p class="dica">Vale para o terminal completo com o Claude que terminou e disse que pode fechar. Não fecha com pergunta, algo rodando, texto não enviado, em Prioridade ou aberto numa tela. Quem fecha vai para <b>Fechados</b>, e dali você reabre.</p>
   <h3>Apps</h3>
   <label class="marca" for="maximo-apps">Máximo de apps abertos ao mesmo tempo <input type="number" id="maximo-apps" min="1" max="20" step="1" inputmode="numeric"></label>
   <p class="dica">De 1 a 20. Cada app pode usar até 4 GB de memória. Diminuir não fecha os que já estão abertos.</p>
@@ -233,7 +244,7 @@
     <dl>
       <dt class="est e-prioridade"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prioridade"/></svg>Prioridade</dt><dd>Você marcou com <b>☆ Prioridade</b>. Fica no topo da grade, em qualquer estado, até você clicar de novo em <b>★ Prioridade</b>. O estado dele continua escrito no cartão. Numa aba do RDP, vale enquanto o Claude estiver aberto nela.</dd>
       <dt class="est e-esperando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-esperando"/></svg>Esperando você</dt><dd>Fez uma pergunta e quer a sua resposta.</dd>
-      <dt class="est e-pronto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pronto"/></svg>Pronto</dt><dd>Terminou e espera o seu <b>OK</b> para ir para Pode fechar.</dd>
+      <dt class="est e-pronto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pronto"/></svg>Pronto</dt><dd>Terminou e espera o seu <b>OK</b> para ir para Pode fechar. Com <b>Fechar sozinho</b> ligado, o cartão mostra a hora em que fecha; <b>Manter aberto</b> cancela.</dd>
       <dt class="est e-trabalhando"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trabalhando"/></svg>Trabalhando</dt><dd>O Claude ou o Codex está agindo agora. Se ficar muito tempo sem gravar nada, o cartão ganha o aviso <b>sem sinal há X min</b>: abra e confira.</dd>
       <dt class="est e-fundo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fundo"/></svg>Rodando no fundo</dt><dd>O Claude parou, mas um comando dele continua.</dd>
       <dt class="est e-separado"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-separado"/></svg>Em outra janela</dt><dd>Você abriu com <b>⧉ Separar</b>. Aparece neste grupo e também no do estado dele, como Esperando você ou Pronto. <b>Trazer de volta</b> fecha a janela e tira daqui.</dd>
@@ -288,6 +299,8 @@
       <dt>Novo terminal</dt><dd>Abre Claude, Codex ou Bash na pasta que você escolher. Para uma pasta nova, digite o nome e clique em Criar a pasta.</dd>
       <dt>Fechar o navegador</dt><dd>Não para nada: os terminais do Mosaico continuam rodando.</dd>
       <dt>Encerrar</dt><dd>Para o terminal de verdade. A conversa do Claude fica salva. No cartão em Pode fechar o botão aparece direto na grade, também nas abas do RDP. Fechar abas vazias limpa de uma vez as abas sem nada rodando. O selo sem commit ou sem push avisa que o projeto não está atualizado.</dd>
+      <dt>Fechar sozinho</dt><dd>Em <b>Personalizar</b>, escolha em quanto tempo fecha quem terminou, com e sem o seu OK. Vem desligado. Aba do RDP não fecha sozinha.</dd>
+      <dt>Fechados</dt><dd>O botão fica na linha das cotas. São as conversas do Claude que fecharam, com quem fechou: você, o automático ou por fora do Mosaico. Clique numa linha para ver os detalhes; <b>Reabrir</b> traz a conversa de volta, parada. O que rodava dentro dela não volta. As etiquetas e os links são lidos do histórico: pode faltar algum, e link citado nem sempre é trabalho dela.</dd>
       <dt>A máquina reiniciou</dt><dd>Aparece o botão <b>Recuperar o que caiu</b>. As conversas do Claude voltam paradas; escreva “continua” nas que pararam no meio.</dd>
     </dl>
   </div>
