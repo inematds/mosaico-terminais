@@ -39,6 +39,7 @@ Este kit serve para acompanhar e comandar vários terminais sem caçar aba. Para
 - **Grade ao vivo:** estado, pergunta aberta, contexto, modelo e conta de cada terminal.
 - **Cota de cada conta:** no topo, quanto já foi usado do Claude e do Codex, nas 5 horas e na semana, e quando zera.
 - **Robôs e vigias:** o que roda sem tela. Cada Claude ou Codex chamado por um programa, com o pedido que recebeu, o que fez por último e quem disparou; e os horários e serviços da máquina.
+- **Bots na grade:** um cartão para cada bot seu, no topo, com o estado, os últimos pedidos e a última resposta. Clique para abrir a lista com as respostas inteiras. Vem desligado (veja **Bots**, mais abaixo).
 - **Separar:** abre um terminal numa janela só dele, para levar a outro monitor; **Trazer de volta** fecha a janela. Enquanto está separado, o cartão aparece no grupo **Em outra janela** e também no do estado dele, como Esperando você ou Pronto. Vale entre janelas do mesmo navegador.
 - **Menu do cartão:** botão direito no cartão, ou o **⋯**: **Enviar instrução** ao Claude sem abrir o terminal, **Salvar contexto**, **Documentos** do projeto (CONTINUAR, FALHAS, LESSONS e CLAUDE), Arquivos, Separar e Encerrar. A instrução não é enviada se houver uma escolha aberta na tela ou um texto seu ainda não enviado.
 - **Ouvir:** os botões **🔊 Resumo** e **🔊 Terminei**, no cartão, no menu e no terminal aberto, falam a última mensagem: o texto dela, ou só os avisos do fim. Na Lista e no tamanho P, os botões do cartão ficam só no menu. Dá para pausar, voltar a cada resposta e mudar a velocidade. Com o Piper instalado na máquina, o áudio é feito nela; sem ele, usa a voz em português do aparelho. Nada sai para a internet.
@@ -128,6 +129,8 @@ Ponha ali só o endereço do seu Mosaico: o navegador passa a tratá-lo como seg
 
 O chat é um terminal comum, pela sua assinatura, com as mesmas permissões dos outros. Para mudar os destinos e a lista de modelos, aponte `MOSAICO_CHAT` para um arquivo JSON: `{"modelos": [{"tipo": "claude", "modelo": "opus", "nome": "Claude Opus"}], "destinos": [{"id": "pendencias", "nome": "Pendências", "instrucao": "Grave no topo de ~/pendencias.md."}]}`.
 
+**Bots:** para pôr os seus bots na grade, aponte `MOSAICO_BOTS` para um arquivo JSON, uma lista de `{"id": "bot", "nome": "Meu bot", "cor": "ciano", "banco": "~/bot/fila.db", "consulta": "SELECT …"}`. `banco` é o arquivo SQLite onde o bot guarda os pedidos, e o Mosaico só lê. `consulta` traz os pedidos do mais novo para o mais antigo, com as colunas `id`, `pedido`, `resposta`, `erro`, `estado` (`fila`, `rodando`, `travado`, `feito`, `falhou` ou `cancelado`), `criado`, `inicio` e `fim` (em segundos). Precisa do Node 22.13 ou mais novo.
+
 ## Dois tipos de terminal
 
 | | Aba do RDP | Completo (tmux) |
@@ -167,6 +170,7 @@ Quem entra no Mosaico digita em terminais que rodam o Claude sem pedir permissã
 - `fontes.mjs`: junta abas, tmux (`tmux -L inema`), `~/.claude*/sessions` e o retrato que a statusline grava em `~/.local/share/inema/terminais/estado`.
 - `codex.mjs`: lê a cota de cada conta do Codex no fim dos registros que ele grava em `~/.codex*/sessions`, no máximo uma vez por minuto. É a cota da última vez em que a conta foi usada nesta máquina.
 - `fundo.mjs`: a janela **Robôs e vigias**. Lê os processos, o histórico das conversas, os timers e serviços do systemd do usuário e o cron. Só leitura, e só enquanto a janela está aberta.
+- `bots.mjs`: os cartões dos bots. Abre o banco de cada um em modo de leitura, faz a consulta e fecha.
 - `logica.mjs`: decide o estado de cada terminal e qual sessão é qual aba. Na dúvida, mostra sem os dados.
 - `sinal.mjs`: acha o Codex de cada terminal completo e vê há quanto tempo a conversa não grava nada. Em **Trabalhando** por 12 minutos sem registro, o cartão ganha **sem sinal há X min** (`MOSAICO_SILENCIO_MIN` muda o tempo). O estado do Codex vem do título e da tela: aprovação e `Sua resposta:` vão para **Esperando você**.
 - `numeros.mjs`: dá a cada terminal o menor número livre e guarda em `.state/numeros.json`. O número acompanha a conversa em **Trazer para cá** e em **Recuperar o que caiu**; quem fecha solta o número depois de uma hora.

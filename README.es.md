@@ -39,6 +39,7 @@ Este kit sirve para seguir y manejar varias terminales sin andar cazando pestañ
 - **Cuadrícula en vivo:** estado, pregunta abierta, contexto, modelo y cuenta de cada terminal.
 - **Cuota de cada cuenta:** arriba, cuánto ya se usó de Claude y de Codex, en las 5 horas y en la semana, y cuándo se reinicia.
 - **Robôs e vigias (Robots y vigías):** lo que corre sin pantalla. Cada Claude o Codex llamado por un programa, con el pedido que recibió, lo último que hizo y quién lo disparó; y los horarios y servicios de la máquina.
+- **Bots na grade (Bots en la cuadrícula):** una tarjeta para cada uno de tus bots, en la parte superior, con el estado, las últimas solicitudes y la última respuesta. Haz clic para abrir la lista con las respuestas completas. Viene desactivado (consulta **Bots**, más abajo).
 - **Separar:** abre una terminal en su propia ventana, para llevarla a otro monitor; **Trazer de volta** (Traer de vuelta) la cierra. Mientras está separada, la tarjeta aparece en el grupo **Em outra janela** (En otra ventana) y también en el de su estado, como Esperando você (Esperando por ti) o Pronto (Listo). Funciona entre ventanas del mismo navegador.
 - **Menú de la tarjeta:** clic derecho en la tarjeta, o el **⋯**: **Enviar instrução** (Enviar instrucción) a Claude sin abrir la terminal, **Salvar contexto** (Guardar contexto), **Documentos** (Documentos) del proyecto (CONTINUAR, FALHAS, LESSONS y CLAUDE), Archivos, Separar y Finalizar. La instrucción no se envía si hay una elección abierta en la pantalla o un texto tuyo aún sin enviar.
 - **Escuchar:** los botones **🔊 Resumo** (Resumen) y **🔊 Terminei** (Terminé), en la tarjeta, en el menú y en la terminal abierta, leen en voz alta el último mensaje: su texto, o solo los avisos del final. En la Lista y en el tamaño P, los botones de la tarjeta están solo en el menú. Puedes pausar, volver a cada respuesta y cambiar la velocidad. Con Piper instalado en la computadora, el audio se hace en ella; sin él, usa la voz en portugués del dispositivo. Nada sale a internet.
@@ -128,6 +129,8 @@ Pon ahí solo la dirección de tu Mosaico: el navegador la tratará como segura 
 
 El chat es un terminal común, con tu suscripción y los mismos permisos que los demás. Para cambiar destinos y modelos, apunta `MOSAICO_CHAT` a un archivo JSON: `{"modelos": [{"tipo": "claude", "modelo": "opus", "nome": "Claude Opus"}], "destinos": [{"id": "pendientes", "nome": "Pendientes", "instrucao": "Escríbelo al inicio de ~/pendientes.md."}]}`.
 
+**Bots:** para poner tus bots en la cuadrícula, apunta `MOSAICO_BOTS` a un archivo JSON, una lista de `{"id": "bot", "nome": "Meu bot", "cor": "ciano", "banco": "~/bot/fila.db", "consulta": "SELECT …"}`. `banco` es el archivo SQLite donde el bot guarda las solicitudes, y Mosaico solo lo lee. `consulta` trae las solicitudes de la más nueva a la más antigua, con las columnas `id`, `pedido`, `resposta`, `erro`, `estado` (`fila`, `rodando`, `travado`, `feito`, `falhou` o `cancelado`), `criado`, `inicio` y `fim` (en segundos). Requiere Node 22.13 o más reciente.
+
 ## Dos tipos de terminal
 
 | | Pestaña del RDP | Completa (tmux) |
@@ -167,6 +170,7 @@ Quien entra a Mosaico escribe en terminales que ejecutan Claude sin pedir permis
 - `fontes.mjs`: junta pestañas, tmux (`tmux -L inema`), `~/.claude*/sessions` y la instantánea que la statusline graba en `~/.local/share/inema/terminais/estado`.
 - `codex.mjs`: lee la cuota de cada cuenta de Codex al final de los registros que este graba en `~/.codex*/sessions`, como máximo una vez por minuto. Es la cuota de la última vez que la cuenta se usó en esta máquina.
 - `fundo.mjs`: la ventana **Robôs e vigias**. Lee los procesos, el historial de las conversaciones, los timers y servicios del systemd del usuario y el cron. Solo lectura, y solo mientras la ventana está abierta.
+- `bots.mjs`: las tarjetas de los bots. Abre la base de datos de cada uno en modo de lectura, hace la consulta y la cierra.
 - `logica.mjs`: decide el estado de cada terminal y qué sesión corresponde a qué pestaña. En caso de duda, muestra sin los datos.
 - `sinal.mjs`: encuentra el Codex de cada terminal completo y mira cuánto tiempo hace que la conversación no graba nada. Tras 12 minutos en **Trabajando** sin registro, la tarjeta muestra el aviso, en portugués, **sem sinal há X min** (`MOSAICO_SILENCIO_MIN` cambia el tiempo). El estado del Codex viene del título y de la pantalla: aprobación y `Sua resposta:` van a **Esperando você** (te espera).
 - `numeros.mjs`: le da a cada terminal el menor número libre y lo guarda en `.state/numeros.json`. El número acompaña a la conversación en **Trazer para cá** y en **Recuperar o que caiu**; la que se cierra libera el número después de una hora.

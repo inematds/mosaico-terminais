@@ -96,6 +96,16 @@ code { font-family: var(--mono); font-size: .9em; }
 .c-depois:hover { border-color: var(--amb); color: var(--amb); }
 .vazio { padding: 60px 0; text-align: center; color: var(--mut); }
 
+/* bots: no topo da grade, com os últimos pedidos */
+.c-bot .c-est > svg { width: 22px; height: 22px; fill: none; stroke: var(--cor); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.c-bot .c-quando { margin-left: auto; } .c-bot .c-perg { border-bottom: 0; }
+.c-bot .c-tela { font: 13px/1.5 Inter, sans-serif; } .c-bot .c-tela > span { height: auto; min-height: 4.5em; justify-content: flex-start; }
+.c-bot .b-item { display: grid; grid-template-columns: 42px 16px minmax(0, 1fr); gap: 8px; align-items: center; } .b-item time { color: var(--mut); font-variant-numeric: tabular-nums; }
+.b-item > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .b-item svg, #bot .f-linha svg { display: block; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#bot { width: min(900px, calc(100vw - 32px)); max-width: none; } #bot[open] { display: flex; flex-direction: column; height: min(760px, calc(100dvh - 40px)); max-height: none; }
+#bot-lista { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; overflow-anchor: none; } .b-corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-resposta { margin: 0 8px 12px 36px; padding: 10px 14px; border-radius: 10px; background: var(--bg2); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; } .b-resposta.ruim { color: var(--bad); }
+
 /* número fixo de cada terminal */
 .num { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--txt); color: #0c0c10; font: 700 14px/1 Sora, sans-serif; font-variant-numeric: tabular-nums; flex: none; }
 .c-est { display: inline-flex; align-items: center; gap: 9px; }

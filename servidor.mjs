@@ -15,6 +15,7 @@ import { criarVoz } from './voz.mjs';
 import { guardar } from './anexo.mjs';
 import { SALVAR_CONTEXTO } from './instruir.mjs';
 import { criarApps, ehApp } from './apps.mjs';
+import { criarBots } from './bots.mjs';
 import { criarArquivos } from './arquivos.mjs';
 import { configChat } from './chat.mjs';
 import { criarPreferencias } from './preferencias.mjs';
@@ -45,7 +46,7 @@ const caiu = criarRecuperacao(ESTADO, process.env.MOSAICO_INICIO || fs.readFileS
 const anotar = () => conversas().then((l) => caiu.anotar(l)).catch((e) => console.error('anotar:', e.message));
 anotar(); setInterval(anotar, 20_000).unref();
 
-const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), oks = criarOk(ESTADO), prioridade = criarPrioridade(ESTADO), cotasCodex = criarCotasCodex(homedir()), vigias = criarVigias(process.env.MOSAICO_VIGIAS), sistema = criarSistema(), chaveDe = (c) => c.sid ?? c.id;
+const numerar = criarNumeros(ESTADO), depois = criarDepois(ESTADO), oks = criarOk(ESTADO), prioridade = criarPrioridade(ESTADO), cotasCodex = criarCotasCodex(homedir()), vigias = criarVigias(process.env.MOSAICO_VIGIAS), bots = criarBots(process.env.MOSAICO_BOTS), sistema = criarSistema(), chaveDe = (c) => c.sid ?? c.id;
 async function retrato() {
   const [{ vivas, ...m }, abertos] = await Promise.all([mosaico(), apps.lista()]);
   numerar(m.cartoes, new Set(caiu.ver().map((c) => c.id)));
@@ -56,7 +57,7 @@ async function retrato() {
   prefs.colorir(m.cartoes.map((c) => c.projeto));
   const caidas = caiu.ver(new Set(vivas)).map(({ id, nome, projeto, nomeConta, trabalhando, visto }) => ({ id, nome, projeto, conta: nomeConta, trabalhando, visto }));
   const cotas = [...m.cotas.map((q) => ({ servico: 'Claude', ...q })), ...await cotasCodex()];
-  return { ...m, apps: abertos, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), versao: VERSAO, falar: escuta.ligado(), caidas, prefs: prefs.ver() };
+  return { ...m, apps: abertos, semTela: m.semTela + contaCodex(), cotas, vigias: await vigias.conta(), bots: await bots.cartoes(), versao: VERSAO, falar: escuta.ligado(), caidas, prefs: prefs.ver() };
 }
 
 /** Tudo o que roda sem tela; com `tipo` e `id`, os detalhes de um só. */
@@ -248,6 +249,7 @@ async function atender(req, res) {
     if (req.method === 'GET' && rota === '/api/arquivo') return await arquivos.entregar(req, res, busca.get('em'), busca.get('baixar') === '1');
     if (req.method === 'POST' && rota === '/api/arquivo-enviar') return json(res, 200, { ok: true, ...await arquivos.receber(req, busca.get('em'), busca.get('nome')) });
     if (req.method === 'GET' && rota === '/api/fundo') return json(res, 200, await fundo(busca.get('tipo'), busca.get('id')));
+    if (req.method === 'GET' && rota === '/api/bot') { const b = await bots.detalhe(busca.get('id')); return b ? json(res, 200, b) : json(res, 404, { erro: 'Este bot não está na configuração.' }); }
     if (req.method === 'GET' && rota === '/api/canais') return json(res, 200, await canais());
     if (req.method === 'GET' && rota === '/api/projetos') return json(res, 200, await projetos());
     if (req.method === 'POST' && rota === '/api/sair') {
