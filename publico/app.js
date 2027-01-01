@@ -319,25 +319,39 @@ function secaoBots(q) {
   for (const id of nosBots.keys()) if (!(dados.bots || []).some((b) => b.id === id)) nosBots.delete(id);
   return { ids: l.map((b) => b.id), nos: l.map(cartaoBot) };
 }
-let botAberto = null, botDados = null, relogioBot = null; const pedidosAbertos = new Set();
+let botAberto = null, botDados = null, relogioBot = null; const pedidosAbertos = new Set(), abrindoPedido = new Map();   // pedido → '' enquanto abre, ou o motivo de não ter aberto
 function desenharBot() {
   $('bot-nome').textContent = botDados?.nome ?? ''; $('bot-dica').textContent = botDados?.erro ? `Não consegui ler agora: ${botDados.erro}` : 'Os últimos pedidos, do mais novo para o mais antigo. Clique para ver a resposta.';
-  const marca = JSON.stringify([botDados, [...pedidosAbertos]]); if ($('bot-lista').marca === marca || (getSelection()?.toString() && $('bot-lista').contains(getSelection().anchorNode))) return;
+  const marca = JSON.stringify([botDados, [...pedidosAbertos], [...abrindoPedido]]); if ($('bot-lista').marca === marca || (getSelection()?.toString() && $('bot-lista').contains(getSelection().anchorNode))) return;
   const rolagem = $('bot-lista').scrollTop, foco = document.activeElement?.dataset?.pedido; $('bot-lista').marca = marca;
   $('bot-lista').replaceChildren(...(botDados?.itens.length ? botDados.itens.flatMap((i) => {
     const [x, fim] = PEDIDO_ESTADO[i.estado], sim = pedidosAbertos.has(i.id), dura = i.inicio && i.fim ? Math.max(1, Math.round((i.fim - i.inicio) / 60000)) : null;
     const b = el('button', { type: 'button', className: 'f-linha' }, el('span', { className: 'e-' + x }, icone(x)), el('span', { className: sim ? '' : 'b-corta' }, i.pedido), el('span', { className: 'f-lado' }, [quandoBot(i.criado), fim, dura && `${dura} min`].filter(Boolean).join(' · ')));
     b.dataset.pedido = i.id; b.setAttribute('aria-expanded', sim); b.onclick = () => { if (sim) pedidosAbertos.delete(i.id); else pedidosAbertos.add(i.id); desenharBot(); };
-    return sim ? [b, el('div', { className: 'b-resposta' + (i.estado === 'falhou' ? ' ruim' : '') }, (i.estado === 'falhou' && i.erro) || i.resposta || i.erro || 'Ainda sem resposta.')] : [b];
+    return sim ? [b, ...(i.terminal ? [barraPedido(i)] : []), el('div', { className: 'b-resposta' + (i.estado === 'falhou' ? ' ruim' : '') }, (i.estado === 'falhou' && i.erro) || i.resposta || i.erro || 'Ainda sem resposta.')] : [b];
   }) : [el('p', { className: 'vazio' }, botDados ? 'Nenhum pedido ainda.' : 'Lendo…')]));
   $('bot-lista').scrollTop = rolagem; if (foco) $('bot-lista').querySelector(`[data-pedido="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+}
+/** Continuar o pedido num terminal da grade. Travado enquanto o bot trabalha: dois na mesma conversa se atropelam. */
+function barraPedido(i) {
+  const ocupado = i.terminal === 'ocupado', erro = abrindoPedido.get(i.id), indo = erro === '';
+  const b = el('button', { type: 'button', disabled: ocupado || indo }, icone('abrir'), indo ? 'Abrindo…' : 'Abrir no terminal');
+  b.dataset.pedido = 'abrir ' + i.id; b.onclick = () => abrirPedido(i.id);
+  return el('div', { className: 'b-abrir' }, b, el('span', { className: erro ? 'erro' : 'dica', role: 'status' }, erro || (ocupado ? 'O bot está trabalhando. Libera quando ele terminar.' : 'Continua a conversa inteira num cartão da grade. Com ela aberta, não mande pedido pelo bot: os dois escreveriam na mesma conversa.')));
+}
+async function abrirPedido(pedido) {
+  const bot = botAberto; abrindoPedido.set(pedido, ''); desenharBot();
+  try {
+    const r = await api('/api/bot-abrir', { bot, pedido }); abrindoPedido.delete(pedido);
+    if (botAberto === bot) { $('bot').close(); await esperarCartao(r.id); } else dizer('A conversa do bot está na grade.');
+  } catch (e) { abrindoPedido.set(pedido, e.message); if (botAberto === bot) desenharBot(); }
 }
 async function lerBot() {
   clearTimeout(relogioBot); const id = botAberto;
   try { const d = await api(`/api/bot?id=${encodeURIComponent(id)}`); if (id !== botAberto) return; botDados = d; desenharBot(); } catch (e) { if (id === botAberto) $('bot-dica').textContent = e.message; }
   if ($('bot').open && id === botAberto) relogioBot = setTimeout(lerBot, document.hidden ? 20000 : 5000);
 }
-function abrirBot(id) { botAberto = id; botDados = null; pedidosAbertos.clear(); $('bot').showModal(); desenharBot(); $('bot-nome').textContent = dados.bots?.find((b) => b.id === id)?.nome ?? ''; lerBot(); }
+function abrirBot(id) { botAberto = id; botDados = null; pedidosAbertos.clear(); for (const [p, e] of abrindoPedido) if (e) abrindoPedido.delete(p); $('bot').showModal(); desenharBot(); $('bot-nome').textContent = dados.bots?.find((b) => b.id === id)?.nome ?? ''; lerBot(); }
 $('bot').onclose = () => { clearTimeout(relogioBot); botAberto = null; };
 
 // ── menu do cartão: botão direito, tecla de menu ou ⋯ ────────────────────────

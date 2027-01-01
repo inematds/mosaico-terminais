@@ -88,6 +88,24 @@ export async function conversas() {
   }));
 }
 
+/** Onde está uma conversa de que só se sabe o número. Com o mesmo histórico em várias contas, `conta` vem vazia: quem escolhe é o programa de abrir, como num terminal novo. */
+export async function acharConversa(sid) {
+  const l = [];
+  for (const conta of contas()) {
+    let pastas = []; try { pastas = await fs.readdir(path.join(conta, 'projects')); } catch { continue; }
+    for (const p of pastas) { const arq = path.join(conta, 'projects', p, sid + '.jsonl'); try { l.push({ conta, p, arq: await fs.realpath(arq), em: (await fs.stat(arq)).mtimeMs }); } catch { /* não é nesta pasta */ } }
+  }
+  l.sort((a, b) => b.em - a.em);
+  for (const { conta, p, arq } of l) {
+    const f = await fs.open(arq), { buffer, bytesRead } = await f.read(Buffer.alloc(1 << 20), 0, 1 << 20, 0).finally(() => f.close());
+    for (const [, cru] of buffer.toString('utf8', 0, bytesRead).matchAll(/"cwd":("(?:[^"\\]|\\.)*")/g)) {
+      let pasta; try { pasta = JSON.parse(cru); } catch { continue; }
+      if (pastaDoTranscript(pasta) === p) return { pasta, conta, livre: l.filter((x) => x.arq === arq).length > 1 };
+    }
+  }
+  return null;
+}
+
 /** O terminal que já está abrindo esta conversa, com o Claude ainda sem se registrar: um segundo clique não abre outro. */
 async function ondeAbre(sid) {
   const [txt, lista] = await Promise.all([tmux('list-panes', '-a', '-F', '#{pane_pid} #{session_name}').catch(() => ''), sessoes()]);   // todos os painéis, também os de janela que não está na frente
@@ -103,7 +121,7 @@ export async function reabrir(c) {
   if (!contas().includes(c.conta)) throw new Aviso('A conta desta conversa não existe mais nesta máquina.');
   if (!temHistorico(c.conta, c.pasta, c.id)) throw new Aviso('O histórico desta conversa não está mais em disco.');
   if (!existsSync(c.pasta)) throw new Aviso('A pasta desta conversa não existe mais.');
-  const r = await retomar({ base: limparTitulo(c.nome) || path.basename(c.pasta), pasta: c.pasta, conta: c.conta, sid: c.id });
+  const r = await retomar({ base: limparTitulo(c.nome) || path.basename(c.pasta), pasta: c.pasta, conta: c.livre ? null : c.conta, sid: c.id });
   // abrir o terminal não prova nada: só vale quando o Claude registra a sessão
   for (const ate = Date.now() + ESPERA_VOLTA; Date.now() < ate; await espera(300)) if ((await sessoes()).some((s) => s.sessionId === c.id)) return r;
   throw new Aviso(`O Claude não confirmou a volta. Veja o motivo no terminal “${r.id.slice(2)}”, na grade. Para tentar à mão: cd ${c.pasta} && claude --resume ${c.id}`);
@@ -300,9 +318,10 @@ async function abrirNoTmux({ base, pasta, comando, ambiente = {} }) {
 /**
  * Continua uma conversa salva, na conta de antes. A conta é posta na linha, e não com -e: o tmux e o .bashrc
  * podem trazer a de outra aba. A marca impede o claude-conta.sh de trocar para a conta ativa.
+ * Sem conta (histórico comum a todas), vale a conta ativa, como num terminal novo.
  */
 const retomar = ({ base, pasta, conta, sid }) => abrirNoTmux({
-  base, pasta, comando: `unset CC_CONTA_FORCE CLAUDE_CONFIG_DIR; export CLAUDE_CONTA_AUTO=mosaico${path.basename(conta) === '.claude' ? '' : ` CLAUDE_CONFIG_DIR=${aspas(conta)}`}; ${COMANDOS.claude()} --resume ${aspas(sid)}`,
+  base, pasta, comando: `unset CC_CONTA_FORCE CLAUDE_CONFIG_DIR CLAUDE_CONTA_AUTO; ${conta ? `export CLAUDE_CONTA_AUTO=mosaico${path.basename(conta) === '.claude' ? '' : ` CLAUDE_CONFIG_DIR=${aspas(conta)}`}; ` : ''}${COMANDOS.claude()} --resume ${aspas(sid)}`,
 });
 
 /** Pasta nova direto na pasta de projetos: um nome só, sem caminho nem ponto na frente. */

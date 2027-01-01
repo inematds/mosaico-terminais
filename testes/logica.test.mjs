@@ -93,6 +93,8 @@ test('Codex: aprovação pelo título, pergunta pela tela', () => {
 
 test('pergunta numerada: 🛑 espera você; 🔵 mostra a pergunta e continua podendo fechar', () => {
   const tela = (x) => `❯ vai\n\n${x}\n\n${'─'.repeat(30)}\n❯ \n${'─'.repeat(30)}`;
+  const convite = tela('⏺ Feito.\n\n  P1: Sua resposta 1: qual título?\n  ⏸ PARO E ESPERO a resposta 1: o vídeo não sai. RESPONDA, estou esperando. Para aceitar o\n  padrão (o primeiro), digite: 1 ok\n\n  P2: Sua resposta 2: tiro?\n  ▶ CONTINUO sem a resposta 2: ficam. Responda só se quiser mudar\n\n  + Situação (17:40): terminei.');
+  assert.equal(pergunta(convite), 'qual título? ⏸ PARO E ESPERO a resposta 1: o vídeo não sai · tiro? ▶ CONTINUO sem a resposta 2: ficam');
   const azul = tela('⏺ 1 · Casos sem fonte — 🔵 CONTINUO sem esta resposta: ficam no guia,\n  com o aviso — tiro do\n  guia?\n\n  + Situação (17:40): terminei. Pode fechar o terminal.'), para = tela('⏺ Feito.\n\n  2 · Título — 🛑 PARO E ESPERO esta resposta: o vídeo não sai — qual dos dois?\n\n  - Situação (17:40): NÃO feche o terminal.');
   assert.equal(pergunta(azul), 'Casos sem fonte: tiro do guia?'); assert.equal(estadoDoTerminal({ status: 'idle', texto: azul, temSessao: true }), 'fechar');
   assert.equal(pergunta(para), 'Título: qual dos dois?'); assert.equal(estadoDoTerminal({ status: 'idle', texto: para, temSessao: true }), 'esperando');

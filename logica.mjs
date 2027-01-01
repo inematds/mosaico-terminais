@@ -71,10 +71,13 @@ export function trecho(texto, rotulo) {
   return null;
 }
 
+/** O convite do fim da linha ("RESPONDA, estou esperando…", "Responda só se quiser mudar") serve na tela do terminal; no cartão, tomaria o lugar da pergunta seguinte. */
+const semConvite = (t) => t?.replace(/\.? *(?:RESPONDA, estou esperando|Responda só se quiser mudar).*$/, '');
+
 /** Tudo o que ele perguntou na última resposta ("Sua resposta:", "Sua resposta 2:"). */
 export function pergunta(texto) {
   const resp = ultimaResposta(texto), rotulos = [...new Set(resp.match(/Sua resposta(?: \d+)?:/g) ?? [])];
-  return rotulos.map((r) => trecho(texto, r)).filter(Boolean).join(' · ').slice(0, 400)
+  return rotulos.map((r) => semConvite(trecho(texto, r))).filter(Boolean).join(' · ').slice(0, 400)
     || perguntasNumeradas(resp).map((p) => p.texto).join(' · ').slice(0, 400)
     || perguntasDoCerebro(resp).join(' · ').slice(0, 400) || trecho(texto, '🧠 precisa de você:');
 }

@@ -28,7 +28,7 @@ import { criarFechados, criarPrazos } from './fechados.mjs';
 import { lerHistoricos } from './historico.mjs';
 import { portasNoAr } from './portas.mjs';
 import { contaCodex, criarSistema, criarVigias, detalheRobo, paraLista, robos } from './fundo.mjs';
-import { Aviso, alvoDe, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, cartaoDe, chat, contas, conversaDe, conversas, encerrar, encerrarSozinho, fecharVazias, focar, instruir, mosaico, nomeDeConta, novo, ondeEsta, ouvir, pararLeitor, pastaCurta, processos, projetos, reabrir, seguraAberto, tmux, todasAsSessoes, trazer } from './fontes.mjs';
+import { Aviso, acharConversa, alvoDe, PROJETOS, SOQUETE, ambienteGrafico, ambienteTmux, cartaoDe, chat, contas, conversaDe, conversas, encerrar, encerrarSozinho, fecharVazias, focar, instruir, mosaico, nomeDeConta, novo, ondeEsta, ouvir, pararLeitor, pastaCurta, processos, projetos, reabrir, seguraAberto, tmux, todasAsSessoes, trazer } from './fontes.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const PORTA = Number(process.env.MOSAICO_PORTA || 8796);
@@ -303,6 +303,17 @@ const ACOES = {
     if (reabrindo.has(c.id)) throw new Aviso('Esta conversa já está sendo aberta.');
     reabrindo.add(c.id);
     try { const r = await reabrir(c); fechados.tirar(c.id); return r; } finally { reabrindo.delete(c.id); }
+  },
+  // a página manda só o bot e o pedido; o número da conversa sai do banco dele
+  '/api/bot-abrir': async (b) => {
+    const r = await bots.conversa(b.bot, b.pedido); if (r.erro) throw new Aviso(r.erro);
+    const ja = (await lerTerminais()).find((c) => c.sid === r.sid); if (ja) return { id: ja.id };
+    if (reabrindo.has(r.sid)) throw new Aviso('Esta conversa já está sendo aberta.');
+    reabrindo.add(r.sid);
+    try {
+      const onde = await acharConversa(r.sid); if (!onde) throw new Aviso('O histórico desta conversa não está mais em disco.');
+      return await reabrir({ id: r.sid, nome: r.nome, ...onde });
+    } finally { reabrindo.delete(r.sid); }
   },
   '/api/fechado-visto': (b) => { fechados.visto(b.id); return {}; },
   '/api/esquecer': () => { caiu.esquecer(); return {}; },

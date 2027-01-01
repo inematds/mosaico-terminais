@@ -106,6 +106,8 @@ code { font-family: var(--mono); font-size: .9em; }
 #bot .f-linha > span { overflow-wrap: anywhere; min-width: 0; }
 #bot-lista { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; overflow-anchor: none; } .b-corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .b-resposta { margin: 0 8px 12px 36px; padding: 10px 14px; border-radius: 10px; background: var(--bg2); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; } .b-resposta.ruim { color: var(--bad); }
+.b-abrir { display: flex; align-items: center; gap: 12px; margin: 2px 8px 10px 36px; } .b-abrir button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; } .b-abrir svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .b-abrir span { margin: 0; font-size: 13px; line-height: 1.4; }
+@media (max-width: 640px) { .b-abrir { flex-direction: column; align-items: stretch; gap: 6px; } .b-abrir button { min-height: 42px; justify-content: center; } }
 
 /* número fixo de cada terminal */
 .num { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--txt); color: #0c0c10; font: 700 14px/1 Sora, sans-serif; font-variant-numeric: tabular-nums; flex: none; }

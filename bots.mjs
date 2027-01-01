@@ -1,6 +1,7 @@
 // Bots na grade: um cartão para cada bot do dono, com os últimos pedidos. Só lê: abre o banco, pergunta e fecha.
 // MOSAICO_BOTS aponta um JSON: [{ id, nome, cor, banco, consulta }]. A `consulta` é um SELECT com LIMIT, os em andamento antes e o resto do mais novo para o mais antigo, com as colunas
 // id, pedido, resposta, erro, estado (fila | rodando | travado | feito | falhou | cancelado), criado, inicio e fim (em segundos).
+// Coluna opcional `sessao`: o número da conversa do Claude daquele pedido; com ela, a lista ganha Abrir no terminal.
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import { homedir } from 'node:os';
@@ -8,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const ESTADOS = new Set(['fila', 'rodando', 'travado', 'feito', 'falhou', 'cancelado']), ANDANDO = ['rodando', 'travado', 'fila'], NA_LISTA = 40, TETO = 1000, NO_CARTAO = 3, GUARDA = 5000;
 const curto = (t, n) => { const s = String(t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+/** Vai parar numa linha de comando: só letra, número, traço e sublinhado, e nunca começando com traço. */
+const sid = (s) => (/^[A-Za-z0-9][\w-]{7,63}$/.test(s ?? '') ? String(s) : null);
 const ms = (s) => (Number(s) > 0 ? Number(s) * 1000 : null);
 
 export function configBots(arquivo) {
@@ -20,13 +23,16 @@ export function configBots(arquivo) {
   } catch (e) { console.error(`MOSAICO_BOTS: ${e.message}`); return []; }
 }
 const arrumar = (r) => ({ id: String(r.id), pedido: String(r.pedido ?? '').trim() || 'pedido sem texto', resposta: String(r.resposta ?? '').trim() || null, erro: String(r.erro ?? '').trim() || null,
-  estado: ESTADOS.has(r.estado) ? r.estado : 'feito', criado: ms(r.criado), inicio: ms(r.inicio), fim: ms(r.fim) });
+  estado: ESTADOS.has(r.estado) ? r.estado : 'feito', criado: ms(r.criado), inicio: ms(r.inicio), fim: ms(r.fim), sessao: sid(r.sessao) });
 
 /** O estado do bot: o que está em andamento vence; sem nada em andamento, vale como acabou o último. */
 export function estadoDoBot(itens) {
   for (const e of ANDANDO) if (itens.some((i) => i.estado === e)) return e;
   return itens[0]?.estado === 'falhou' ? 'falhou' : 'parado';
 }
+
+/** Há trabalho nesta conversa? Pedido em andamento que ainda não diz a conversa conta também: pode ser nela. */
+const ocupada = (itens, s) => itens.some((i) => ANDANDO.includes(i.estado) && (!i.sessao || i.sessao === s));
 
 const ordenar = (l) => l.map(arrumar).sort((a, b) => b.criado - a.criado || Number(b.id) - Number(a.id) || 0);
 
@@ -66,11 +72,21 @@ export function criarBots(arquivo, { espera = 300, prazo = 10_000 } = {}) {
           itens: mostra.map((i) => ({ id: i.id, estado: i.estado, criado: i.criado, pedido: curto(i.pedido, 90) })), frase: fim ? curto((fim.estado === 'falhou' && fim.erro) || fim.resposta || fim.erro, 260) : null };
       }));
     },
-    /** A lista inteira de um bot, com pedido e resposta completos. */
+    /** A lista inteira de um bot, com pedido e resposta completos. O número da conversa não sai daqui: `terminal` diz só se dá para abrir. */
     async detalhe(id) {
       const b = bots.find((x) => x.id === id); if (!b) return null;
       const { itens, erro } = await ler(b);
-      return { id, nome: b.nome, erro: erro ?? null, itens };
+      return { id, nome: b.nome, erro: erro ?? null, itens: itens.map(({ sessao, ...i }) => ({ ...i, terminal: sessao ? (ocupada(itens, sessao) ? 'ocupado' : 'livre') : null })) };
+    },
+    /** A conversa de um pedido, conferida no banco agora, e não na leitura guardada: { sid, nome } ou { erro }. */
+    async conversa(id, pedido) {
+      const b = bots.find((x) => x.id === id); if (!b) return { erro: 'Este bot não está na configuração.' };
+      await indo.get(b.id); lidos.has(b.id) && (lidos.get(b.id).ate = 0);
+      const { itens, erro } = await ler(b), i = itens.find((x) => x.id === pedido);
+      if (erro) return { erro: `Não consegui conferir se ele está trabalhando: ${erro}` };
+      if (!i) return { erro: 'Este pedido não está mais na lista.' };
+      if (!i.sessao) return { erro: 'Este pedido não guardou a conversa.' };
+      return ocupada(itens, i.sessao) ? { erro: `${b.nome} está trabalhando agora. Abra quando ele terminar.` } : { sid: i.sessao, nome: `${b.nome} ${curto(i.pedido, 30)}` };
     },
   };
 }
