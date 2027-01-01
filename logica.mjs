@@ -89,14 +89,14 @@ export function pergunta(texto) {
  */
 export function sugestoes(texto) {
   // cada aviso começa uma linha; no meio dela, "Sua resposta 2:" ou "▶" é só texto da sugestão
-  const INICIO = /^(?:[⏺●] *)?(?:[-+!] +)?(?:P\d+: *)?(?=(?:Sua resposta \d+:|⏸\uFE0F? *PARO E ESPERO a resposta \d+:|▶\uFE0F? *CONTINUO sem a resposta \d+:))/u;
+  const INICIO = /^(?:[⏺●] *)?(?:\d+ +(?=[-+!]))?(?:[-+!] +)?(?:P\d+: *)?(?=(?:Sua resposta \d+:|⏸\uFE0F? *PARO E ESPERO a resposta \d+:|▶\uFE0F? *CONTINUO sem a resposta \d+:))/u;
   const resp = ultimaResposta(texto), avisos = resp.split('\n').map((l) => l.trim().replace(INICIO, '\0')).join(' ').split('\0').slice(1);
   const comeca = (re) => avisos.flatMap((a) => { const m = re.exec(a); return m ? [{ n: Number(m[1]), t: a.slice(m[0].length) }] : []; });
   const numeros = new Set(comeca(/^Sua resposta (\d+):/).map((x) => x.n)), paradas = comeca(/^⏸\uFE0F? *PARO E ESPERO a resposta (\d+):/u);
   if (new Set(paradas.map((p) => p.n)).size !== paradas.length) return null;      // número repetido: não dá para saber qual o "ok" responde
   const itens = paradas.flatMap(({ n, t }) => { const m = numeros.has(n) && /Para aceitar o padrão \((.+)\), digite: (\d+) ok\b/u.exec(t); return m && Number(m[2]) === n ? [{ n, texto: m[1].trim() }] : []; });
   if (!itens.length) return null;
-  const quadro = avisos.join('\n'), so = (resp.match(/PARO E\s+ESPERO/g) ?? []).length === 1 && !/^\W*Sua resposta:/mu.test(resp) && !perguntasDoCerebro(resp).length;   // outro jeito de perguntar também segura; na dúvida, a pessoa confere antes
+  const quadro = avisos.join('\n'), so = (resp.match(/PARO E\s+ESPERO/g) ?? []).length === 1 && !/^[\W\d]*Sua resposta:/mu.test(resp) && !perguntasDoCerebro(resp).length;   // outro jeito de perguntar também segura; na dúvida, a pessoa confere antes
   return { itens, sozinha: so && !numeros.has(0) && numeros.size === Math.max(...numeros), quadro };
 }
 
