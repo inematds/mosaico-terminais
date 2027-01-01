@@ -111,6 +111,9 @@ test('a sugestão que dá para aceitar: inteira, do número certo, e sozinha só
   assert.deepEqual(s(p(1, 'parado. RESPONDA, estou esperando'), p(2, padrao(2, 'b'))), { itens: [{ n: 2, texto: 'b' }], sozinha: false });   // a 1 só a pessoa sabe
   assert.equal(s(p(2, padrao(2, 'b'))).sozinha, false); assert.equal(s('  ⏸ PARO E ESPERO a resposta 1: parado', p(2, padrao(2, 'b'))).sozinha, false);   // a 1 rolou para fora da tela, inteira ou pela metade
   assert.equal(s(p(1, padrao(1, 'usar ▶ e `arquivo  novo.txt` no ⏸'))).itens[0].texto, 'usar ▶ e `arquivo  novo.txt` no ⏸');
+  assert.equal(s(p(1, padrao(1, 'use Sua resposta 2: assim'))).itens[0].texto, 'use Sua resposta 2: assim');
+  for (const mais of ['  ⏸ PARO E ESPERO esta resposta: outra pergunta', '  2 · Título — 🛑 PARO E ESPERO esta resposta: parado — qual?', '  Sua resposta: pode?', '  🧠 precisa de você: libero o crédito?']) assert.equal(s(p(1, padrao(1, 'a')), mais).sozinha, false, mais);   // outra pergunta, escrita de outro jeito
+  assert.equal(s(p(1, padrao(1, 'a')), '  Sua resposta 999999999999: x?').sozinha, false);                                   // número absurdo não derruba a grade
   assert.equal(s(p(1, padrao(2, 'a'))), null); assert.equal(s(p(1, 'parado')), null); assert.equal(s(segue(1)), null);      // número trocado, sem sugestão, ou que continua
   assert.equal(s(p(1, padrao(1, 'a')), p(1, padrao(1, 'b'))), null);                                                        // número repetido
   assert.equal(s('  Exemplo: ⏸ PARO E ESPERO a resposta 3: x. Para aceitar o padrão (y), digite: 3 ok'), null);              // sem a pergunta

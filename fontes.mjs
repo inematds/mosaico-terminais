@@ -373,7 +373,7 @@ export async function instruir(id, sid, pedido, { soParado = false, confere } = 
   if (soParado && c.estado === 'trabalhando') throw new Aviso('Espere a resposta terminar para salvar o contexto.');
   confere?.(c);
   // o processo desta conversa ainda é o deste painel?
-  const vivo = async () => (await tmux('display-message', '-p', '-t', painel.alvo, '#{pane_pid}')).trim() === String(painel.pid) && !!sessaoDoPainel(painel, [sessao]);
+  const vivo = async () => (await tmux('display-message', '-p', '-t', painel.alvo, '#{pane_pid}')).trim() === String(painel.pid) && !!sessaoDoPainel(painel, [sessao]) && (!confere || (confere((await mosaico()).cartoes.find((x) => x.id === id)), true));
   await escrever(tmux, painel.alvo, texto, (m) => { throw new Aviso(m); }, vivo);
   return {};
 }

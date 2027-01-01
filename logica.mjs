@@ -88,14 +88,16 @@ export function pergunta(texto) {
  * `quadro`: as perguntas inteiras, para saber se ainda são as que a pessoa leu.
  */
 export function sugestoes(texto) {
-  const resp = ultimaResposta(texto).split('\n').map((l) => l.trim()).join(' '), SINAL = '⏸\\uFE0F? *PARO E ESPERO a resposta \\d+:|▶\\uFE0F? *CONTINUO sem a resposta \\d+:|Sua resposta \\d+:';
-  const numeros = new Set([...resp.matchAll(/Sua resposta (\d+):/g)].map((m) => Number(m[1])));
-  const paradas = [...resp.matchAll(new RegExp(`⏸\\uFE0F? *PARO E ESPERO a resposta (\\d+):((?:(?!${SINAL}).)*)`, 'gu'))].map(([, n, t]) => ({ n: Number(n), t }));
+  // cada aviso começa uma linha; no meio dela, "Sua resposta 2:" ou "▶" é só texto da sugestão
+  const INICIO = /^(?:[⏺●] *)?(?:[-+!] +)?(?:P\d+: *)?(?=(?:Sua resposta \d+:|⏸\uFE0F? *PARO E ESPERO a resposta \d+:|▶\uFE0F? *CONTINUO sem a resposta \d+:))/u;
+  const avisos = ultimaResposta(texto).split('\n').map((l) => l.trim().replace(INICIO, '\0')).join(' ').split('\0').slice(1);
+  const comeca = (re) => avisos.flatMap((a) => { const m = re.exec(a); return m ? [{ n: Number(m[1]), t: a.slice(m[0].length) }] : []; });
+  const numeros = new Set(comeca(/^Sua resposta (\d+):/).map((x) => x.n)), paradas = comeca(/^⏸\uFE0F? *PARO E ESPERO a resposta (\d+):/u);
   if (new Set(paradas.map((p) => p.n)).size !== paradas.length) return null;      // número repetido: não dá para saber qual o "ok" responde
   const itens = paradas.flatMap(({ n, t }) => { const m = numeros.has(n) && /Para aceitar o padrão \((.+)\), digite: (\d+) ok\b/u.exec(t); return m && Number(m[2]) === n ? [{ n, texto: m[1].trim() }] : []; });
   if (!itens.length) return null;
-  const todas = Array.from({ length: Math.max(...numeros) }, (_, k) => k + 1).every((n) => numeros.has(n));
-  return { itens, sozinha: paradas.length === 1 && todas, quadro: resp.slice(resp.search(new RegExp(SINAL, 'u'))) };
+  const quadro = avisos.join('\n'), outras = (ultimaResposta(texto).match(/PARO E\s+ESPERO|Sua resposta:|🧠 precisa de você:[^\n]*\?/gu) ?? []).length;   // outro jeito de perguntar também segura
+  return { itens, sozinha: outras === 1 && !numeros.has(0) && numeros.size === Math.max(...numeros), quadro };
 }
 
 /** Linha de tela sem recuo nem o número de linha do bloco diff; número do próprio texto ("16.000") fica. */

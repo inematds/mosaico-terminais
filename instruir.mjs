@@ -41,6 +41,7 @@ export async function escrever(tmux, alvo, texto, erro, vivo = () => true) {
     const caixa = await ler();
     if (!caixa) erro('A tela mudou antes do envio, então não enviei. Abra o terminal e confira.');
     if (!ehOPedido(caixa, texto)) erro('Há mais texto na linha de digitar além da instrução, então não enviei. Abra o terminal e confira.');
+    if (!await Promise.resolve(vivo()).catch(() => false)) erro('A conversa mudou antes do Enter, então não enviei. O texto ficou escrito no terminal: abra e confira.');
     await tmux('send-keys', '-t', alvo, 'Enter');
     if (!await ate((x) => !x, 4000)) erro('O texto está escrito no terminal, mas não consegui confirmar o envio. Abra e confira.');
   } finally { emUso.delete(alvo); }
