@@ -598,7 +598,7 @@ const acharCartao = (id) => dados.cartoes.find((c) => c.id === id) || dados.apps
 function abrir(id) {
   if (aberto === id || (SOLTO && id !== SOLTO)) return;
   if (fora.has(id)) return abrirJanela(id);
-  fecharMenu(); fecharPalco(); aberto = id; $('cheio').hidden = false;       // o menu era do terminal anterior lugarDaFala();
+  fecharMenu(); fecharPalco(); aberto = id; $('cheio').hidden = false; lugarDaFala();
   if (location.hash !== '#' + encodeURIComponent(id)) history[location.hash ? 'replaceState' : 'pushState'](null, '', '#' + encodeURIComponent(id));
   atualizarFoco();
 }
