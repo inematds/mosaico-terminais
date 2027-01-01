@@ -640,7 +640,7 @@ function atualizarFoco() {
     $('trilho').scrollTop = rolagem;
     if (trocou) $('trilho').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });   // só ao abrir outro
   }
-  if (!c) { if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
+  if (!c) { if (menuAberto?.id === aberto) fecharMenu(); if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
   $('foco-ajuda').hidden = !c.app;                           // no terminal, a Ajuda está em Mais
   if (c.app) return focoApp(c);
   if (SOLTO) document.title = `${c.numero} · ${c.nome}`;
