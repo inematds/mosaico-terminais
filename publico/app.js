@@ -393,7 +393,7 @@ function fecharMenu(voltarFoco) {
  */
 function acoesDoMenu(c) {
   const longe = fora.has(c.id), claude = c.tipo === 'tmux' && c.sid, semClaude = c.tipo === 'tmux' ? 'Sem Claude aberto neste terminal' : 'Só no terminal completo';
-  const dentro = aberto === c.id, naBarra = dentro && !matchMedia('(max-width: 760px)').matches, toque = matchMedia('(pointer: coarse)').matches, agora = () => acharCartao(c.id) || c;
+  const dentro = aberto === c.id, naBarra = dentro && !!$('foco-acoes').querySelector('.so-largo')?.offsetParent, toque = matchMedia('(pointer: coarse)').matches, agora = () => acharCartao(c.id) || c;
   const ocupado = c.estado === 'trabalhando' && 'Espere a resposta terminar', chat = c.tipo === 'tmux' && ehChat(c);
   return [
     [null, !dentro && (longe ? ['janela', 'Trazer de volta', () => trazerDeVolta(c.id)] : ['abrir', 'Abrir', () => abrir(c.id)]),
@@ -464,7 +464,8 @@ addEventListener('keydown', (e) => {
   if (!menuAberto) return;
   const l = [...menuAberto.n.querySelectorAll('[role=menuitem]')], i = l.indexOf(document.activeElement);
   const para = { ArrowDown: (i + 1) % l.length, ArrowUp: (i - 1 + l.length) % l.length, Home: 0, End: l.length - 1 }[e.key];
-  if (para !== undefined) l[para].focus(); else if (e.key === 'Escape' || e.key === 'Tab') fecharMenu(true); else return;
+  if (para !== undefined) l[para].focus(); else if (e.key === 'Tab') return fecharMenu(true);          // volta ao botão, e o Tab segue dali para o vizinho
+  else if (e.key === 'Escape') fecharMenu(true); else return;
   e.preventDefault(); e.stopPropagation();
 }, true);
 
@@ -597,7 +598,7 @@ const acharCartao = (id) => dados.cartoes.find((c) => c.id === id) || dados.apps
 function abrir(id) {
   if (aberto === id || (SOLTO && id !== SOLTO)) return;
   if (fora.has(id)) return abrirJanela(id);
-  fecharPalco(); aberto = id; $('cheio').hidden = false; lugarDaFala();
+  fecharMenu(); fecharPalco(); aberto = id; $('cheio').hidden = false;       // o menu era do terminal anterior lugarDaFala();
   if (location.hash !== '#' + encodeURIComponent(id)) history[location.hash ? 'replaceState' : 'pushState'](null, '', '#' + encodeURIComponent(id));
   atualizarFoco();
 }
@@ -605,7 +606,7 @@ function fecharPalco() { palco?.fechar(); palco = null; $('palco').replaceChildr
 function fecharFoco() {
   if (SOLTO) return sairSolto();
   if (!aberto) return;
-  const id = aberto; aberto = null; fecharPalco(); $('cheio').hidden = true; lugarDaFala();
+  const id = aberto; aberto = null; fecharMenu(); fecharPalco(); $('cheio').hidden = true; lugarDaFala();
   if (location.hash) history.replaceState(null, '', location.pathname);
   (nos.get(id) || nosApps.get(id))?.focus({ preventScroll: true }); fotografar();
 }
@@ -640,8 +641,8 @@ function atualizarFoco() {
     $('trilho').scrollTop = rolagem;
     if (trocou) $('trilho').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });   // só ao abrir outro
   }
+  $('foco-ajuda').hidden = !!c && !c.app; $('foco-topo').classList.toggle('com-app', !!c?.app);      // no terminal, a Ajuda está em Mais
   if (!c) { if (menuAberto?.id === aberto) fecharMenu(); if (!palco) espelho(null); $('foco-acoes').replaceChildren(); $('foco-estado').replaceChildren('Fechado'); $('foco-pergunta').hidden = true; return; }
-  $('foco-ajuda').hidden = !c.app;                           // no terminal, a Ajuda está em Mais
   if (c.app) return focoApp(c);
   if (SOLTO) document.title = `${c.numero} · ${c.nome}`;
   $('foco-estado').replaceChildren(selo(c.estado));

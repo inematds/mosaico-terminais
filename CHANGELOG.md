@@ -1,5 +1,5 @@
 ## 1.40.23 (01/01/2027)
-**Menus do terminal reorganizados.** A barra de quem está com um terminal aberto tinha 13 botões em duas linhas; agora é uma linha: ← Todos, ☰, OK, Falar, Ouvir (Resumo ou Terminei) e **⋯ Mais**. Em Mais está o resto, por assunto: Conversa, Arquivos, Organizar, Tela e, sozinho no fim, Encerrar. É o mesmo menu do botão direito no cartão, que ganhou Nome do projeto e Cor. No celular ficam ← Todos, OK e Mais, sem arrastar a barra para o lado.
+**Menus do terminal reorganizados.** A barra de quem está com um terminal aberto tinha 13 botões em duas linhas; agora é uma linha: ← Todos, ☰, OK, Falar, Ouvir (Resumo ou Terminei) e **⋯ Mais**. Em Mais está o resto, por assunto: Conversa, Arquivos, Organizar, Tela e, sozinho no fim, Encerrar. É o mesmo menu do botão direito no cartão, que ganhou Nome do projeto e Cor. No celular ficam ← Todos, OK (no chat, Salvar) e Mais, sem arrastar a barra para o lado.
 
 ## 1.39.23 (01/01/2027)
 **Aceitar sugestão**, no cartão de quem parou com uma pergunta e deixou uma sugestão: o texto dela aparece inteiro, e um clique responde `1 ok` no terminal. Antes de enviar, o Mosaico lê a tela de novo: se a pergunta mudou, não envia. Com mais de uma pergunta, ou pelo menu do cartão, a resposta vem escrita em Enviar instrução, para conferir.

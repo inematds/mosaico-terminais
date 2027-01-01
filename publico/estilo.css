@@ -213,9 +213,12 @@ button.f-linha:hover { background: var(--bg2); } .f-linha > span:first-child { p
 .mini small { grid-column: 2; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #foco { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #foco-topo { display: flex; align-items: center; gap: 14px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
-.foco-nome { min-width: 0; flex: 1; } .foco-nome h2 { font-size: 15px; } .foco-nome h2, .foco-nome p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foco-nome { min-width: 0; flex: 1 1 0; }
+@media (min-width: 761px) { .foco-nome { min-width: 150px; } }   /* faltou espaço: cortam os dados ao lado, não o nome nem os botões */
+@media (min-width: 761px) and (max-width: 1000px) { #cheio:not(.sem-trilho) :is(#foco-estado, .so-largo) { display: none !important; } }   /* com a lista aberta, o estado está nela; Falar e Ouvir vão para Mais */
+ .foco-nome h2 { font-size: 15px; } .foco-nome h2, .foco-nome p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .foco-nome p { font-size: 13px; color: var(--mut); }
-#foco-info { display: flex; gap: 14px; font-size: 13px; color: var(--mut); white-space: nowrap; align-items: center; }
+#foco-info { display: flex; flex: 0 1 auto; min-width: 0; overflow: hidden; gap: 14px; font-size: 13px; color: var(--mut); white-space: nowrap; align-items: center; }
 #foco-acoes { display: flex; gap: 8px; flex: none; } #foco-topo button { white-space: nowrap; flex: none; }
 body.solto #trilho, body.solto #voltar, body.solto #ver-trilho { display: none; }
 @media (pointer: coarse) { body:not(.solto) .b-janela { display: none; } }
@@ -292,6 +295,7 @@ dialog h2 { font-size: 18px; margin-bottom: 14px; }
   .t-l .c-ativo { grid-area: 2 / 2 / auto / 5; } .t-l .c-avisos { grid-area: 3 / 2; margin-top: 5px; } .t-l .c-quando { grid-area: 1 / 4; } .t-l .c-sep { grid-area: 3 / 3 / auto / 5; justify-self: end; margin-top: 5px; } .t-l .c-proj, .t-l .ctx { display: none; }
   #grade { padding: 0 14px 32px; } #cotas { padding: 10px 14px 0; }
   #trilho, #foco-estado, #ver-trilho { display: none; } #foco-topo { gap: 8px; padding: 8px 10px; } .so-largo { display: none !important; }
+  #foco-topo.com-app { flex-wrap: wrap; } .com-app #foco-acoes { width: 100%; overflow-x: auto; order: 2; }
   .ajuda-texto dl { grid-template-columns: 1fr; gap: 2px; } .ajuda-texto dd { margin-bottom: 10px; }
   #campos { grid-template-columns: 1fr; } .cor-linha { flex-direction: column; align-items: flex-start; }
   #fundo { padding: 14px; } .fundo-topo { flex-wrap: wrap; } .fundo-topo input { order: 3; width: 100%; } .f-linha { grid-template-columns: 16px minmax(0, 1fr); } .f-lado { grid-column: 2; white-space: normal; } .f-detalhe { padding-left: 8px; }
