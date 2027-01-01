@@ -1,5 +1,5 @@
 ## 1.37.23 (01/01/2027)
-**Bots na grade:** um cartão para cada bot, no topo, com o estado (trabalhando, na fila, travado, o último falhou), os três pedidos mais recentes e a última resposta. Clicar abre a lista com os pedidos e as respostas inteiras. O que está rodando não some atrás de pedidos mais novos, e o cartão fica lá depois que o trabalho termina. Os bots são do dono: `MOSAICO_BOTS` aponta um JSON com o banco de cada um e a consulta, e o Mosaico só lê. Sem ele, nada aparece. Precisa do Node 22.13 ou mais novo.
+**Bots na grade:** um cartão para cada bot, no topo, com o estado (trabalhando, na fila, travado, o último falhou), os três pedidos mais recentes e a última resposta. Clicar abre a lista com os pedidos e as respostas inteiras. O que está rodando não some atrás de pedidos mais novos, e a leitura é feita fora do painel, com prazo, para não segurar os terminais. O cartão fica lá depois que o trabalho termina. Os bots são do dono: `MOSAICO_BOTS` aponta um JSON com o banco de cada um e a consulta, e o Mosaico só lê. Sem ele, nada aparece. Precisa do Node 22.13 ou mais novo.
 
 ## 1.35.23 (01/01/2027)
 **Abrir o x3** e **Abrir o x4** levam aos painéis da VPS6, onde eles passaram a rodar. Neste computador, pelas portas de sempre; de outro aparelho, os dois pelo ccc, com o login dele.

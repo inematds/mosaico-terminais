@@ -282,7 +282,7 @@ function cartao(c, copia) {
   return n;
 }
 // ── bots: um cartão para cada um, no topo da grade. Não são terminais: não têm número, ordem nem menu ──
-const BOT_ESTADO = { rodando: ['trabalhando', 'Trabalhando'], fila: ['depois', 'Na fila'], travado: ['erro', 'Travado'], falhou: ['erro', 'O último falhou'], parado: ['parado', 'Sem trabalho agora'], 'sem-leitura': ['erro', 'Não consegui ler'] };
+const BOT_ESTADO = { rodando: ['trabalhando', 'Trabalhando'], fila: ['depois', 'Na fila'], travado: ['erro', 'Travado'], falhou: ['erro', 'O último falhou'], parado: ['parado', 'Sem trabalho agora'], 'sem-leitura': ['erro', 'Não consegui ler'], lendo: ['depois', 'Lendo…'] };
 const PEDIDO_ESTADO = { rodando: ['trabalhando', 'trabalhando'], fila: ['depois', 'na fila'], travado: ['erro', 'travado'], falhou: ['erro', 'falhou'], feito: ['parado', 'terminou'], cancelado: ['livre', 'cancelado'] };
 const nosBots = new Map();
 /** Hora se foi hoje; senão, o dia. */

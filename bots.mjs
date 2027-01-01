@@ -1,10 +1,12 @@
 // Bots na grade: um cartão para cada bot do dono, com os últimos pedidos. Só lê: abre o banco, pergunta e fecha.
 // MOSAICO_BOTS aponta um JSON: [{ id, nome, cor, banco, consulta }]. A `consulta` é um SELECT com LIMIT, os em andamento antes e o resto do mais novo para o mais antigo, com as colunas
 // id, pedido, resposta, erro, estado (fila | rodando | travado | feito | falhou | cancelado), criado, inicio e fim (em segundos).
+import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
-const ESTADOS = new Set(['fila', 'rodando', 'travado', 'feito', 'falhou', 'cancelado']), ANDANDO = ['rodando', 'travado', 'fila'], NA_LISTA = 40, TETO = 200, NO_CARTAO = 3, GUARDA = 5000;
+const ESTADOS = new Set(['fila', 'rodando', 'travado', 'feito', 'falhou', 'cancelado']), ANDANDO = ['rodando', 'travado', 'fila'], NA_LISTA = 40, TETO = 1000, NO_CARTAO = 3, GUARDA = 5000;
 const curto = (t, n) => { const s = String(t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const ms = (s) => (Number(s) > 0 ? Number(s) * 1000 : null);
 
@@ -20,46 +22,47 @@ export function configBots(arquivo) {
 const arrumar = (r) => ({ id: String(r.id), pedido: String(r.pedido ?? '').trim() || 'pedido sem texto', resposta: String(r.resposta ?? '').trim() || null, erro: String(r.erro ?? '').trim() || null,
   estado: ESTADOS.has(r.estado) ? r.estado : 'feito', criado: ms(r.criado), inicio: ms(r.inicio), fim: ms(r.fim) });
 
-/** Os em andamento ficam todos; dos outros, os mais novos. Lê linha a linha e para no teto: a consulta é do dono e pode vir sem LIMIT. */
-function colher(linhas) {
-  const l = []; let n = 0, prontos = 0;
-  for (const r of linhas) { const i = arrumar(r); if (ANDANDO.includes(i.estado) || prontos++ < NA_LISTA) l.push(i); if (++n >= TETO) break; }
-  return l.sort((a, b) => b.criado - a.criado || Number(b.id) - Number(a.id) || 0);
-}
-const inteiro = (t, n) => (t && t.length > n ? `${t.slice(0, n)}\n\n[cortado aqui: o texto tem ${t.length} letras]` : t);
-
 /** O estado do bot: o que está em andamento vence; sem nada em andamento, vale como acabou o último. */
 export function estadoDoBot(itens) {
   for (const e of ANDANDO) if (itens.some((i) => i.estado === e)) return e;
   return itens[0]?.estado === 'falhou' ? 'falhou' : 'parado';
 }
 
-export function criarBots(arquivo) {
-  const bots = configBots(arquivo), lidos = new Map();
-  let Banco;
-  async function ler(b) {
+const ordenar = (l) => l.map(arrumar).sort((a, b) => b.criado - a.criado || Number(b.id) - Number(a.id) || 0);
+
+/** `espera`: quanto o cartão aguarda uma leitura antes de seguir com a anterior. `prazo`: quando a leitura é abandonada. */
+export function criarBots(arquivo, { espera = 300, prazo = 10_000 } = {}) {
+  const bots = configBots(arquivo), lidos = new Map(), indo = new Map(), leitores = new Map();
+  const soltar = (b) => { leitores.get(b.id)?.kill('SIGKILL'); leitores.delete(b.id); };
+  const perguntar = (b) => new Promise((ok) => {
+    let w = leitores.get(b.id);
+    if (!w) { w = fork(fileURLToPath(new URL('./bots-leitor.mjs', import.meta.url)), { execArgv: ['--no-warnings'], stdio: ['ignore', 'ignore', 'ignore', 'ipc'] }); w.unref(); w.channel.unref(); leitores.set(b.id, w); }
+    const fim = (r, solta) => { clearTimeout(t); w.removeAllListeners(); if (solta) { w.on('error', () => {}); soltar(b); } ok(r); };
+    const t = setTimeout(() => fim({ erro: `a consulta passou de ${Math.round(prazo / 1000)} s` }, true), prazo);
+    w.once('message', (r) => fim(r)).once('error', (e) => fim({ erro: e.message }, true)).once('exit', () => fim({ erro: 'a leitura parou no meio' }, true));
+    w.send({ banco: b.banco, consulta: b.consulta, naLista: NA_LISTA, teto: TETO }, (e) => e && fim({ erro: e.message }, true));
+  });
+  /** Uma leitura por vez para cada bot; quem chega no meio espera a mesma. */
+  function ler(b) {
     const antes = lidos.get(b.id);
-    if (antes && Date.now() < antes.ate) return antes;
-    const t = performance.now(); let novo;
-    try {
-      Banco ??= (await import('node:sqlite')).DatabaseSync;
-      if (!fs.existsSync(b.banco)) throw new Error('o banco dele não está no lugar');
-      const d = new Banco(b.banco, { readOnly: true, timeout: 200 });
-      try { novo = { itens: colher(d.prepare(b.consulta).iterate()) }; } finally { d.close(); }
-    } catch (e) { novo = { itens: antes?.itens ?? [], erro: curto(e.message, 160) }; }
-    novo.ate = Date.now() + Math.max(GUARDA, (performance.now() - t) * 100);      // a leitura segura o painel: consulta pesada é feita menos vezes
-    lidos.set(b.id, novo);
-    return novo;
+    if (antes && Date.now() < antes.ate) return Promise.resolve(antes);
+    if (!indo.has(b.id)) indo.set(b.id, (async () => {
+      const t = performance.now(), r = await perguntar(b), novo = r.erro ? { itens: antes?.itens ?? [], erro: curto(r.erro, 160) } : { itens: ordenar(r.linhas) };
+      novo.ate = Date.now() + Math.max(GUARDA, (performance.now() - t) * 10);      // consulta pesada é feita menos vezes
+      lidos.set(b.id, novo); indo.delete(b.id); return novo;
+    })());
+    return indo.get(b.id);
   }
+  const semEsperar = (b) => { let t; return Promise.race([ler(b), new Promise((ok) => { t = setTimeout(() => ok(lidos.get(b.id) ?? { itens: [], lendo: true }), espera); })]).finally(() => clearTimeout(t)); };
   return {
     /** O que vai no cartão: pouco texto, porque segue no retrato de todo aparelho. */
     async cartoes(agora = Date.now()) {
       const dia = new Date(agora).setHours(0, 0, 0, 0);
       return Promise.all(bots.map(async (b) => {
-        const { itens, erro } = await ler(b), conta = (e) => itens.filter((i) => i.estado === e).length, u = itens[0];
+        const { itens, erro, lendo } = await semEsperar(b), conta = (e) => itens.filter((i) => i.estado === e).length, u = itens[0];
         // o que roda vem antes da fila, e a fila antes do que acabou; na tela, o mais antigo em cima
         const fim = itens.find((i) => !ANDANDO.includes(i.estado) && (i.resposta || i.erro)), peso = (i) => (ANDANDO.includes(i.estado) ? ANDANDO.indexOf(i.estado) : ANDANDO.length), mostra = [...itens].sort((x, y) => peso(x) - peso(y)).slice(0, NO_CARTAO).sort((x, y) => x.criado - y.criado);
-        return { id: b.id, nome: b.nome, cor: b.cor, estado: erro ? 'sem-leitura' : estadoDoBot(itens), erro: erro ?? null, rodando: conta('rodando'), fila: conta('fila'), hoje: itens.filter((i) => i.criado >= dia).length, ultimo: u?.criado ?? null,
+        return { id: b.id, nome: b.nome, cor: b.cor, estado: erro ? 'sem-leitura' : lendo ? 'lendo' : estadoDoBot(itens), erro: erro ?? null, rodando: conta('rodando'), fila: conta('fila'), hoje: itens.filter((i) => i.criado >= dia).length, ultimo: u?.criado ?? null,
           itens: mostra.map((i) => ({ id: i.id, estado: i.estado, criado: i.criado, pedido: curto(i.pedido, 90) })), frase: fim ? curto((fim.estado === 'falhou' && fim.erro) || fim.resposta || fim.erro, 260) : null };
       }));
     },
@@ -67,7 +70,7 @@ export function criarBots(arquivo) {
     async detalhe(id) {
       const b = bots.find((x) => x.id === id); if (!b) return null;
       const { itens, erro } = await ler(b);
-      return { id, nome: b.nome, erro: erro ?? null, itens: itens.map((i) => ({ ...i, pedido: inteiro(i.pedido, 20000), resposta: inteiro(i.resposta, 60000), erro: inteiro(i.erro, 20000) })) };
+      return { id, nome: b.nome, erro: erro ?? null, itens };
     },
   };
 }
