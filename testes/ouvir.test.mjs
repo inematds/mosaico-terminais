@@ -27,6 +27,13 @@ test('duas partes: o texto de um lado, os avisos do outro; código e tabela só 
   assert.deepEqual(p.terminei, ['Terminei: o botão', 'Próximo: testar', 'Sua resposta: pode? Sem resposta, assumo: não.', 'sozinho: nada', 'Situação: pronto.']);
   assert.deepEqual(partes('```diff\n- velho\n+ novo\n```').terminei, []);               // diff de código não é aviso
 });
+test('avisos em blocos: a pergunta P1, o destino em azul e a Situação com hora são falados', () => {
+  const p = partes('Fiz.\n\n```diff\n- Terminei: o guia\n```\n```bat\nP1: Sua resposta 1: qual título?\n```\n`⏸ PARO E ESPERO a resposta 1: o vídeo`\n\n```bat\nP2: Sua resposta 2: tiro os casos?\n```\n`▶ CONTINUO sem a resposta 2: ficam`\n\n```diff\n+ Próximo: publicar\n```\n`🧠 precisa de você: resposta 1`\n```diff\n! Situação (17:40): NÃO feche\n```');
+  assert.deepEqual(p.resumo, ['Fiz.']);
+  assert.deepEqual(p.terminei, ['Terminei: o guia', 'Sua resposta 1: qual título?', 'PARO E ESPERO a resposta 1: o vídeo', 'Sua resposta 2: tiro os casos?', 'CONTINUO sem a resposta 2: ficam', 'Próximo: publicar', 'precisa de você: resposta 1', 'Situação (17:40): NÃO feche']);
+  assert.deepEqual(anunciar(p.terminei).at(-1), ['Situação (17:40):', 'NÃO feche']);
+  assert.deepEqual(partes('```bat\necho oi\n```'), { resumo: ['Há um código na tela.'], terminei: [] });
+});
 test('sem bloco (Codex, na tela): o aviso quebrado em duas linhas fica inteiro', () => {
   const p = partes('• Fiz a troca.\n\n  - Terminei: a página com\n    o menu novo\n  + Situação: pronto.\n\n  Fim.');
   assert.deepEqual(p.terminei, ['Terminei: a página com o menu novo', 'Situação: pronto.']); assert.deepEqual(p.resumo, ['Fiz a troca.', 'Fim.']);

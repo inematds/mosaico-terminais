@@ -54,13 +54,13 @@ export function aDaTela(mensagens, tela) { const l = [...new Set(mensagens.filte
 /** Só com a tela do Codex: sem o rodapé dele. */
 export const semRodape = (resposta) => resposta.split('\n').filter((l) => !/^[\s─•]*Worked for \d/.test(l)).join('\n');
 
-const AVISO = /^\s*(?:\d+\s+)?(?:[-+!*•]\s+)?(?:\*\*)?(?:Terminei|Falhou|Próximo|Situação|Pendências|Sua resposta(?: \d+)?|⚙️?\s*sozinho|📱\s*no bot|🖥️?\s*no terminal|🧠\s*precisa de você)(?:\*\*)?\s*:/u;
+const AVISO = /^\s*(?:\d+\s+)?(?:[-+!*•]\s+)?(?:P\d+:\s+)?(?:\*\*|`)?(?:Terminei|Falhou|Próximo|Situação(?: \(\d{1,2}:\d{2}\))?|Pendências|Sua resposta(?: \d+)?|⚙️?\s*sozinho|📱\s*no bot|🖥️?\s*no terminal|🧠\s*precisa de você|⏸️?\s*PARO E ESPERO a resposta \d+|▶️?\s*CONTINUO sem a resposta \d+)(?:\*\*)?\s*:/u;
 
 /** Uma linha como se fala: sem marcação, emoji, endereço nem caminho comprido. */
 export function limparLinha(l) {
   // tamanhos com limite: numa linha enorme, uma busca sem fim seguraria o painel inteiro
   return l
-    .replace(/^\s*(?:#{1,6}|>|[-+*•!]|\[[ x]\])\s+/i, '').replace(/^\[[ x]\]\s+/i, '')
+    .replace(/^\s*P\d+:\s+(?=Sua resposta)/, '').replace(/^\s*(?:#{1,6}|>|[-+*•!]|\[[ x]\])\s+/i, '').replace(/^\[[ x]\]\s+/i, '')
     .replace(/!\[[^\][]{0,300}\]\([^()\s]{0,2000}\)/g, '').replace(/\[([^\][]{0,300})\]\([^()\s]{0,2000}\)/g, '$1').replace(/<\/?[a-z][^<>]{0,500}>/gi, (c) => (/^<https?:/i.test(c) ? c : ' '))
     .replace(/<?https?:\/\/[^\s)>\]]{0,2000}[^\s)>\].,;:!?]>?/g, 'link')
     .replace(/(?<![\w/.~])(?:~|\.{1,2})?(?:\/[\p{L}\p{N}_.@-]{1,120}){2,40}\/?/gu, (c) => c.replace(/\/$/, '').split('/').at(-1))      // /home/eu/projetos/x → x
@@ -85,14 +85,14 @@ export function partes(texto) {
     if (titulo) aberta = null;
   };
   const fecharBloco = () => {
-    // só o bloco ```diff traz avisos; o resto é código, mesmo que tenha "Terminei:" de exemplo
+    // só os blocos ```diff e ```bat (a pergunta "P1: Sua resposta 1:") trazem avisos; o resto é código, mesmo que tenha "Terminei:" de exemplo
     if (bloco.diff && bloco.linhas.some((l) => AVISO.test(l))) { for (const l of bloco.linhas) { if (l.trim() && !/^@@/.test(l)) { if (AVISO.test(l) || !terminei.length || /^[-+!]\s/.test(l)) terminei.push(limparLinha(l)); else terminei[terminei.length - 1] += ' ' + limparLinha(l); } } } else if (bloco.linhas.some((l) => l.trim())) resumo.push('Há um código na tela.');
     bloco = null; aberta = null;
   };
   for (const l of texto.split('\n')) {
     const cerca = /^\s*(`{3,}|~{3,})/.exec(l)?.[1];
     if (bloco) { if (cerca && cerca[0] === bloco.cerca[0] && cerca.length >= bloco.cerca.length) fecharBloco(); else bloco.linhas.push(l); continue; }
-    if (cerca) { bloco = { cerca, diff: /^\s*[`~]+\s*diff\s*$/.test(l), linhas: [] }; tabela = false; continue; }
+    if (cerca) { bloco = { cerca, diff: /^\s*[`~]+\s*(?:diff|bat)\s*$/.test(l), linhas: [] }; tabela = false; continue; }
     if (/^\s*\|.*\|\s*$/.test(l)) { if (!tabela) resumo.push('Há uma tabela na tela.'); tabela = true; aberta = null; continue; }
     tabela = false;
     if (/^\s*(?:[-*_─]\s*){3,}$/.test(l)) { aberta = null; continue; }
@@ -107,7 +107,7 @@ const NOMES = { sozinho: 'Roda sozinho', 'no bot': 'No bot', 'no terminal': 'No 
 export function anunciar(avisos) {
   let antes = null;
   return avisos.map((l) => {
-    const m = /^(Terminei|Falhou|Próximo|Situação|Pendências|Sua resposta(?: \d+)?|sozinho|no bot|no terminal|precisa de você)\s*:\s*(.*)$/u.exec(l);
+    const m = /^(Terminei|Falhou|Próximo|Situação(?: \(\d{1,2}:\d{2}\))?|Pendências|Sua resposta(?: \d+)?|sozinho|no bot|no terminal|precisa de você)\s*:\s*(.*)$/u.exec(l);
     if (!m) return [l];
     const acao = NOMES[m[1]] ?? m[1], nova = acao !== antes; antes = acao;
     return [nova && `${acao}:`, m[2]].filter(Boolean);

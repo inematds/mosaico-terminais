@@ -3,7 +3,7 @@
 
 **Fechados**, na linha das cotas, mostra as conversas do Claude que fecharam: quem fechou (você, o automático ou por fora), como ficou, o tamanho do contexto, o seu último pedido, a pergunta que sobrou, os links citados, as portas e os vigias, com filtro e busca. **Reabrir** traz a conversa de volta, parada. O que fechou sem o seu OK fica no topo, em Ainda não vistos. `MOSAICO_ETIQUETAS` cria etiquetas suas, lidas do histórico.
 
-O Mosaico também reconhece a pergunta numerada: com 🛑 PARO o cartão vai para Esperando você; com 🔵 CONTINUO a pergunta aparece no cartão, e sem o seu OK ele não fecha.
+O Mosaico também reconhece a pergunta numerada: com 🛑 PARO o cartão vai para Esperando você; com 🔵 CONTINUO a pergunta aparece no cartão, e sem o seu OK ele não fecha. O **🔊 Terminei** lê também o aviso em blocos: a pergunta com a marca P1, o que acontece sem a resposta e a Situação com a hora.
 
 ## 1.35.23 (01/01/2027)
 **Abrir o x3** e **Abrir o x4** levam aos painéis da VPS6, onde eles passaram a rodar. Neste computador, pelas portas de sempre; de outro aparelho, os dois pelo ccc, com o login dele.
