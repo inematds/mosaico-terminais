@@ -44,7 +44,7 @@ sleep 30; :
   assert.throws(() => tmux('list-sessions'));                                 // até aqui nenhum terminal nasceu
   nasce("UPDATE t SET sessao = 'alheia-0006' WHERE id = 6");
   const dois = await Promise.all([abre('1'), abre('5')]); assert.deepEqual(dois.map((r) => r.status).sort(), [200, 409]);
-  const { id } = dois.find((r) => r.status === 200); assert.match(id, /^t:Rob-/);
+  const { id } = dois.find((r) => r.status === 200); assert.match(id, /^t:Robo-(?:pedido-um|mesma-conversa)-/);
   assert.match(tmux('capture-pane', '-p', '-J', '-t', `=${id.slice(2)}:`), /ABRI --resume comum-0001 conta=padrao auto=livre/);   // histórico comum às contas: nenhuma é forçada
   const outra = await abre('5'); assert.equal(outra.status, 200); assert.equal(outra.id, id);                                     // já aberta: leva ao mesmo terminal
   assert.equal(tmux('list-sessions').trim().split('\n').length, 1);

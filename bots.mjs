@@ -11,6 +11,8 @@ const ESTADOS = new Set(['fila', 'rodando', 'travado', 'feito', 'falhou', 'cance
 const curto = (t, n) => { const s = String(t ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 /** Vai parar numa linha de comando: só letra, número, traço e sublinhado, e nunca começando com traço. */
 const sid = (s) => (/^[A-Za-z0-9][\w-]{7,63}$/.test(s ?? '') ? String(s) : null);
+/** O nome do terminal só aceita letra simples: "Título (v3)" vira "Titulo-v3", e não "T-tulo--v3-". */
+const semAcento = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
 const ms = (s) => (Number(s) > 0 ? Number(s) * 1000 : null);
 
 export function configBots(arquivo) {
@@ -86,7 +88,7 @@ export function criarBots(arquivo, { espera = 300, prazo = 10_000 } = {}) {
       if (erro) return { erro: `Não consegui conferir se ele está trabalhando: ${erro}` };
       if (!i) return { erro: 'Este pedido não está mais na lista.' };
       if (!i.sessao) return { erro: 'Este pedido não guardou a conversa.' };
-      return ocupada(itens, i.sessao) ? { erro: `${b.nome} está trabalhando agora. Abra quando ele terminar.` } : { sid: i.sessao, nome: `${b.nome} ${curto(i.pedido, 30)}` };
+      return ocupada(itens, i.sessao) ? { erro: `${b.nome} está trabalhando agora. Abra quando ele terminar.` } : { sid: i.sessao, nome: semAcento(`${b.nome} ${curto(i.pedido, 30)}`) };
     },
   };
 }
